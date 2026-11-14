@@ -55,7 +55,7 @@ require DIR_WS_CLASSES . 'payment.php';
 $payment_modules = new payment($_SESSION['payment']);
 
 require DIR_WS_CLASSES . 'order.php';
-$order = new order;
+$order = new order();
 
 // -----
 // If no billing-address is present, this is a spoofed order.  Redirect
@@ -75,7 +75,7 @@ if (count($order->products) === 0) {
 }
 
 require DIR_WS_CLASSES . 'order_total.php';
-$order_total_modules = new order_total;
+$order_total_modules = new order_total();
 
 // avoid hack attempts during the checkout procedure by checking the internal cartID
 if (isset($_SESSION['cart']->cartID) && $_SESSION['cartID']) {
