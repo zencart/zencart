@@ -85,7 +85,7 @@ class Email
         }
 
         // Filter against invalid characters
-        foreach ([$from_email_address, $to_address, $from_email_name, $to_name, $email_subject] as $key => $value) {
+        foreach ([$from_email_address, $to_address, $from_email_name, $to_name, $email_subject, $email_reply_to_address, $email_reply_to_name] as $key => $value) {
             if (str_contains($value, "\r") || str_contains($value, "\n")) {
                 return false;
             }
