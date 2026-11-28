@@ -98,7 +98,7 @@ if (!empty($action)) {
         $_POST['sID'] = $db->insert_ID();
       } else {
         $salemaker_sales_data_array['sale_date_last_modified'] = 'now()';
-        zen_db_perform(TABLE_SALEMAKER_SALES, $salemaker_sales_data_array, 'update', "sale_id = " . zen_db_input($_POST['sID']));
+        zen_db_perform(TABLE_SALEMAKER_SALES, $salemaker_sales_data_array, 'update', "sale_id = " . (int)$_POST['sID']);
       }
 
       // update prices for products in sale

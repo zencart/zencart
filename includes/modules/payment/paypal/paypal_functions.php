@@ -97,7 +97,7 @@ if (!function_exists('convertToLocalTimeZone')) {
     $sql = "SELECT order_id, paypal_ipn_id, payment_status, txn_type, pending_reason
                 FROM " . TABLE_PAYPAL . "
                 WHERE txn_id = :transactionID: OR invoice = :transactionID:
-                ORDER BY order_id DESC LIMIT 1 ";
+                ORDER BY (txn_id = :transactionID:) DESC, order_id DESC LIMIT 1 ";
 
     if (isset($postArray['parent_txn_id']) && trim($postArray['parent_txn_id']) != '') {
       $sqlParent = $db->bindVars($sql, ':transactionID:', $postArray['parent_txn_id'], 'string');
@@ -202,6 +202,31 @@ if (!function_exists('convertToLocalTimeZone')) {
       ipn_debug_email('IPN INFO :: Transaction email details.' . "\n" . 'From IPN = ' . $postArray['business'] . ' | ' . $postArray['receiver_email'] . "\n" . 'From CONFIG = ' .  MODULE_PAYMENT_PAYPAL_BUSINESS_ID);
     }
     return true;
+  }
+
+  /**
+   * Whether the IPN handler may create a new order from a notification.
+   *
+   * Express Checkout / Payments Pro / Payflow orders are created by their payment module during
+   * checkout, never by the IPN handler. A genuine notification for them carries no checkout
+   * session, so the only request that could build an order here is one supplying its own session
+   * cookie -- e.g. a VERIFIED notification from someone else's PayPal account, replayed with the
+   * replayer's session (those modules install no receiver address for ipn_validate_transaction()
+   * to match). Such notifications may only update existing orders.
+   *
+   * Website Payments Standard requires its module to be enabled ('True'). Updates to existing
+   * orders are not subject to this check, so refunds and clears still post for orders placed
+   * via a module that has since been disabled, retired or removed.
+   *
+   * @param bool $isWppFamily true for Express Checkout / Payments Pro / Payflow notifications,
+   *                          false for Website Payments Standard
+   * @since ZC v2.3.0
+   */
+  function ipn_module_may_create_order(bool $isWppFamily): bool {
+    if ($isWppFamily) {
+      return false;
+    }
+    return defined('MODULE_PAYMENT_PAYPAL_STATUS') && MODULE_PAYMENT_PAYPAL_STATUS === 'True';
   }
 
   // determine acceptable currencies

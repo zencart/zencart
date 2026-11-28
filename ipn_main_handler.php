@@ -295,6 +295,15 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
      * Catch undefined constants
      */
     zen_define_default('MODULE_PAYMENT_PAYPAL_ORDER_STATUS_ID', 2);
+    // -----
+    // Status IDs below are only installed by the module that owns them, but the
+    // status-update switch reads them for whichever module family the notification
+    // belongs to. A value of 0 falls through to the "empty($new_status)" default below.
+    //
+    zen_define_default('MODULE_PAYMENT_PAYPAL_PROCESSING_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPAL_REFUND_ORDER_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPALWPP_REFUNDED_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPALWPP_ORDER_PENDING_STATUS_ID', 0);
 
     // this is used to determine whether a record needs insertion. ie: original echeck notice failed, but now we have cleared, so need parent record established:
     $new_record_needed = ($txn_type === 'unique');
@@ -382,6 +391,16 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
              * delete IPN session from PayPal table -- housekeeping
              */
             $db->Execute("DELETE FROM " . TABLE_PAYPAL_SESSION . " WHERE session_id = '" . zen_db_input(str_replace($zenSessionId . '=', '', $posted_custom)) . "'");
+            // -----
+            // New orders are only created here for an enabled Website Payments Standard module;
+            // EC/DP orders are created by their module at checkout. Updates to existing orders
+            // (handled below) are deliberately not gated, so that refunds and clears still post
+            // for orders placed via a module that is now Retired or removed.
+            //
+            if (ipn_module_may_create_order($isECtransaction || $isDPtransaction) === false) {
+                ipn_debug_email('IPN NOTICE :: New orders cannot be created from this notification (Express Checkout/Payments Pro, or Website Payments Standard not enabled). IPN handler aborted.');
+                die();
+            }
             if (!isset($_SESSION['payment'], $_SESSION['shipping'])) {
                 ipn_debug_email('IPN NOTICE :: No payment/shipping module recorded in session -- cannot safely process. IPN handler aborted.');
                 die();
@@ -410,7 +429,7 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
             $order_totals = $order_total_modules->process();
             $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_AFTER_ORDER_TOTALS_PROCESS');
 
-            if (valid_payment($order->info['total'], $_SESSION['currency']) === false && !$isECtransaction && !$isDPtransaction) {
+            if (valid_payment($order->info['total'], $_SESSION['currency']) === false) {
                 ipn_debug_email('IPN NOTICE :: Failed because of currency mismatch.');
                 die();
             }
@@ -444,7 +463,7 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
                 zen_update_orders_history($insert_id, $comments, null, $new_status, 0);
                 ipn_debug_email("Breakpoint: 5j - order stat hist update: order-id: $insert_id, status-id: $new_status, comments: $comments");
 
-                if (MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE === '1') {
+                if (defined('MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE') && MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE === '1') {
                     $comments = '**** ADDRESS OVERRIDE ALERT!!! **** CHECK PAYPAL ORDER DETAILS FOR ACTUAL ADDRESS SELECTED BY CUSTOMER!!';
                     zen_update_orders_history($insert_id, $comments, null, -1, -1);
                 }
