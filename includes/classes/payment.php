@@ -73,12 +73,13 @@ class payment
 
         $include_modules = [];
 
-        /**
-         * 'freecharger' is NEVER accepted as the selected payment module. If the order
-         * qualifies as a no-charge one, it's determined programmatically, not via customer input!
-         */
-        if ($module === 'freecharger') {
+        $freecharger_enabled = (zen_config('MODULE_PAYMENT_FREECHARGER_STATUS') === 'True' && isset($modules_found['freecharger.php']));
+        $is_free_order = empty($_SESSION['cart']->show_total()) && empty(zen_str_to_numeric($_SESSION['shipping']['cost']));
+        if ($freecharger_enabled === true && $is_free_order === true) {
+            $module = 'freecharger';
+        } elseif ($module === 'freecharger') {
             $module = '';
+            unset($_SESSION['payment']);
         }
 
         if (!empty($module) && in_array($module . '.php', $this->modules, true) && isset($modules_found[$module . '.php'])) {
@@ -87,9 +88,8 @@ class payment
             $include_modules[] = ['class' => $module, 'file' => $module . '.php'];
         } else {
             // Free Payment Only shows
-            $freecharger_enabled = (zen_config('MODULE_PAYMENT_FREECHARGER_STATUS') === 'True' && isset($modules_found['freecharger.php']));
-            if ($freecharger_enabled === true && empty($_SESSION['cart']->show_total()) && empty($_SESSION['shipping']['cost'])) {
-                $this->selected_module = '';
+            if ($module === 'freecharger') {
+                $this->selected_module = $module;
                 $include_modules[] = ['class' => 'freecharger', 'file' => 'freecharger.php'];
             } else {
                 // All Other Payment Modules show
@@ -98,7 +98,7 @@ class payment
                     if (isset($modules_found[$value])) {
                         $class = pathinfo($value, \PATHINFO_FILENAME);
                         // Only show Free Payment Module as a selection if credit covers
-                        if (($class !== 'freecharger' && empty($credit_covers)) || ($class === 'freecharger' && !empty($credit_covers))) {
+                        if ($class !== 'freecharger' && empty($credit_covers)) {
                             $include_modules[] = ['class' => $class, 'file' => $value];
                         }
                     }
@@ -144,18 +144,13 @@ class payment
         }
 
         $include_modules = array_values($include_modules);
+
         // if there is only one payment method, select it as default because in
         // checkout_confirmation.php the $payment variable is being assigned the
         // $_POST['payment'] value which will be empty (no radio button selection possible)
-        if (zen_count_payment_modules() === 1 && (!isset($_SESSION['payment']) || !is_object($_SESSION['payment']))) {
-            if (empty($credit_covers)) {
-                $single_payment_module = $include_modules[0]['class'];
-                if ($single_payment_module === 'freecharger') {
-                    unset($_SESSION['payment']);
-                } else {
-                    $_SESSION['payment'] = $single_payment_module;
-                }
-            }
+        if (zen_count_payment_modules() === 1) {
+            $this->selected_module = $include_modules[0]['class'];
+            $_SESSION['payment'] = $this->selected_module;
         }
 
         if (!empty($module) && in_array($module, $this->modules, true) && isset($GLOBALS[$module]->form_action_url)) {
@@ -211,6 +206,7 @@ class payment
         if ($this->isPaymentModuleMethodPresent('update_status') === false) {
             return;
         }
+
         return $GLOBALS[$this->selected_module]->update_status();
     }
 
