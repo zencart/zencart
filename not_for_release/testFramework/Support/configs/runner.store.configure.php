@@ -33,7 +33,7 @@ define('DIR_WS_HTTPS_CATALOG', '/');
  * This is the complete physical path to your store's files.  eg: /var/www/vhost/accountname/public_html/store/
  * Should have a closing / on it.
  */
-define('DIR_FS_CATALOG', '/home/runner/work/zencart/zencart/');
+define('DIR_FS_CATALOG', dirname(__DIR__, 4) . '/');
 
 /**
  * The following settings define your database connection.
