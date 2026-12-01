@@ -87,7 +87,7 @@ Sponsorship through GitHub is a simple and convenient way to say "thank you" to 
 
 Just click the "Sponsor" button [on the Zen Cart page on GitHub](https://github.com/zencart/zencart). 
 
-If your company uses Zen Cart, note that sponsorship and donations to the project are a valid regular business expense.
+If your company depends on Zen Cart, please consider sponsoring the project.  If your store runs on Zen Cart, funding its maintenance protects your business. Depending on your jurisdiction and how the payment is structured, sponsorship may be deductible as a business expense. Check with your accountant. Note that Zen Cart is not a registered charity, so payments are not charitable donations.
 
 You may also donate via our website at https://www.zen-cart.com/donate
 
