@@ -17,10 +17,10 @@
  * ... BUT ...
  * BEFORE CHANGING ANY OF THESE VALUES, BE SURE TO CHECK WITH YOUR MERCHANT-ACCOUNT (PAYMENT) PROVIDERS.
  *
- * Additional PA-DSS settings can be controlled via Admin Configuration: My Store
+ * Additional PCI-related settings can be controlled via Admin Configuration: My Store
+ * (their PADSS_* keys are named after the retired PA-DSS standard, kept for compatibility).
  *
- * PCI 3 rules expire March 31, 2024 (and some merchants may have until March 2025 to switch to PCI 4)
- * PCI 4 rules begin March 31, 2024, and will be required by all merchants by March 31, 2025.
+ * PCI DSS v4 requirements have been mandatory for all merchants since March 31, 2025.
  *
  *
  * DEV NOTE: This file does not comply with the internal "overrides" capability. All edits must be made to this file directly.
