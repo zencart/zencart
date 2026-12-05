@@ -31,3 +31,6 @@
 .red-txt {color: #f00;}
 .black-txt {color: #000;}
 .popover {width: 75vw;}
+.option-value-list {height: 21em; overflow-y: auto;}
+.option-value-list label {display: block; font-weight: 400; margin: 0; padding: 4px 0;}
+.option-value-list input[type="checkbox"] {margin: 0 6px 0 0; vertical-align: middle;}
