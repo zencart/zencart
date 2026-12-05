@@ -274,7 +274,7 @@ class order_total
             }
             $reCalculatedOrderTotal = $order->info['total'];
             $orderInfo = $order->info;
-            if ($reCalculatedOrderTotal <= 0.009 && !(isset($_SESSION['payment']) && $_SESSION['payment'] === 'freecharger')) {
+            if ($reCalculatedOrderTotal <= 0.009 && (empty($_SESSION['payment']) || $_SESSION['payment'] !== 'freecharger')) {
                 $credit_covers = true;
             }
             $order->info = $orderInfoSaved;

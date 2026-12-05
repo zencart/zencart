@@ -73,14 +73,22 @@ class payment
 
         $include_modules = [];
 
+        $freecharger_enabled = (zen_config('MODULE_PAYMENT_FREECHARGER_STATUS') === 'True' && isset($modules_found['freecharger.php']));
+        $is_free_order = empty($_SESSION['cart']->show_total()) && empty(zen_str_to_numeric($_SESSION['shipping']['cost']));
+        if ($freecharger_enabled === true && $is_free_order === true) {
+            $module = 'freecharger';
+        } elseif ($module === 'freecharger') {
+            $module = '';
+            unset($_SESSION['payment']);
+        }
+
         if (!empty($module) && in_array($module . '.php', $this->modules, true) && isset($modules_found[$module . '.php'])) {
             $this->selected_module = $module;
 
             $include_modules[] = ['class' => $module, 'file' => $module . '.php'];
         } else {
             // Free Payment Only shows
-            $freecharger_enabled = (zen_config('MODULE_PAYMENT_FREECHARGER_STATUS') === 'True' && isset($modules_found['freecharger.php']));
-            if ($freecharger_enabled && empty($_SESSION['cart']->show_total()) && empty($_SESSION['shipping']['cost'])) {
+            if ($module === 'freecharger') {
                 $this->selected_module = $module;
                 $include_modules[] = ['class' => 'freecharger', 'file' => 'freecharger.php'];
             } else {
@@ -89,8 +97,8 @@ class payment
                     // double check that the module really exists before adding to the array
                     if (isset($modules_found[$value])) {
                         $class = pathinfo($value, \PATHINFO_FILENAME);
-                        // Don't show Free Payment Module
-                        if ($class !== 'freecharger') {
+                        // Only show Free Payment Module as a selection if credit covers
+                        if ($class !== 'freecharger' && empty($credit_covers)) {
                             $include_modules[] = ['class' => $class, 'file' => $value];
                         }
                     }
@@ -136,13 +144,13 @@ class payment
         }
 
         $include_modules = array_values($include_modules);
+
         // if there is only one payment method, select it as default because in
         // checkout_confirmation.php the $payment variable is being assigned the
         // $_POST['payment'] value which will be empty (no radio button selection possible)
-        if (zen_count_payment_modules() === 1 && (!isset($_SESSION['payment']) || !is_object($_SESSION['payment']))) {
-            if (empty($credit_covers)) {
-                $_SESSION['payment'] = $include_modules[0]['class'];
-            }
+        if (zen_count_payment_modules() === 1) {
+            $this->selected_module = $include_modules[0]['class'];
+            $_SESSION['payment'] = $this->selected_module;
         }
 
         if (!empty($module) && in_array($module, $this->modules, true) && isset($GLOBALS[$module]->form_action_url)) {
@@ -174,7 +182,7 @@ class payment
      */
     protected function isPaymentModuleMethodPresent(string $method): bool
     {
-        if (empty($this->selected_module) || !is_array($this->modules) || !is_object($GLOBALS[$this->selected_module])) {
+        if (empty($this->selected_module) || !is_array($this->modules) || !is_object($GLOBALS[$this->selected_module] ?? null)) {
             return false;
         }
         if (!method_exists($GLOBALS[$this->selected_module], $method)) {
@@ -198,6 +206,7 @@ class payment
         if ($this->isPaymentModuleMethodPresent('update_status') === false) {
             return;
         }
+
         return $GLOBALS[$this->selected_module]->update_status();
     }
 
@@ -320,7 +329,7 @@ class payment
         if (empty($this->selected_module) || !is_array($this->modules)) {
             return;
         }
-        if (!is_object($GLOBALS[$this->selected_module]) || $GLOBALS[$this->selected_module]->enabled != true) {
+        if (!is_object($GLOBALS[$this->selected_module] ?? null) || $GLOBALS[$this->selected_module]->enabled != true) {
             return;
         }
 
