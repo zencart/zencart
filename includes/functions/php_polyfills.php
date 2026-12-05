@@ -2,7 +2,7 @@
 /**
  * polyfills to accommodate older/newer PHP versions, adapted from https://github.com/symfony/polyfill/
  * @copyright Portions (c) 2015-present Fabien Potencier <fabien@symfony.com>
- * @version $Id: DrByte 2026 Mar 10 Modified in v2.2.1 $
+ * @version $Id: DrByte 2026 Dec 05 Modified in v2.2.3 $
  * @since ZC v1.5.7c
  */
 
@@ -42,6 +42,60 @@ require DIR_FS_CATALOG . DIR_WS_CLASSES . 'vendors/polyfill-mbstring/bootstrap80
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
+
+if (\PHP_VERSION_ID >= 80600) {
+    return;
+}
+
+if (!defined('ARRAY_FILTER_USE_VALUE')) {
+    define('ARRAY_FILTER_USE_VALUE', 0);
+}
+
+if (!function_exists('clamp')) {
+    /**
+     * @template Value
+     * @template Minimum
+     * @template Maximum
+     *
+     * @param Value   $value
+     * @param Minimum $min
+     * @param Maximum $max
+     *
+     * @return Value|Minimum|Maximum
+     */
+    function clamp(mixed $value, mixed $min, mixed $max): mixed
+    {
+        if (\is_float($min) && is_nan($min)) {
+            throw new \ValueError('clamp(): Argument #2 ($min) must not be NAN');
+        }
+
+        if (\is_float($max) && is_nan($max)) {
+            throw new \ValueError('clamp(): Argument #3 ($max) must not be NAN');
+        }
+
+        if ($max < $min) {
+            throw new \ValueError('clamp(): Argument #2 ($min) must be smaller than or equal to argument #3 ($max)');
+        }
+
+        if ($value > $max) {
+            return $max;
+        }
+
+        if ($value < $min) {
+            return $min;
+        }
+
+        return $value;
+    }
+}
+
+if (\PHP_VERSION_ID < 80600 && !enum_exists('SortDirection', false)) {
+    enum SortDirection
+    {
+        case Ascending;
+        case Descending;
+    }
+}
 
 if (\PHP_VERSION_ID >= 80500) {
     return;
