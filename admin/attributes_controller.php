@@ -242,6 +242,12 @@ if ($action !== '') {
                     continue;
                 }
 
+                // the value must belong to the option; rejects a posted placeholder (casts to 0) or a stale value
+                if (!zen_validate_options_to_options_value($options_id, $value_id)) {
+                    $messageStack->add_session(ATTRIBUTE_WARNING_INVALID_MATCH . ' - ' . zen_options_name($options_id) . ' : ' . zen_values_name($value_id), 'error');
+                    continue;
+                }
+
                 // check for duplicate and block them
                 $check_duplicate = $db->Execute(
                     "SELECT products_id, options_id, options_values_id
@@ -1929,7 +1935,7 @@ if ($_GET['products_filter'] === 0) {
                     <div class="col-xs-12 col-sm-6 col-md-6 col-lg-5">
                       <?= zen_draw_label(TABLE_HEADING_OPTION_VALUE, 'OptionValue', 'class="control-label"') . "\n" ?>
                       <select name="values_id[]" id="OptionValue" class="form-control" multiple="multiple" <?= 'size="' . ($action != 'delete_attribute' ? "15" : "1") . '"' ?>>
-                        <option selected>&lt;-- <?= PLEASE_SELECT ?></option>
+                        <option value="" disabled>&lt;-- <?= PLEASE_SELECT ?></option>
                       </select>
                     </div>
                   </div>
