@@ -1933,10 +1933,11 @@ if ($_GET['products_filter'] === 0) {
                       <?= zen_draw_pull_down_menu('options_id', $optionsDropDownArray, '', 'id="OptionName" size="' . ($action != 'delete_attribute' ? "15" : "1") . '" onchange="update_option(this.form)" class="form-control"') ?>
                     </div>
                     <div class="col-xs-12 col-sm-6 col-md-6 col-lg-5">
-                      <?= zen_draw_label(TABLE_HEADING_OPTION_VALUE, 'OptionValue', 'class="control-label"') . "\n" ?>
-                      <select name="values_id[]" id="OptionValue" class="form-control" multiple="multiple" <?= 'size="' . ($action != 'delete_attribute' ? "15" : "1") . '"' ?>>
-                        <option value="" disabled>&lt;-- <?= PLEASE_SELECT ?></option>
-                      </select>
+                      <label id="OptionValueLabel" class="control-label"><?= TABLE_HEADING_OPTION_VALUE ?></label>
+                      <?php // checkboxes, not a multi-select: a phone's own multi-select picker can discard the choice ?>
+                      <div id="OptionValue" class="form-control option-value-list" role="group" aria-labelledby="OptionValueLabel">
+                        <span>&lt;-- <?= PLEASE_SELECT ?></span>
+                      </div>
                     </div>
                   </div>
                   <!-- bof: Edit Prices -->
@@ -2286,7 +2287,7 @@ if ($_GET['products_filter'] === 0) {
     <script>
       function update_option(theForm) {
         // if nothing to do, abort
-        if (!theForm || !theForm.elements["options_id"] || !theForm.elements["values_id[]"])
+        if (!theForm || !theForm.elements["options_id"] || !document.getElementById("OptionValue"))
           return;
         if (!theForm.options_id.options[theForm.options_id.selectedIndex])
           return;
@@ -2296,16 +2297,25 @@ if ($_GET['products_filter'] === 0) {
 
         // set initial values
         let SelectedOption = theForm.options_id.options[theForm.options_id.selectedIndex].value;
-        let theField = document.getElementById("OptionValue");
+        let theBox = document.getElementById("OptionValue");
 
-        // reset the array of pulldown options so it can be repopulated
-        let Opts = theField.options.length;
-        while (Opts > 0) {
-          Opts -= 1;
-          theField.options[Opts] = null;
-        }
+        // the generated code below fills a scratch list with this option's values
+        let theField = document.createElement("select");
 
         <?= zen_js_option_values_list('SelectedOption', 'theField') ?>
+
+        // show each value as a checkbox
+        theBox.textContent = "";
+        for (const theValue of theField.options) {
+          const theLabel = document.createElement("label");
+          const theCheckbox = document.createElement("input");
+          theCheckbox.type = "checkbox";
+          theCheckbox.name = "values_id[]";
+          theCheckbox.value = theValue.value;
+          theLabel.appendChild(theCheckbox);
+          theLabel.appendChild(document.createTextNode(" " + theValue.text));
+          theBox.appendChild(theLabel);
+        }
 
         // turn off hourglass
         document.body.style.cursor = "default";
