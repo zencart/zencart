@@ -18,7 +18,7 @@
  * MbString polyfill
  */
 require DIR_FS_CATALOG . DIR_WS_CLASSES . 'vendors/polyfill-mbstring/Mbstring.php';
-require DIR_FS_CATALOG . DIR_WS_CLASSES . 'vendors/polyfill-mbstring/bootstrap80.php';
+require DIR_FS_CATALOG . DIR_WS_CLASSES . 'vendors/polyfill-mbstring/bootstrap.php';
 
 /* LICENSE
  *
@@ -63,7 +63,7 @@ if (!function_exists('clamp')) {
      *
      * @return Value|Minimum|Maximum
      */
-    function clamp(mixed $value, mixed $min, mixed $max): mixed
+    function clamp($value, $min, $max)
     {
         if (\is_float($min) && is_nan($min)) {
             throw new \ValueError('clamp(): Argument #2 ($min) must not be NAN');
@@ -86,14 +86,6 @@ if (!function_exists('clamp')) {
         }
 
         return $value;
-    }
-}
-
-if (\PHP_VERSION_ID < 80600 && !enum_exists('SortDirection', false)) {
-    enum SortDirection
-    {
-        case Ascending;
-        case Descending;
     }
 }
 
@@ -148,13 +140,17 @@ if (\PHP_VERSION_ID >= 80400) {
     return;
 }
 
-if ((defined('CURL_VERSION_HTTP3') || PHP_VERSION_ID < 80200) && function_exists('curl_version') && curl_version()['version'] >= 0x074200) { // libcurl >= 7.66.0
-    if (!defined('CURL_HTTP_VERSION_3')) {
-        define('CURL_HTTP_VERSION_3', 30);
-    }
+if (\extension_loaded('curl')) {
+    // CURL_VERSION_HTTP3 is defined by PHP 8.2+ when libcurl >= 7.66.0
+    if (defined('CURL_VERSION_HTTP3') || \PHP_VERSION_ID < 80200 && curl_version()['version_number'] >= 0x074200) {
+        if (!defined('CURL_HTTP_VERSION_3')) {
+            define('CURL_HTTP_VERSION_3', 30);
+        }
 
-    if (!defined('CURL_HTTP_VERSION_3ONLY') && defined('CURLOPT_SSH_HOST_PUBLIC_KEY_SHA256')) { // libcurl >= 7.80.0 (7.88 would be better but is slow to check)
-        define('CURL_HTTP_VERSION_3ONLY', 31);
+        // CURL_HTTP_VERSION_3ONLY requires libcurl >= 7.88.0 and is not gated by any PHP-defined constant before 8.4
+        if (!defined('CURL_HTTP_VERSION_3ONLY') && curl_version()['version_number'] >= 0x075800) {
+            define('CURL_HTTP_VERSION_3ONLY', 31);
+        }
     }
 }
 
@@ -162,12 +158,12 @@ if (extension_loaded('bcmath')) {
     if (!function_exists('bcdivmod')) {
         function bcdivmod(string $num1, string $num2, ?int $scale = null): ?array
         {
-            if (null === $quot = \bcdiv($num1, $num2, 0)) {
-                return null;
+            if (null === $quot = @bcdiv($num1, $num2, 0)) {
+                throw new \DivisionByZeroError('Division by zero');
             }
-            $scale = $scale ?? (\PHP_VERSION_ID >= 70300 ? \bcscale() : (ini_get('bcmath.scale') ?: 0));
+            $scale = $scale ?? (\PHP_VERSION_ID >= 70300 ? bcscale() : (\ini_get('bcmath.scale') ?: 0));
 
-            return [$quot, \bcmod($num1, $num2, $scale)];
+            return [$quot, bcmod($num1, $num2, $scale)];
         }
     }
 }
@@ -227,6 +223,11 @@ if (!function_exists('array_all')) {
 if (!function_exists('fpow')) {
     function fpow(float $num, float $exponent): float
     {
+        if (0.0 === $num && $exponent < 0.0) {
+            // IEEE 754 pow(±0, y < 0), which the ** operator deprecates since PHP 8.4
+            return -1.0 === fmod($exponent, 2.0) && '-' === ((string) $num)[0] ? -\INF : \INF;
+        }
+
         return $num ** $exponent;
     }
 }
@@ -241,6 +242,10 @@ if (!function_exists('mb_ucfirst') && function_exists('mb_substr')) {
         try {
             $validEncoding = @mb_check_encoding('', $encoding);
         } catch (\ValueError $e) {
+            throw new \ValueError(sprintf('mb_ucfirst(): Argument #2 ($encoding) must be a valid encoding, "%s" given', $encoding));
+        }
+
+        if (!$validEncoding) {
             throw new \ValueError(sprintf('mb_ucfirst(): Argument #2 ($encoding) must be a valid encoding, "%s" given', $encoding));
         }
 
@@ -261,6 +266,10 @@ if (!function_exists('mb_lcfirst') && function_exists('mb_substr')) {
         try {
             $validEncoding = @mb_check_encoding('', $encoding);
         } catch (\ValueError $e) {
+            throw new \ValueError(sprintf('mb_lcfirst(): Argument #2 ($encoding) must be a valid encoding, "%s" given', $encoding));
+        }
+
+        if (!$validEncoding) {
             throw new \ValueError(sprintf('mb_lcfirst(): Argument #2 ($encoding) must be a valid encoding, "%s" given', $encoding));
         }
 
@@ -285,6 +294,10 @@ if (!function_exists('mb_internal_trim') && !function_exists('mb_trim') && funct
             throw new \ValueError(sprintf('%s(): Argument #3 ($encoding) must be a valid encoding, "%s" given', $function, $encoding));
         }
 
+        if (!$validEncoding) {
+            throw new \ValueError(sprintf('%s(): Argument #3 ($encoding) must be a valid encoding, "%s" given', $function, $encoding));
+        }
+
         if ('' === $characters) {
             return $string;
         }
@@ -306,7 +319,7 @@ if (!function_exists('mb_internal_trim') && !function_exists('mb_trim') && funct
         if (null === $characters) {
             $characters = "\\0 \f\n\r\t\v\u{00A0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{0085}\u{180E}";
         } else {
-            $characters = preg_quote($characters, null);
+            $characters = preg_quote($characters);
         }
 
         $string = preg_replace(sprintf($regex, $characters), '', $string);
@@ -420,15 +433,23 @@ if (!function_exists('json_validate')) {
             throw new \ValueError('json_validate(): Argument #3 ($flags) must be a valid flag (allowed flags: JSON_INVALID_UTF8_IGNORE)');
         }
 
+        if ('' === $json) {
+            json_decode('');
+
+            return false;
+        }
+
         if ($depth <= 0) {
+            json_decode('0');
             throw new \ValueError('json_validate(): Argument #2 ($depth) must be greater than 0');
         }
 
         if ($depth > JSON_MAX_DEPTH) {
-            throw new \ValueError(sprintf('json_validate(): Argument #2 ($depth) must be less than %d', JSON_MAX_DEPTH));
+            json_decode('0');
+            throw new \ValueError(\sprintf('json_validate(): Argument #2 ($depth) must be less than %d', JSON_MAX_DEPTH));
         }
 
-        json_decode($json, null, $depth, $flags);
+        json_decode($json, true, $depth, $flags);
 
         return \JSON_ERROR_NONE === json_last_error();
     }
@@ -495,38 +516,37 @@ if (!function_exists('str_increment')) {
             throw new \ValueError('str_increment(): Argument #1 ($string) cannot be empty');
         }
 
-        if (!preg_match('/^[a-zA-Z0-9]+$/', $string)) {
+        if (!preg_match('/^[a-zA-Z0-9]++$/D', $string)) {
             throw new \ValueError('str_increment(): Argument #1 ($string) must be composed only of alphanumeric ASCII characters');
         }
 
-        if (is_numeric($string)) {
-            $offset = stripos($string, 'e');
-            if (false !== $offset) {
-                $char = $string[$offset];
-                ++$char;
-                $string[$offset] = $char;
-                ++$string;
+        for ($i = \strlen($string) - 1; $i >= 0; --$i) {
+            $char = $string[$i];
 
-                switch ($string[$offset]) {
-                    case 'f':
-                        $string[$offset] = 'e';
-                        break;
-                    case 'F':
-                        $string[$offset] = 'E';
-                        break;
-                    case 'g':
-                        $string[$offset] = 'f';
-                        break;
-                    case 'G':
-                        $string[$offset] = 'F';
-                        break;
-                }
-
-                return $string;
+            if ('z' === $char) {
+                $string[$i] = 'a';
+                continue;
             }
+            if ('Z' === $char) {
+                $string[$i] = 'A';
+                continue;
+            }
+            if ('9' === $char) {
+                $string[$i] = '0';
+                continue;
+            }
+
+            $string[$i] = \chr(\ord($char) + 1);
+
+            return $string;
         }
 
-        return ++$string;
+        switch ($string[0]) {
+            case 'a': return 'a'.$string;
+            case 'A': return 'A'.$string;
+        }
+
+        return '1'.$string;
     }
 }
 
@@ -537,69 +557,36 @@ if (!function_exists('str_decrement')) {
             throw new \ValueError('str_decrement(): Argument #1 ($string) cannot be empty');
         }
 
-        if (!preg_match('/^[a-zA-Z0-9]+$/', $string)) {
+        if (!preg_match('/^[a-zA-Z0-9]++$/D', $string)) {
             throw new \ValueError('str_decrement(): Argument #1 ($string) must be composed only of alphanumeric ASCII characters');
         }
 
-        if (preg_match('/\A(?:0[aA0]?|[aA])\z/', $string)) {
-            throw new \ValueError(sprintf('str_decrement(): Argument #1 ($string) "%s" is out of decrement range', $string));
+        if ('0' === $string[0] || 'a' === $string || 'A' === $string) {
+            throw new \ValueError(\sprintf('str_decrement(): Argument #1 ($string) "%s" is out of decrement range', $string));
         }
-
-        if (!\in_array(substr($string, -1), ['A', 'a', '0'], true)) {
-            return implode('', \array_slice(str_split($string), 0, -1)).\chr(\ord(substr($string, -1)) - 1);
-        }
-
-        $carry = '';
-        $decremented = '';
 
         for ($i = \strlen($string) - 1; $i >= 0; --$i) {
             $char = $string[$i];
 
-            switch ($char) {
-                case 'A':
-                    if ('' !== $carry) {
-                        $decremented = $carry.$decremented;
-                        $carry = '';
-                    }
-                    $carry = 'Z';
-
-                    break;
-                case 'a':
-                    if ('' !== $carry) {
-                        $decremented = $carry.$decremented;
-                        $carry = '';
-                    }
-                    $carry = 'z';
-
-                    break;
-                case '0':
-                    if ('' !== $carry) {
-                        $decremented = $carry.$decremented;
-                        $carry = '';
-                    }
-                    $carry = '9';
-
-                    break;
-                case '1':
-                    if ('' !== $carry) {
-                        $decremented = $carry.$decremented;
-                        $carry = '';
-                    }
-
-                    break;
-                default:
-                    if ('' !== $carry) {
-                        $decremented = $carry.$decremented;
-                        $carry = '';
-                    }
-
-                    if (!\in_array($char, ['A', 'a', '0'], true)) {
-                        $decremented = \chr(\ord($char) - 1).$decremented;
-                    }
+            if ('a' === $char) {
+                $string[$i] = 'z';
+                continue;
             }
+            if ('A' === $char) {
+                $string[$i] = 'Z';
+                continue;
+            }
+            if ('0' === $char) {
+                $string[$i] = '9';
+                continue;
+            }
+
+            $string[$i] = \chr(\ord($char) - 1);
+
+            return '0' === $string[0] && isset($string[1]) ? substr($string, 1) : $string;
         }
 
-        return $decremented;
+        return substr($string, 1);
     }
 }
 
