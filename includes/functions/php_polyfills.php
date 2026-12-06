@@ -144,13 +144,16 @@ if (\PHP_VERSION_ID >= 80400) {
 }
 
 if (\extension_loaded('curl')) {
-    if (!defined('CURL_HTTP_VERSION_3')) {
-        define('CURL_HTTP_VERSION_3', 30);
-    }
+    // CURL_VERSION_HTTP3 is defined by PHP 8.2+ when libcurl >= 7.66.0
+    if (defined('CURL_VERSION_HTTP3') || \PHP_VERSION_ID < 80200 && curl_version()['version_number'] >= 0x074200) {
+        if (!defined('CURL_HTTP_VERSION_3')) {
+            define('CURL_HTTP_VERSION_3', 30);
+        }
 
-    // CURL_HTTP_VERSION_3ONLY requires libcurl >= 7.88.0 and is not gated by any PHP-defined constant before 8.4
-    if (!defined('CURL_HTTP_VERSION_3ONLY') && curl_version()['version_number'] >= 0x075800) {
-        define('CURL_HTTP_VERSION_3ONLY', 31);
+        // CURL_HTTP_VERSION_3ONLY requires libcurl >= 7.88.0 and is not gated by any PHP-defined constant before 8.4
+        if (!defined('CURL_HTTP_VERSION_3ONLY') && curl_version()['version_number'] >= 0x075800) {
+            define('CURL_HTTP_VERSION_3ONLY', 31);
+        }
     }
 }
 
@@ -161,9 +164,9 @@ if (extension_loaded('bcmath')) {
             if (null === $quot = @bcdiv($num1, $num2, 0)) {
                 throw new \DivisionByZeroError('Division by zero');
             }
-            $scale = $scale ?? (\PHP_VERSION_ID >= 70300 ? \bcscale() : (ini_get('bcmath.scale') ?: 0));
+            $scale = $scale ?? (\PHP_VERSION_ID >= 70300 ? bcscale() : (\ini_get('bcmath.scale') ?: 0));
 
-            return [$quot, \bcmod($num1, $num2, $scale)];
+            return [$quot, bcmod($num1, $num2, $scale)];
         }
     }
 }
@@ -223,6 +226,11 @@ if (!function_exists('array_all')) {
 if (!function_exists('fpow')) {
     function fpow(float $num, float $exponent): float
     {
+        if (0.0 === $num && $exponent < 0.0) {
+            // IEEE 754 pow(±0, y < 0), which the ** operator deprecates since PHP 8.4
+            return -1.0 === fmod($exponent, 2.0) && '-' === ((string) $num)[0] ? -\INF : \INF;
+        }
+
         return $num ** $exponent;
     }
 }
