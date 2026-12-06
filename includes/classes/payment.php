@@ -74,7 +74,7 @@ class payment
         $include_modules = [];
 
         $freecharger_enabled = (zen_config('MODULE_PAYMENT_FREECHARGER_STATUS') === 'True' && isset($modules_found['freecharger.php']));
-        $is_free_order = empty($_SESSION['cart']->show_total()) && empty(zen_str_to_numeric($_SESSION['shipping']['cost']));
+        $is_free_order = empty($_SESSION['cart']->show_total()) && empty(zen_str_to_numeric($_SESSION['shipping']['cost'] ?? 1));
         if ($freecharger_enabled === true && $is_free_order === true) {
             $module = 'freecharger';
         } elseif ($module === 'freecharger') {
