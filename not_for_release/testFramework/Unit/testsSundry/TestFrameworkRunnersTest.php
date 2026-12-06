@@ -1467,7 +1467,9 @@ PHP
         copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/Mbstring.php', $root . '/includes/classes/vendors/polyfill-mbstring/Mbstring.php');
         copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/bootstrap80.php', $root . '/includes/classes/vendors/polyfill-mbstring/bootstrap80.php');
         copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/caseFolding.php', $root . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/caseFolding.php');
+        copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/eastAsianWidthRegexp.php', $root . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/eastAsianWidthRegexp.php');
         copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/lowerCase.php', $root . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/lowerCase.php');
+        copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/titleCase.php', $root . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/titleCase.php');
         copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/titleCaseRegexp.php', $root . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/titleCaseRegexp.php');
         copy($this->rootPath . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/upperCase.php', $root . '/includes/classes/vendors/polyfill-mbstring/Resources/unidata/upperCase.php');
         copy($this->rootPath . '/includes/classes/db/mysql/query_factory.php', $root . '/includes/classes/db/mysql/query_factory.php');

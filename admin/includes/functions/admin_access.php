@@ -561,7 +561,7 @@ function zen_validate_user_login(string $admin_name, string $admin_pass): array
         return [$error, $expired, $message, $redirect];
     }
 
-    // deal with expireds for SSL change and expired for PA-DSS
+    // deal with expireds for SSL change and for the 90-day password rotation
     if ((int)zen_config('PADSS_PWD_EXPIRY_ENFORCED') === 1) {
         if ($result['pwd_last_change_date'] === '1990-01-01 14:02:22') {
             $expired = true;
@@ -608,11 +608,11 @@ function zen_validate_user_login(string $admin_name, string $admin_pass): array
 }
 
 /**
- * Check whether the specified password validates according to PA-DSS requirements:
+ * Check whether the specified password validates according to PCI DSS admin password requirements:
  * Must be minimum 12 characters (or 8 or 7 for older PCI standards)
  * Must use both letters and numbers
  * Must not use any of the last 4 passwords
- * THESE ARE PA-DSS REQUIREMENTS AND ARE NOT TO BE RELAXED
+ * THESE SUPPORT PCI DSS REQUIREMENTS AND ARE NOT TO BE RELAXED
  *
  * @param string $password
  * @param int $adminID
@@ -655,7 +655,7 @@ function zen_check_for_password_problems(string $password, $adminID = 0): bool
 
 /**
  * Check whether the specified admin user's password expired more than 90 days ago
- * THIS IS A PA-DSS REQUIREMENT AND MUST NOT BE CHANGED WITHOUT VOIDING COMPLIANCE
+ * THIS SUPPORTS A PCI DSS REQUIREMENT; CHANGING IT MAY MAKE YOUR SITE NON-COMPLIANT
  *
  * @param int $adminID
  * @since ZC v1.5.0
