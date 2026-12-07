@@ -397,10 +397,28 @@ class PHPMailer
      * 'FAILURE' will arrive if an error occurred during delivery.
      * 'DELAY'   will notify you if there is an unusual delay in delivery, but the actual
      *           delivery's outcome (success or failure) is not yet decided.
+     * Only used with SMTP, and only if the server supports DSN.
      *
      * @see https://www.rfc-editor.org/rfc/rfc3461.html#section-4.1 for more information about NOTIFY
      */
     public $dsn = '';
+
+    /**
+     * DSN RET parameter: 'FULL' to return the whole message in a DSN, or 'HDRS' for its headers only.
+     * Only used with SMTP, and only if the server supports DSN.
+     *
+     * @see https://www.rfc-editor.org/rfc/rfc3461.html#section-4.3
+     */
+    public $dsnRet = '';
+
+    /**
+     * DSN ENVID parameter: an identifier for this message that the server includes in any DSN.
+     * Printable US-ASCII only, and at most 100 characters once encoded as xtext (space, '+' and '=' take three each);
+     * a value that does not fit is not sent. Only used with SMTP, and only if the server supports DSN.
+     *
+     * @see https://www.rfc-editor.org/rfc/rfc3461.html#section-4.4
+     */
+    public $dsnEnvid = '';
 
     /**
      * SMTP class debug output mode.
@@ -779,7 +797,7 @@ class PHPMailer
      *
      * @var string
      */
-    const VERSION = '7.4.1';
+    const VERSION = '7.5.0';
 
     /**
      * Error severity: message only, continue processing.
@@ -1308,6 +1326,7 @@ class PHPMailer
      * Note that quotes in the name part are removed.
      *
      * @deprecated This method will be removed in the next major release of PHPMailer.
+     * @see examples/parse_addresses.phps for a replacement
      * @see https://github.com/pear/Mail/blob/master/Mail/RFC822.php A more careful implementation
      *
      * @param string $addrstr The address list string
@@ -1745,15 +1764,15 @@ class PHPMailer
             //Unicode in the local parts of any addresses, it is sent
             //using SMTPUTF8. If not, it is sent using
             //punycode-encoded domains and plain SMTP.
-            if (
+            //This is decided afresh for each message, so that one message
+            //that needs SMTPUTF8 does not make all later ones need it too.
+            $this->UseSMTPUTF8 = (
                 static::CHARSET_UTF8 === strtolower($this->CharSet) &&
                 ($this->anyAddressHasUnicodeLocalPart($this->RecipientsQueue) ||
                  $this->anyAddressHasUnicodeLocalPart(array_keys($this->all_recipients)) ||
                  $this->anyAddressHasUnicodeLocalPart($this->ReplyToQueue) ||
                  $this->addressHasUnicodeLocalPart($this->From))
-            ) {
-                $this->UseSMTPUTF8 = true;
-            }
+            );
             //Dequeue recipient and Reply-To addresses with IDN
             foreach (array_merge($this->RecipientsQueue, $this->ReplyToQueue) as $params) {
                 if (!$this->UseSMTPUTF8) {
@@ -1791,11 +1810,6 @@ class PHPMailer
 
                     return false;
                 }
-            }
-
-            //Set whether the message is multipart/alternative
-            if ($this->alternativeExists()) {
-                $this->ContentType = static::CONTENT_TYPE_MULTIPART_ALTERNATIVE;
             }
 
             $this->setMessageType();
@@ -2295,7 +2309,7 @@ class PHPMailer
             }
             $this->smtp->hello($hello);
         }
-        if (!$this->smtp->mail($smtp_from)) {
+        if (!$this->smtp->mail($smtp_from, $this->dsnRet, $this->dsnEnvid)) {
             $this->setError(self::lang('from_failed') . $smtp_from . ' : ' . implode(',', $this->smtp->getError()));
             throw new Exception($this->ErrorInfo, self::STOP_CRITICAL);
         }
@@ -2474,6 +2488,8 @@ class PHPMailer
                     if ($tls) {
                         if (!$this->smtp->startTLS()) {
                             $message = $this->getSmtpErrorMessage('connect_host');
+                            //The stream may be part way through TLS negotiation, so it can't carry a QUIT
+                            $this->smtp->close();
                             throw new Exception($message);
                         }
                         //We must resend EHLO after TLS negotiation
@@ -2495,7 +2511,9 @@ class PHPMailer
                     $lastexception = $exc;
                     $this->edebug($exc->getMessage());
                     //We must have connected, but then failed TLS or Auth, so close connection nicely
-                    $this->smtp->quit();
+                    if ($this->smtp->connected()) {
+                        $this->smtp->quit();
+                    }
                 }
             }
         }
@@ -3646,10 +3664,15 @@ class PHPMailer
                 $type = $attachment[4];
                 $disposition = $attachment[6];
                 $cid = $attachment[7];
-                if ('inline' === $disposition && array_key_exists($cid, $cidUniq)) {
-                    continue;
+                //String attachments have 0 for a cid, meaning that they have none
+                $hasCid = (0 !== $cid && '' !== (string) $cid);
+                //An inline attachment with a cid that has been used before is not attached again
+                if ('inline' === $disposition && $hasCid) {
+                    if (array_key_exists($cid, $cidUniq)) {
+                        continue;
+                    }
+                    $cidUniq[$cid] = true;
                 }
-                $cidUniq[$cid] = true;
 
                 $mime[] = sprintf('--%s%s', $boundary, static::$LE);
                 //Only include a filename property if we have one
@@ -3673,7 +3696,7 @@ class PHPMailer
                 }
 
                 //Only set Content-IDs on inline attachments
-                if ((string) $cid !== '' && $disposition === 'inline') {
+                if ($hasCid && $disposition === 'inline') {
                     $mime[] = 'Content-ID: <' . $this->encodeHeader($this->secureHeader($cid)) . '>' . static::$LE;
                 }
 
@@ -5518,7 +5541,8 @@ class PHPMailer
      */
     public function DKIM_BodyC($body)
     {
-        if (empty($body)) {
+        //A body of "0" is not empty, though PHP's empty() says it is
+        if (empty($body) && '0' !== $body) {
             return self::CRLF;
         }
         //Normalize line endings to CRLF
@@ -5615,6 +5639,22 @@ class PHPMailer
                         //Skip straight to the next header
                         continue 2;
                     }
+                }
+            }
+        }
+        //Repeated fields are signed from the bottom up (RFC 6376 section 5.4.2)
+        $positions = [];
+        foreach ($headersToSignKeys as $i => $key) {
+            $positions[strtolower($key)][] = $i;
+        }
+        foreach ($positions as $indexes) {
+            $reversed = array_reverse($indexes);
+            $signed = $headersToSign;
+            $copied = $copiedHeaders;
+            foreach ($indexes as $n => $i) {
+                $headersToSign[$i] = $signed[$reversed[$n]];
+                if (isset($copied[$reversed[$n]])) {
+                    $copiedHeaders[$i] = $copied[$reversed[$n]];
                 }
             }
         }
