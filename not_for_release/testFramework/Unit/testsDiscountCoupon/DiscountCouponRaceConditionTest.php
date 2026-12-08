@@ -543,7 +543,6 @@ class DiscountCouponRaceConditionTest extends zcDiscountCouponTest
     protected function setProtectedProperty(object $object, string $propertyName, mixed $value): void
     {
         $reflection = new ReflectionProperty($object, $propertyName);
-        $reflection->setAccessible(true);
         $reflection->setValue($object, $value);
     }
 
