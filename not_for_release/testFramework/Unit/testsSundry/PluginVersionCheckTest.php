@@ -89,7 +89,8 @@ class PluginVersionCheckTest extends zcUnitTestCase
             $records[] = [
                 'id' => '2447',
                 'latest_plugin_version' => $listed,
-                'zcversions' => $zcVersions ?? ['v' . zen_get_zcversion()],
+                // Offer the listing for the running version in the same form the non-strict check compares (e.g. "3.0.0-dev" -> "v3.0.0").
+                'zcversions' => $zcVersions ?? ['v' . preg_replace('/[^0-9.]/', '', zen_get_zcversion())],
             ];
         }
         self::stubVersionServer(json_encode(json_encode($records)));
