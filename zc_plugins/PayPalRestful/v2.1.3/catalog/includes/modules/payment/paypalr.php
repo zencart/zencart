@@ -6,7 +6,7 @@
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
  *
- * Last updated: v2.1.2
+ * Last updated: v2.1.3
  */
 use PayPalRestful\Admin\AdminMain;
 use PayPalRestful\Admin\DoAuthorization;
@@ -31,7 +31,7 @@ class paypalr extends \base
 {
     use InteractsWithPlugins;
 
-    const CURRENT_VERSION = '2.1.2';
+    const CURRENT_VERSION = '2.1.3-beta2';
 
     const REDIRECT_LISTENER = HTTP_SERVER . DIR_WS_CATALOG . 'ppr_listener.php';
 
@@ -927,7 +927,7 @@ class paypalr extends \base
                     'tag' => 'ppr-paypal',
                 ],
                 [
-                    'title' => '<span class="ppr-choice-label">' . MODULE_PAYMENT_PALPALR_CHOOSE_CARD . '</span>' ,
+                    'title' => '<span class="ppr-choice-label">' . MODULE_PAYMENT_PAYPALR_CHOOSE_CARD . '</span>' ,
                     'field' =>
                         '<script>' .
                             file_get_contents($this->pluginManagerInstalledVersionDirectory . 'catalog/includes/modules/payment/paypal/PayPalRestful/jquery.paypalr.checkout.js') .
@@ -1127,6 +1127,22 @@ class paypalr extends \base
         // Save the posted variables from the payment phase of checkout; the ppr_listener will use those to restore after
         // PayPal returns.
         //
+        // Note: Each posted variable's value must either be of type string or an array of strings!
+        //
+        foreach ($_POST as $key => $value) {
+            if (is_string($value)) {
+                continue;
+            } elseif (!is_array($value)) {
+                $this->setMessageAndRedirect(sprintf(MODULE_PAYMENT_PAYPALR_TEXT_GENERAL_ERROR, MODULE_PAYMENT_PAYPALR_TEXT_TITLE), FILENAME_CHECKOUT_PAYMENT);
+            } else {
+                foreach ($value as $sub_key => $sub_value) {
+                    if (!is_string($sub_value)) {
+                        $this->setMessageAndRedirect(sprintf(MODULE_PAYMENT_PAYPALR_TEXT_GENERAL_ERROR, MODULE_PAYMENT_PAYPALR_TEXT_TITLE), FILENAME_CHECKOUT_PAYMENT);
+                    }
+                }
+            }
+        }
+
         global $current_page_base;
         $_SESSION['PayPalRestful']['Order']['PayerAction'] = [
             'current_page_base' => $current_page_base,
@@ -1336,7 +1352,7 @@ class paypalr extends \base
     {
         if ($_SESSION['PayPalRestful']['Order']['payment_source'] !== 'card') {
             return [
-                'title' => MODULE_PAYMENT_PALPALR_PAYING_WITH_PAYPAL,
+                'title' => MODULE_PAYMENT_PAYPALR_PAYING_WITH_PAYPAL,
             ];
         }
 
@@ -1455,15 +1471,16 @@ class paypalr extends \base
         // Note: That method won't return here if an issue was found with the
         // credit-card or if a 3DS verification is required.
         //
-        $payment_source = $_SESSION['PayPalRestful']['Order']['payment_source'];
+        $payment_source = $_SESSION['PayPalRestful']['Order']['payment_source'] ?? '';
         if ($payment_source === 'card') {
             $response = $this->createCreditCardOrder($order, $order_info);
 
         // -----
-        // Otherwise, the customer's paying with their PayPal Wallet.
+        // Otherwise, either PayPal's session-based order has "gone missing" or
+        // the customer's paying with their PayPal Wallet.
         //
         } else {
-            if (!isset($_SESSION['PayPalRestful']['Order']['status']) || $_SESSION['PayPalRestful']['Order']['status'] !== PayPalRestfulApi::STATUS_APPROVED) {
+            if ($payment_source === '' || !isset($_SESSION['PayPalRestful']['Order']['status']) || $_SESSION['PayPalRestful']['Order']['status'] !== PayPalRestfulApi::STATUS_APPROVED) {
                 $this->log->write('paypalr::before_process, cannot capture/authorize paypal order; wrong status' . "\n" . Logger::logJSON($_SESSION['PayPalRestful']['Order'] ?? []));
                 unset($_SESSION['PayPalRestful']['Order'], $_SESSION['payment']);
                 $this->setMessageAndRedirect(MODULE_PAYMENT_PAYPALR_TEXT_STATUS_MISMATCH . "\n" . MODULE_PAYMENT_PAYPALR_TEXT_TRY_AGAIN, FILENAME_CHECKOUT_PAYMENT);
@@ -1890,7 +1907,7 @@ class paypalr extends \base
 
     protected function obfuscateCcNumber(string $cc_number): string
     {
-        return substr($cc_number, 0, 4) . str_repeat('X', (strlen($cc_number) - 8)) . substr($cc_number, -4);
+        return substr($cc_number, 0, 6) . str_repeat('X', (strlen($cc_number) - 10)) . substr($cc_number, -4);
     }
 
     /**
@@ -2343,10 +2360,12 @@ class paypalr extends \base
             $source_file = $this->pluginManagerInstalledVersionDirectory . "catalog/includes/modules/payment/paypal/PayPalRestful/$next_file";
             $target_file = DIR_FS_CATALOG . $next_file;
 
-            $file_contents = file_get_contents($source_file);
-            file_put_contents($target_file, $file_contents);
-
-            if (!file_exists($target_file) || filesize($source_file) !== filesize($target_file)) {
+            if (!is_file($target_file) || md5_file($source_file) !== md5_file($target_file)) {
+                $file_contents = file_get_contents($source_file);
+                file_put_contents($target_file, $file_contents);
+            }
+            
+            if (!file_exists($target_file) || md5_file($source_file) !== md5_file($target_file)) {
                 $files_ok = false;
                 $problem_files[] = $next_file;
             }
