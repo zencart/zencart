@@ -7,8 +7,6 @@
 namespace Tests\Unit\testsNotifiers;
 
 use notifier;
-use org\bovigo\vfs\vfsStream;
-use org\bovigo\vfs\vfsStreamWrapper;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Tests\Support\zcUnitTestCase;
 use zcObserverLogEventListener;
@@ -29,8 +27,6 @@ class AdminLoggingTest extends zcUnitTestCase
         require_once DIR_FS_ADMIN . 'includes/classes/class.admin.zcObserverLogEventListener.php';
         require_once DIR_FS_ADMIN . 'includes/classes/class.admin.zcObserverLogWriterTextfile.php';
         require_once DIR_FS_ADMIN . 'includes/classes/class.admin.zcObserverLogWriterDatabase.php';
-        vfsStreamWrapper::register();
-        vfsStream::useDotFiles(false);
         $_SESSION['securityToken'] = 'abc';
         $_SESSION['admin_id'] = 0;
         $_SERVER['REMOTE_ADDR'] = 'localhost';
@@ -43,16 +39,58 @@ class AdminLoggingTest extends zcUnitTestCase
         $db->method('MetaColumns')->willReturn(array('ATTENTION' => $metaCol));
     }
 
+    /**
+     * Path to the throwaway log tree built by initTestFileSystem(), or null when none exists.
+     */
+    private $testFileSystemRoot = null;
+
+    /**
+     * Build a throwaway log directory and return the path the log writer should be pointed at.
+     * With $hasFile the file is created holding $contents; without it only the directory exists,
+     * so the writer has to create the file itself. The tree is removed in tearDown().
+     */
     private function initTestFileSystem($hasFile = true, $contents = '')
     {
-        $file = ($hasFile) ? array('admin_log.txt' => $contents) : array();
-        $structure = array(
-            'logDir' => $file
-        );
-        vfsStream::setup('_virtualroot_', '0777', $structure);
-        $file = vfsStream::url('_virtualroot_/logDir/admin_log.txt');
+        $this->removeTestFileSystem();
+        $this->testFileSystemRoot = sys_get_temp_dir() . '/zc-admin-log-' . uniqid('', true);
+        $logDir = $this->testFileSystemRoot . '/logDir';
+        mkdir($logDir, 0777, true);
+        $file = $logDir . '/admin_log.txt';
+        if ($hasFile) {
+            file_put_contents($file, $contents);
+        }
+        /**
+         * vfsStream bypassed the stat cache; a real path does not, and these tests assert on
+         * file existence either side of a write.
+         */
+        clearstatcache(true, $file);
 
         return $file;
+    }
+
+    public function tearDown(): void
+    {
+        $this->removeTestFileSystem();
+        parent::tearDown();
+    }
+
+    private function removeTestFileSystem(): void
+    {
+        if ($this->testFileSystemRoot === null) {
+            return;
+        }
+        $logDir = $this->testFileSystemRoot . '/logDir';
+        foreach (glob($logDir . '/*') ?: [] as $path) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+        foreach ([$logDir, $this->testFileSystemRoot] as $dir) {
+            if (is_dir($dir)) {
+                rmdir($dir);
+            }
+        }
+        $this->testFileSystemRoot = null;
     }
 
     public function testInstantiateLogEventListener()
