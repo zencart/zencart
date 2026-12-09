@@ -302,7 +302,19 @@ function zc_install_is_upgrade_request_authorized(string $nonce, string $updateV
         return false;
     }
 
-    return in_array($updateVersion, $auth['allowed_versions'], true);
+    if (!in_array($updateVersion, $auth['allowed_versions'], true)) {
+        return false;
+    }
+
+    /**
+     * Slide the window on each authorized step. One request runs an entire version's SQL
+     * file and the steps run serially under a single nonce, so a multi-step upgrade of a
+     * large store would otherwise have to finish inside a window that began when the admin
+     * credentials were entered. Only an authorized step extends it; a rejected one does not.
+     */
+    $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = time() + ZC_INSTALL_UPGRADE_AUTH_TTL;
+
+    return true;
 }
 
 function zc_install_is_safe_admin_directory(string $adminDir): bool

@@ -102,6 +102,43 @@ class InstallerUpgradeAuthorizationTest extends zcUnitTestCase
     }
 
     /**
+     * Each version's SQL file runs in its own serial request under one nonce, so the window
+     * has to survive the whole run rather than only the steps that fit in the first TTL.
+     */
+    public function testAuthorizedStepSlidesTheExpiryWindow(): void
+    {
+        $nonce = zc_install_create_upgrade_authorization(1, '1.5.8', $this->versionArray);
+        $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = time() + 5;
+
+        $this->assertTrue(zc_install_is_upgrade_request_authorized($nonce, '2.0.0'));
+        $this->assertGreaterThanOrEqual(
+            time() + ZC_INSTALL_UPGRADE_AUTH_TTL - 1,
+            $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at']
+        );
+    }
+
+    public function testRejectedVersionDoesNotSlideTheExpiryWindow(): void
+    {
+        $nonce = zc_install_create_upgrade_authorization(1, '1.5.8', $this->versionArray);
+        $nearExpiry = time() + 5;
+        $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = $nearExpiry;
+
+        /** In this test setup, 1.5.8 is the current database version, so it is not in the allowed set. */
+        $this->assertFalse(zc_install_is_upgrade_request_authorized($nonce, '1.5.8'));
+        $this->assertSame($nearExpiry, $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at']);
+    }
+
+    public function testInvalidNonceDoesNotSlideTheExpiryWindow(): void
+    {
+        zc_install_create_upgrade_authorization(1, '1.5.8', $this->versionArray);
+        $nearExpiry = time() + 5;
+        $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = $nearExpiry;
+
+        $this->assertFalse(zc_install_is_upgrade_request_authorized('invalid', '2.0.0'));
+        $this->assertSame($nearExpiry, $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at']);
+    }
+
+    /**
      * Admin credentials have just been accepted, so the id the browser arrived with must not be
      * the one the nonce is bound to (session fixation). The nonce must still validate afterwards,
      * because the upgrade page sends it on every batch request after this point.
