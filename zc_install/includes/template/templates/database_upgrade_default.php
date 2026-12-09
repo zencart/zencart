@@ -98,6 +98,7 @@ if (count($newArray)) { ?>
         $('#upgradeResponsesHolder').html('');
         if (form.id === 'db_upgrade_done') {
             form.submit();
+            return;
         }
         $.ajax({
             type: "POST",
@@ -116,13 +117,13 @@ if (count($newArray)) { ?>
                     $('.upgrade-continue-button').hide();
                     (new bootstrap.Modal('#progress-bar-dialog')).show();
                     setTimeout("updateStatus()", 10);
-                    doAjaxUpdateSql(form);
+                    doAjaxUpdateSql(form, data.upgradeAuthNonce);
                 }
             }
         });
     }
 
-    function doAjaxUpdateSql(form) {
+    function doAjaxUpdateSql(form, upgradeAuthNonce) {
         let deferred = $.Deferred();
         let promise = deferred.promise();
         let length = $('input[type=checkbox]:checked').length;
@@ -191,7 +192,7 @@ if (count($newArray)) { ?>
             return $.ajax({
                 type: "post",
                 url: "ajaxLoadUpdatesSql.php",
-                data: {version: version, batchSize: size, batchInstance: instance},
+                data: {version: version, batchSize: size, batchInstance: instance, upgradeAuthNonce: upgradeAuthNonce},
                 dataType: "JSON"
             });
         }

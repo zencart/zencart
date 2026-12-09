@@ -8,6 +8,10 @@
  * @version $Id: JSWebSteve 2026 Jan 30 Modified in v2.2.1 $
  */
 
+const ZC_INSTALL_SESSION_NAME = 'zenInstallerId';
+const ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY = 'zcInstallUpgradeAuth';
+const ZC_INSTALL_UPGRADE_AUTH_TTL = 600;
+
 if (!defined('TABLE_UPGRADE_EXCEPTIONS')) {
     define('TABLE_UPGRADE_EXCEPTIONS', 'upgrade_exceptions');
 }
@@ -155,4 +159,83 @@ function getDetectedURIs($adminDir = 'admin'): array
     $dir_ws_http_catalog = str_replace($catalogHttpServer, '', $catalogHttpUrl) . '/';
 
     return [$adminDir, $documentRoot, $catalogHttpServer, $catalogHttpUrl, $dir_ws_http_catalog];
+}
+
+function zc_install_start_installer_session(): bool
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return true;
+    }
+
+    if (session_status() === PHP_SESSION_DISABLED) {
+        return false;
+    }
+
+    session_name(ZC_INSTALL_SESSION_NAME);
+    return @session_start();
+}
+
+/**
+ * @return list<string>
+ */
+function zc_install_upgrade_versions_for_db_version(?string $dbVersion, array $versionArray): array
+{
+    if ($dbVersion === null || $dbVersion === '') {
+        return [];
+    }
+
+    $upgradeableVersions = array_keys($versionArray);
+    $key = array_search($dbVersion, $upgradeableVersions, true);
+    if ($key === false) {
+        return [];
+    }
+
+    return array_values(array_slice($upgradeableVersions, $key + 1));
+}
+
+function zc_install_create_upgrade_authorization(int $adminId, ?string $dbVersion, array $versionArray): string
+{
+    $allowedVersions = zc_install_upgrade_versions_for_db_version($dbVersion, $versionArray);
+    if (empty($allowedVersions)) {
+        return '';
+    }
+
+    // Issue a fresh session id (discarding the old one) before binding the nonce to it.
+    if (session_status() === PHP_SESSION_ACTIVE && !session_regenerate_id(true)) {
+        return '';
+    }
+
+    $nonce = bin2hex(random_bytes(32));
+    $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY] = [
+        'admin_id' => $adminId,
+        'nonce' => $nonce,
+        'db_version' => $dbVersion,
+        'allowed_versions' => $allowedVersions,
+        'expires_at' => time() + ZC_INSTALL_UPGRADE_AUTH_TTL,
+    ];
+
+    return $nonce;
+}
+
+function zc_install_is_upgrade_request_authorized(string $nonce, string $updateVersion): bool
+{
+    $auth = $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY] ?? null;
+    if (!is_array($auth)) {
+        return false;
+    }
+
+    if (!is_string($auth['nonce'] ?? null) || !hash_equals($auth['nonce'], $nonce)) {
+        return false;
+    }
+
+    if (!is_int($auth['expires_at'] ?? null) || $auth['expires_at'] < time()) {
+        unset($_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]);
+        return false;
+    }
+
+    if (!is_array($auth['allowed_versions'] ?? null)) {
+        return false;
+    }
+
+    return in_array($updateVersion, $auth['allowed_versions'], true);
 }

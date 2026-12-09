@@ -6,7 +6,7 @@
  *
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: Scott Wilson 2026 Mar 19 Modified in v2.2.1 $
+ * @version $Id:  Modified in v3.0.0 $
  */
 
 // Upgrader format: [target version => ['required' => pre-existing version]]
@@ -34,3 +34,4 @@ return [
     '2.3.0' => ['required' => '2.2.0'],
     '3.0.0' => ['required' => '2.3.0'],
 ];
+

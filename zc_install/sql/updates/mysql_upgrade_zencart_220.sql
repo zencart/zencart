@@ -4,7 +4,7 @@
 # * @access private
 # * @copyright Copyright 2003-2026 Zen Cart Development Team
 # * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
-# * @version $Id: Scott Wilson 2026 Mar 19 Modified in v2.2.1 $
+# * @version $Id: Scott Wilson 2026 Apr 04 Modified in v2.2.2 $
 #
 
 ############ IMPORTANT INSTRUCTIONS ###############
@@ -174,7 +174,7 @@ FROM project_version;
 
 ## Now set to new version
 SET @VERSION_MAJOR = '2';
-SET @VERSION_MINOR = '2.1';
+SET @VERSION_MINOR = '2.2';
 SET @DB_MAJOR = '2';
 SET @DB_MINOR = '2.0';
 
