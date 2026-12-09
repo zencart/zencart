@@ -11,7 +11,7 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
     <input type="hidden" name="action" value="process">
     <input type="hidden" name="lng" value="<?= zen_output_string_protected((string)$installer_lng) ?>">
     <input type="hidden" name="dir_ws_http_catalog" value="<?= zc_install_escape_html($dir_ws_http_catalog) ?>">
-    <input type="hidden" name="detected_detected_http_server_catalog" value="<?= zc_install_escape_html($catalogHttpServer) ?>">
+    <input type="hidden" name="detected_http_server_catalog" value="<?= zc_install_escape_html($catalogHttpServer) ?>">
     <input type="hidden" name="adminDir" value="<?= zc_install_escape_html($adminDir) ?>">
     <input type="hidden" name="db_type" value="<?= zc_install_escape_html($db_type) ?>">
 

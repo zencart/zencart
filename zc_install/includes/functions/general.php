@@ -161,7 +161,6 @@ function zc_install_allowed_hidden_post_fields(): array
         'updateConfigure',
         'dir_ws_http_catalog',
         'detected_http_server_catalog',
-        'detected_detected_http_server_catalog',
         'db_type',
         'http_server_catalog',
         'http_url_catalog',
@@ -222,7 +221,7 @@ function getDetectedURIs($adminDir = 'admin'): array
     $httpServer = zen_parse_url($url, 'host', true);
     $catalogHttpServer = 'https://' . $httpServer;
     $catalogHttpUrl = 'https://' . $httpServer . '/' . zen_parse_url($url, 'path', true);
-    $dir_ws_http_catalog = str_replace($catalogHttpServer, '', $catalogHttpUrl) . '/';
+    $dir_ws_http_catalog = rtrim(str_replace($catalogHttpServer, '', $catalogHttpUrl), '/') . '/';
 
     return [$adminDir, $documentRoot, $catalogHttpServer, $catalogHttpUrl, $dir_ws_http_catalog];
 }
