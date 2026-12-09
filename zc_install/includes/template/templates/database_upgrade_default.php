@@ -98,8 +98,8 @@ if (count($newArray)) { ?>
         $('#upgradeResponsesHolder').html('');
         if (form.id === 'db_upgrade_done') {
             form.submit();
+            return;
         }
-        let upgradeAuthNonce = '';
         $.ajax({
             type: "POST",
             timeout: 10000,
@@ -111,20 +111,19 @@ if (count($newArray)) { ?>
                     $('#admin-validation-errors-content').html('<p><?= TEXT_ERROR_ADMIN_CREDENTIALS ?></p>');
                     (new bootstrap.Modal('#admin-validation-errors')).show();
                 } else {
-                    upgradeAuthNonce = data.upgradeAuthNonce;
                     $('#admin_password').val('');
                     $('#upgradeHeaderMessage').addClass('alert-secondary').text('<?= TEXT_UPGRADE_IN_PROGRESS ?>');
                     $('.upgrade-hide-area').hide();
                     $('.upgrade-continue-button').hide();
                     (new bootstrap.Modal('#progress-bar-dialog')).show();
                     setTimeout("updateStatus()", 10);
-                    doAjaxUpdateSql(form);
+                    doAjaxUpdateSql(form, data.upgradeAuthNonce);
                 }
             }
         });
     }
 
-    function doAjaxUpdateSql(form) {
+    function doAjaxUpdateSql(form, upgradeAuthNonce) {
         let deferred = $.Deferred();
         let promise = deferred.promise();
         let length = $('input[type=checkbox]:checked').length;
