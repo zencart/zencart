@@ -22,6 +22,7 @@ $sqlCacheTypeOptions = zen_get_select_options($sqlCacheType, $sql_cache_method ?
 $db_user_fallback = $configReader->getDefine('DB_SERVER_USERNAME');
 $db_password_fallback = $configReader->getDefine('DB_SERVER_PASSWORD');
 $db_name_fallback = $configReader->getDefine('DB_DATABASE');
+$db_host_fallback = $configReader->getDefine('DB_SERVER');
 $install_demo_data = false;
 
 
@@ -66,7 +67,7 @@ if (defined('DEVELOPER_MODE') && DEVELOPER_MODE === true) {
 
 $db_user ??= '';
 $db_password ??= '';
-$db_host ??= 'localhost';
+$db_host ??= ($db_host_fallback ?: 'localhost');
 $db_prefix ??= '';
 
 
