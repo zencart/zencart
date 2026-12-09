@@ -424,6 +424,16 @@ class systemChecker
         return false;
     }
 
+    public function dbVersionCheckProjectVersionInTable($db, $dbPrefix, $parameters): bool
+    {
+        $sql = "SELECT project_version_major, project_version_minor FROM " . $dbPrefix . "project_version WHERE project_version_key = 'Zen-Cart Database' LIMIT 1";
+        $result = $db->Execute($sql);
+        if ($result && isset($result->fields['project_version_major']) && isset($result->fields['project_version_minor'])) {
+            return ($result->fields['project_version_major'] . '.' . $result->fields['project_version_minor']) == $parameters['expectedResult'];
+        }
+        return false;
+    }
+
     public function checkFileExists($parameters): bool
     {
         return file_exists($parameters['fileDir']);
