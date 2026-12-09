@@ -1,6 +1,6 @@
 ---
 name: new-storefront-page
-description: Add a new storefront (catalog) page to Zen Cart: filename constant, includes/modules/pages/<page>/ header_php.php and main_template_vars.php, tpl_<page>.php template, jscript files, and linking with zen_href_link(). Use when asked to create or add a new catalog page, a custom page, or a page module.
+description: "Add a new storefront (catalog) page to Zen Cart: filename constant, includes/modules/pages/<page>/ header_php.php and main_template_vars.php, tpl_<page>.php template, jscript files, and linking with zen_href_link(). Use when asked to create or add a new catalog page, a custom page, or a page module."
 ---
 
 # Create a new storefront page
