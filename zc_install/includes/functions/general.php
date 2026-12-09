@@ -277,6 +277,11 @@ function zc_install_create_upgrade_authorization(int $adminId, ?string $dbVersio
         return '';
     }
 
+    // Issue a fresh session id (discarding the old one) before binding the nonce to it.
+    if (session_status() === PHP_SESSION_ACTIVE && !session_regenerate_id(true)) {
+        return '';
+    }
+
     $nonce = bin2hex(random_bytes(32));
     $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY] = [
         'admin_id' => $adminId,
