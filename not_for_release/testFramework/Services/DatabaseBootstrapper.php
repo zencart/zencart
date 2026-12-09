@@ -148,7 +148,6 @@ class DatabaseBootstrapper
         }
 
         $property = $reflection->getProperty('upgradeExceptions');
-        $property->setAccessible(true);
         $value = $property->getValue($installer);
 
         return is_array($value) ? array_values(array_filter($value, static fn ($item) => $item !== '')) : [];
