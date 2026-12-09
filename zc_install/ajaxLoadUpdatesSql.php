@@ -25,8 +25,8 @@ $postedVersion = sanitize_version($_POST['version']);
 $updateVersion = str_replace(['version-', '_'], ['', '.'], $postedVersion);
 $versionInfo = $versionArray[$updateVersion];
 
-$batchSize = $_POST['batchSize'] ?? 0;
-$batchInstance = $_POST['batchInstance'] ?? 0;
+$batchSize = is_scalar($_POST['batchSize'] ?? null) ? (int)$_POST['batchSize'] : 0;
+$batchInstance = is_scalar($_POST['batchInstance'] ?? null) ? (int)$_POST['batchInstance'] : 0;
 
 if ($versionInfo['required'] !== $dbVersion) {
     $error = true;
