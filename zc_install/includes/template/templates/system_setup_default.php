@@ -10,10 +10,10 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
 <form id="system_setup" name="system_setup" method="post" action="index.php?main_page=database" class="needs-validation">
     <input type="hidden" name="action" value="process">
     <input type="hidden" name="lng" value="<?= zen_output_string_protected((string)$installer_lng) ?>">
-    <input type="hidden" name="dir_ws_http_catalog" value="<?= $dir_ws_http_catalog ?>">
-    <input type="hidden" name="detected_detected_http_server_catalog" value="<?= $catalogHttpServer ?>">
-    <input type="hidden" name="adminDir" value="<?= $adminDir ?>">
-    <input type="hidden" name="db_type" value="<?= $db_type ?>">
+    <input type="hidden" name="dir_ws_http_catalog" value="<?= zc_install_escape_html($dir_ws_http_catalog) ?>">
+    <input type="hidden" name="detected_detected_http_server_catalog" value="<?= zc_install_escape_html($catalogHttpServer) ?>">
+    <input type="hidden" name="adminDir" value="<?= zc_install_escape_html($adminDir) ?>">
+    <input type="hidden" name="db_type" value="<?= zc_install_escape_html($db_type) ?>">
 
     <fieldset class="border rounded p-3 mt-2">
         <legend>License</legend>
@@ -45,7 +45,7 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
                 </label>
             </div>
             <div class="col-7">
-                <input id="http_server_catalog" class="form-control" type="url" value="<?= $catalogHttpServer ?>" name="http_server_catalog" tabindex="4" placeholder="ie: https://www.your_domain.com" required>
+                <input id="http_server_catalog" class="form-control" type="url" value="<?= zc_install_escape_html($catalogHttpServer) ?>" name="http_server_catalog" tabindex="4" placeholder="ie: https://www.your_domain.com" required>
                 <div class="invalid-feedback"><?= TEXT_HELP_CONTENT_HTTPSERVERCATALOG ?></div>
             </div>
         </div>
@@ -58,7 +58,7 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
                 </label>
             </div>
             <div class="col-7">
-                <input id="http_url_catalog" class="form-control" type="url" value="<?= $catalogHttpUrl ?>" name="http_url_catalog" tabindex="5" placeholder="ie: https://www.your_domain.com">
+                <input id="http_url_catalog" class="form-control" type="url" value="<?= zc_install_escape_html($catalogHttpUrl) ?>" name="http_url_catalog" tabindex="5" placeholder="ie: https://www.your_domain.com">
                 <div class="invalid-feedback"><?= TEXT_HELP_CONTENT_HTTPURLCATALOG ?></div>
             </div>
         </div>
@@ -72,7 +72,7 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
                 </label>
             </div>
             <div class="col-xs-12 col-md-7">
-                <input id="physical_path" class="form-control" type="text" value="<?= $documentRoot ?>" name="physical_path" tabindex="8" placeholder="ie: /yourserver/users/yourname/public_html/zencart" required>
+                <input id="physical_path" class="form-control" type="text" value="<?= zc_install_escape_html($documentRoot) ?>" name="physical_path" tabindex="8" placeholder="ie: /yourserver/users/yourname/public_html/zencart" required>
                 <div class="invalid-feedback"><?= TEXT_HELP_CONTENT_PHYSICALPATH ?></div>
             </div>
         </div>
