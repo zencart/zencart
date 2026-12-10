@@ -18,18 +18,17 @@ class AdminZenImageTest extends zcUnitTestCase
             define('IS_ADMIN_FLAG', true);
         }
         parent::setUp();
+        require_once DIR_FS_ADMIN . 'includes/defined_paths.php';
         require_once DIR_FS_ADMIN . DIR_WS_FUNCTIONS . 'general.php';
         require_once DIR_FS_CATALOG . DIR_WS_FUNCTIONS . 'functions_strings.php';
         require_once DIR_FS_ADMIN . 'includes/functions/html_output.php';
-        if (!defined('DIR_WS_CATALOG_IMAGES')) {
-            define('DIR_WS_CATALOG_IMAGES', 'https://example.com' . DIR_WS_CATALOG . 'images/');
-        }
     }
 
     public function testEmptyImagePathsReturnNothing(): void
     {
         $this->assertSame('', zen_image(DIR_WS_CATALOG_IMAGES, 'alt'));
         $this->assertSame('', zen_image(DIR_WS_CATALOG . DIR_WS_IMAGES, 'alt'));
+        $this->assertSame('', zen_image('', 'alt'));
     }
 
     public function testRealImageIsRendered(): void
