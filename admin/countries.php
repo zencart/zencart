@@ -70,8 +70,19 @@ if (!empty($action)) {
                             '" . zen_db_input($countries_iso_code_3) . "',
                             " . (int)$status . ",
                             " . (int)$address_format_id . ")");
+      /** Read before zen_record_admin_activity(), whose database log writer inserts its own row. */
+      $countries_id = $db->insert_ID();
       zen_record_admin_activity('Country added: ' . $countries_iso_code_3, 'info');
-      zen_redirect(zen_href_link(FILENAME_COUNTRIES));
+
+      /**
+       * The listing paginates by the first letter of countries_name, so redirecting with no
+       * parameters would land on the first letter group instead of the one holding the country
+       * just created. 'cID=' is all that is needed: the block at the top of this file derives
+       * the group from the stored name. Passing a 'page=' as well would be worse than useless,
+       * since 'page' is sanitized down to [A-Za-z0-9_-] and a group such as 'Ñ' cannot survive
+       * the round trip, whereas the derivation above never leaves the server.
+       */
+      zen_redirect(zen_href_link(FILENAME_COUNTRIES, 'cID=' . $countries_id));
       break;
     case 'save':
       $countries_id = zen_db_prepare_input($_GET['cID']);

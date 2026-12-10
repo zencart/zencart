@@ -25,8 +25,22 @@ if (!empty($action)) {
                     VALUES ('" . (int)$zone_country_id . "',
                             '" . zen_db_input($zone_code) . "',
                             '" . zen_db_input($zone_name) . "')");
+      $zone_id = $db->insert_ID();
 
-      zen_redirect(zen_href_link(FILENAME_ZONES));
+      /**
+       * The listing paginates by country name, so land on the group holding the zone just
+       * created rather than on whichever group sorts first. The paginator builds its groups
+       * as UCASE(countries_name), so ask the database for the value in that same form.
+       */
+      $zone_page_check = $db->Execute(
+          "SELECT UCASE(countries_name) AS letter
+             FROM " . TABLE_COUNTRIES . "
+            WHERE countries_id = " . (int)$zone_country_id . "
+            LIMIT 1"
+      );
+      $zone_page = ($zone_page_check->EOF) ? '' : $zone_page_check->fields['letter'];
+
+      zen_redirect(zen_href_link(FILENAME_ZONES, 'zone_page=' . urlencode($zone_page ?? '') . '&cID=' . $zone_id));
       break;
     case 'save':
       $zone_id = zen_db_prepare_input($_GET['cID']);
