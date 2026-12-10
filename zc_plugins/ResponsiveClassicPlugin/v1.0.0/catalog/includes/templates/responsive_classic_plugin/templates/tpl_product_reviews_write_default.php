@@ -81,7 +81,7 @@ if ($messageStack->size('review_text') > 0) {
             </div>
 
             <label id="inputAreaReviews" for="review-title"><?= TEXT_REVIEW_TITLE ?></label>
-            <?= zen_draw_input_field('review_title', $review_title, zen_set_field_length(TABLE_REVIEWS_DESCRIPTION, 'reviews_title', '128') . 'id="review-title"') ?>
+            <?= zen_draw_input_field('review_title', $review_title, zen_set_field_length(TABLE_REVIEWS_DESCRIPTION, 'reviews_title', '128') . ' id="review-title"') ?>
             <br>
 
             <label id="textAreaReviews" for="review-text"><?= SUB_TITLE_REVIEW ?></label>
