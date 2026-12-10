@@ -57,6 +57,6 @@
     if ($ez_pages_return_full_url == false) {
       return $ez_link;
     } else {
-      return '<a href="' . $ez_link . '">' . $ez_pages_name . '</a>';
+      return '<a href="' . $ez_link . '">' . zen_output_string_protected($ez_pages_name) . '</a>';
     }
   }
