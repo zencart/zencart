@@ -25,7 +25,7 @@ class BasicPluginInstallTest extends zcFeatureTestCaseAdmin
         $this->assertStringContainsString('Test plugin for testing purposes', (string)$response->getContent() );
         $this->browser->submitForm('Install', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Version Installed: v1.0.0', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Version Installed: v1.0.0', $this->adminInfoBoxText());
         $this->browser->request('GET', HTTP_SERVER . '/admin/index.php?cmd=zen_test_plugin');
         $response = $this->browser->getResponse();
         $this->assertStringContainsString('Test plugin for testing purposes', (string)$response->getContent() );
@@ -44,20 +44,20 @@ class BasicPluginInstallTest extends zcFeatureTestCaseAdmin
         $this->assertStringContainsString('Test plugin for testing purposes', (string)$response->getContent() );
         $this->browser->submitForm('Install', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Version Installed: v1.0.0', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Version Installed: v1.0.0', $this->adminInfoBoxText());
         $this->browser->request('GET', HTTP_SERVER . '/admin/index.php?cmd=plugin_manager&page=1&colKey=zenTestPlugin');
         $this->browser->clickLink('Disable', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Are you sure you want to disable this plugin?', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Are you sure you want to disable this plugin?', $this->adminInfoBoxText());
         $this->browser->submitForm('Disable', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Plugin disabled successfully', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Plugin disabled successfully', $this->adminMessageStackText());
         $this->browser->clickLink('Enable', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Are you sure you want to enable this plugin?', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Are you sure you want to enable this plugin?', $this->adminInfoBoxText());
         $this->browser->submitForm('Enable', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Plugin enabled successfully', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Plugin enabled successfully', $this->adminMessageStackText());
     }
 
     public function testUninstallPlugin(): void
@@ -71,14 +71,14 @@ class BasicPluginInstallTest extends zcFeatureTestCaseAdmin
         $this->assertStringContainsString('Test plugin for testing purposes', (string)$response->getContent() );
         $this->browser->submitForm('Install', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Version Installed: v1.0.0', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Version Installed: v1.0.0', $this->adminInfoBoxText());
 
         $this->browser->request('GET', HTTP_SERVER . '/admin/index.php?cmd=plugin_manager&page=1&colKey=zenTestPlugin');
         $this->browser->clickLink('Un-Install', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Are you sure you want to uninstall this plugin?', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Are you sure you want to uninstall this plugin?', $this->adminInfoBoxText());
         $this->browser->submitForm('Un-Install', []);
         $response = $this->browser->getResponse();
-        $this->assertStringContainsString('Plugin un-installed successfully', \strip_tags((string)$response->getContent()) );
+        $this->assertStringContainsString('Plugin un-installed successfully', $this->adminMessageStackText());
     }
 }
