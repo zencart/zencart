@@ -31,7 +31,7 @@ class paypalr extends \base
 {
     use InteractsWithPlugins;
 
-    const CURRENT_VERSION = '2.1.3-beta2';
+    const CURRENT_VERSION = '2.1.3';
 
     const REDIRECT_LISTENER = HTTP_SERVER . DIR_WS_CATALOG . 'ppr_listener.php';
 
