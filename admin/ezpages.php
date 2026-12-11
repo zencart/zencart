@@ -333,7 +333,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             } ?>
                         </div>
 
-                        <div class="form-group" style="margin-bottom: 0;">
+                        <div class="form-group">
                             <span class="ez-field-label"><?= TEXT_PAGES_HTML_TEXT ?></span>
                             <?php
                             for ($i = 0, $n = count($languages); $i < $n; $i++) {
@@ -427,7 +427,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                                 <label class="ez-no"><?= zen_draw_radio_field('page_open_new_window', '0', ($ezInfo->page_open_new_window == 0)) ?><span><?= TEXT_NO ?></span></label>
                             </div>
                         </div>
-                        <div class="ez-setting-row" style="border-bottom: 0; padding-bottom: 0;">
+                        <div class="ez-setting-row">
                             <span class="ez-row-label"><?= TABLE_HEADING_PAGE_IS_VISIBLE ?></span>
                             <div class="ez-segmented">
                                 <label class="ez-yes"><?= zen_draw_radio_field('status_visible', '1', ($ezInfo->status_visible == 1)) ?><span><?= TEXT_YES ?></span></label>
@@ -443,16 +443,16 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                         <table class="table ez-placement-table">
                             <thead>
                             <tr>
-                                <th></th>
-                                <th class="text-center"></th>
-                                <th class="text-right"><?= TEXT_HEADER_SORT_ORDER ?></th>
+                                <th scope="col"><span class="sr-only"><?= TABLE_HEADING_PLACEMENT ?></span></th>
+                                <th scope="col" class="text-center"><span class="sr-only"><?= TABLE_HEADING_STATUS ?></span></th>
+                                <th scope="col" class="text-right"><?= TEXT_SORT_ORDER ?></th>
                             </tr>
                             </thead>
                             <tbody>
                             <tr>
-                                <td class="ez-loc-name"><?= TABLE_HEADING_STATUS_HEADER ?></td>
+                                <td class="ez-loc-name" id="ez-loc-header"><?= TABLE_HEADING_STATUS_HEADER ?></td>
                                 <td class="text-center">
-                                    <div class="ez-segmented">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-header">
                                         <label class="ez-yes"><?= zen_draw_radio_field('status_header', '1', ($ezInfo->status_header == 1)) ?><span><?= TEXT_YES ?></span></label>
                                         <label class="ez-no"><?= zen_draw_radio_field('status_header', '0', ($ezInfo->status_header == 0)) ?><span><?= TEXT_NO ?></span></label>
                                     </div>
@@ -463,9 +463,9 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                                 </td>
                             </tr>
                             <tr>
-                                <td class="ez-loc-name"><?= TABLE_HEADING_STATUS_SIDEBOX ?></td>
+                                <td class="ez-loc-name" id="ez-loc-sidebox"><?= TABLE_HEADING_STATUS_SIDEBOX ?></td>
                                 <td class="text-center">
-                                    <div class="ez-segmented">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-sidebox">
                                         <label class="ez-yes"><?= zen_draw_radio_field('status_sidebox', '1', ($ezInfo->status_sidebox == 1)) ?><span><?= TEXT_YES ?></span></label>
                                         <label class="ez-no"><?= zen_draw_radio_field('status_sidebox', '0', ($ezInfo->status_sidebox == 0)) ?><span><?= TEXT_NO ?></span></label>
                                     </div>
@@ -476,9 +476,9 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                                 </td>
                             </tr>
                             <tr>
-                                <td class="ez-loc-name"><?= TABLE_HEADING_STATUS_FOOTER ?></td>
+                                <td class="ez-loc-name" id="ez-loc-footer"><?= TABLE_HEADING_STATUS_FOOTER ?></td>
                                 <td class="text-center">
-                                    <div class="ez-segmented">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-footer">
                                         <label class="ez-yes"><?= zen_draw_radio_field('status_footer', '1', ($ezInfo->status_footer == 1)) ?><span><?= TEXT_YES ?></span></label>
                                         <label class="ez-no"><?= zen_draw_radio_field('status_footer', '0', ($ezInfo->status_footer == 0)) ?><span><?= TEXT_NO ?></span></label>
                                     </div>
@@ -489,9 +489,9 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                                 </td>
                             </tr>
                             <tr>
-                                <td class="ez-loc-name"><?= TABLE_HEADING_STATUS_MOBILE ?></td>
+                                <td class="ez-loc-name" id="ez-loc-mobile"><?= TABLE_HEADING_STATUS_MOBILE ?></td>
                                 <td class="text-center">
-                                    <div class="ez-segmented">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-mobile">
                                         <label class="ez-yes"><?= zen_draw_radio_field('status_mobile', '1', ($ezInfo->status_mobile == 1)) ?><span><?= TEXT_YES ?></span></label>
                                         <label class="ez-no"><?= zen_draw_radio_field('status_mobile', '0', ($ezInfo->status_mobile == 0)) ?><span><?= TEXT_NO ?></span></label>
                                     </div>
@@ -507,9 +507,9 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                                 </td>
                             </tr>
                             <tr>
-                                <td class="ez-loc-name"><?= TABLE_HEADING_STATUS_TOC ?></td>
+                                <td class="ez-loc-name" id="ez-loc-toc"><?= TABLE_HEADING_STATUS_TOC ?></td>
                                 <td class="text-center">
-                                    <div class="ez-segmented">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-toc">
                                         <label class="ez-yes"><?= zen_draw_radio_field('status_toc', '1', ($ezInfo->status_toc == 1)) ?><span><?= TEXT_YES ?></span></label>
                                         <label class="ez-no"><?= zen_draw_radio_field('status_toc', '0', ($ezInfo->status_toc == 0)) ?><span><?= TEXT_NO ?></span></label>
                                     </div>
@@ -531,7 +531,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                     </div>
                     <div class="ez-card-footer">
                         <details class="ez-help-details" open>
-                            <summary><i class="fa-solid fa-circle-info"></i> <?= IMAGE_ICON_INFO ?></summary>
+                            <summary><?= zen_icon('circle-info', IMAGE_ICON_INFO) ?></summary>
                             <ul>
                                 <li><?= TEXT_HEADER_SORT_ORDER_EXPLAIN ?></li>
                                 <li><?= TEXT_SIDEBOX_ORDER_EXPLAIN ?></li>
@@ -664,10 +664,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['page_open_new_window'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
                                     <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
                                     <?php
                                 } ?>
                             </button>
@@ -683,10 +683,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_header'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
                                     <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
                                     <?php
                                 } ?>
                             </button>
@@ -702,10 +702,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_sidebox'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
                                     <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
                                     <?php
                                 } ?>
                             </button>
@@ -721,10 +721,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_footer'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
                                     <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
                                     <?php
                                 } ?>
                             </button>
@@ -741,10 +741,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_mobile'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
                                     <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
                                     <?php
                                 } ?>
                             </button>
@@ -761,10 +761,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_visible'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
                                     <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
                                     <?php
                                 } ?>
                             </button>
@@ -781,10 +781,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_toc'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
                                     <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
                                     <?php
                                 } ?>
                             </button>

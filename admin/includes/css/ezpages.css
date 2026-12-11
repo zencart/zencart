@@ -94,11 +94,11 @@
     outline-offset: -2px;
 }
 .ez-edit-form .ez-segmented .ez-yes input[type="radio"]:checked + span {
-    background: #2e7d32;
+    background: #398439;
     color: #fff;
 }
 .ez-edit-form .ez-segmented .ez-no input[type="radio"]:checked + span {
-    background: #f00;
+    background: #c9302c;
     color: #fff;
 }
 .ez-edit-form .ez-setting-row {
@@ -153,10 +153,6 @@
     font-size: 13px;
     color: #2c3e50;
     white-space: nowrap;
-}
-.ez-edit-form .ez-loc-name label {
-    margin: 0;
-    font-weight: 600;
 }
 .ez-edit-form .ez-sort-col {
     width: 85px;
