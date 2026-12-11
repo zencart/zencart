@@ -96,6 +96,10 @@ function zen_db_perform(string $tableName, array $tableData, $performType = 'INS
         }
         $query = substr($query, 0, -2) . ') VALUES (';
         foreach ($tableData as $value) {
+            if ($value === null) {
+                $query .= 'null, ';
+                continue;
+            }
             $value = (string)$value;
             switch ($value) {
                 case 'now()':
@@ -114,6 +118,10 @@ function zen_db_perform(string $tableName, array $tableData, $performType = 'INS
     } elseif (strtolower($performType) === 'update') {
         $query = 'UPDATE ' . $tableName . ' SET ';
         foreach ($tableData as $columns => $value) {
+            if ($value === null) {
+                $query .= $columns . ' = null, ';
+                continue;
+            }
             $value = (string)$value;
             switch ($value) {
                 case 'now()':
