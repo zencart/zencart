@@ -84,7 +84,13 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
         $this->switchSplitTaxMode('on');
 
         $this->runCompoundCheckoutAssertions(
-            ['499.99', self::SHIPPING_TOTAL, '15.00', '41.20', '561.19'],
+            [
+                '499.99' => 'Sub-Total',
+                self::SHIPPING_TOTAL => 'Flat Rate',
+                '15.00' => 'CAD Compound',
+                '41.20' => 'CAD Compound',
+                '561.19' => 'Total',
+            ],
             splitMode: true
         );
     }
@@ -101,7 +107,12 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
         $this->switchSplitTaxMode('off');
 
         $this->runCompoundCheckoutAssertions(
-            ['499.99', self::SHIPPING_TOTAL, '56.20', '561.19'],
+            [
+                '499.99' => 'Sub-Total',
+                self::SHIPPING_TOTAL => 'Flat Rate',
+                '56.20' => 'CAD Compound',
+                '561.19' => 'Total',
+            ],
             splitMode: false
         );
     }
@@ -118,7 +129,12 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
         $this->switchSplitTaxMode('off');
 
         $this->runCompoundCheckoutAssertions(
-            ['499.99', self::SHIPPING_TOTAL, '55.00', '559.99'],
+            [
+                '499.99' => 'Sub-Total',
+                self::SHIPPING_TOTAL => 'Flat Rate',
+                '55.00' => 'CAD Compound',
+                '559.99' => 'Total',
+            ],
             splitMode: false
         );
     }
@@ -135,11 +151,20 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
         $this->switchSplitTaxMode('on');
 
         $this->runCompoundCheckoutAssertions(
-            ['499.99', self::SHIPPING_TOTAL, '15.00', '40.00', '559.99'],
+            [
+                '499.99' => 'Sub-Total',
+                self::SHIPPING_TOTAL => 'Flat Rate',
+                '15.00' => 'CAD Compound',
+                '40.00' => 'CAD Compound',
+                '559.99' => 'Total',
+            ],
             splitMode: true
         );
     }
 
+    /**
+     * @param array<string, string> $expectedTotals amount => the line title it must sit on
+     */
     private function runCompoundCheckoutAssertions(array $expectedTotals, bool $splitMode): void
     {
         $this->createCustomerAccountOrLogin('canada-basic');
@@ -195,8 +220,19 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
     ): void {
         $totalsText = (new Crawler($content))->filter($selector)->text();
 
-        foreach ($expectedTotals as $expectedTotal) {
-            $this->assertStringContainsString($expectedTotal, $totalsText);
+        /**
+         * Each amount is matched against the line title that follows it, since
+         * the template emits the amount immediately before its title. A bare
+         * substring check is too weak: an expected 5.00 shipping line is
+         * satisfied by a 55.00 tax amount, so a dropped row would still pass.
+         */
+        foreach ($expectedTotals as $expectedAmount => $expectedLineTitle) {
+            $this->assertMatchesRegularExpression(
+                '/\$' . preg_quote((string) $expectedAmount, '/')
+                    . '\s*' . preg_quote($expectedLineTitle, '/') . '/',
+                $totalsText,
+                sprintf('Expected %s on the "%s" line of %s', $expectedAmount, $expectedLineTitle, $selector)
+            );
         }
 
         /**
