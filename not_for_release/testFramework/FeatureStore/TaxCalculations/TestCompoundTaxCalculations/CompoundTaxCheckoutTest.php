@@ -43,8 +43,10 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
 
     /**
      * Non-split checkout joins both rate descriptions onto the one tax line.
+     * Equal priorities give the two rates no ordering key, so the join comes out
+     * either way round depending on row order; match both rather than pin one.
      */
-    private const COMBINED_TAX_LABEL = 'CAD Compound 1 + CAD Compound 2';
+    private const COMBINED_TAX_LABEL_PATTERN = '/CAD Compound [12] \+ CAD Compound [12]/';
 
     protected $runTestInSeparateProcess = true;
     protected $preserveGlobalState = false;
@@ -202,13 +204,13 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
          * non-split joins the descriptions onto a single one.
          */
         if ($splitMode) {
-            $this->assertStringNotContainsString(self::COMBINED_TAX_LABEL, $totalsText);
+            $this->assertDoesNotMatchRegularExpression(self::COMBINED_TAX_LABEL_PATTERN, $totalsText);
             $this->assertStringContainsString('CAD Compound 1', $totalsText);
             $this->assertStringContainsString('CAD Compound 2', $totalsText);
 
             return;
         }
 
-        $this->assertStringContainsString(self::COMBINED_TAX_LABEL, $totalsText);
+        $this->assertMatchesRegularExpression(self::COMBINED_TAX_LABEL_PATTERN, $totalsText);
     }
 }
