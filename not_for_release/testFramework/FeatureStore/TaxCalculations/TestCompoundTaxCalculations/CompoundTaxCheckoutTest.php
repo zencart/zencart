@@ -27,6 +27,8 @@ use Tests\Support\zcInProcessFeatureTestCaseStore;
  * change cannot move them. Run identical on 8.3.37, 8.4.28 and 8.5.13.
  */
 #[\PHPUnit\Framework\Attributes\Group('parallel-candidate')]
+#[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
+#[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
 class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
 {
     use CustomerAccountConcerns;
@@ -44,12 +46,11 @@ class CompoundTaxCheckoutTest extends zcInProcessFeatureTestCaseStore
     /**
      * Non-split checkout joins both rate descriptions onto the one tax line.
      * Equal priorities give the two rates no ordering key, so the join comes out
-     * either way round depending on row order; match both rather than pin one.
+     * either way round depending on row order; match both orderings, but require
+     * two distinct rates so a doubled description cannot satisfy it.
      */
-    private const COMBINED_TAX_LABEL_PATTERN = '/CAD Compound [12] \+ CAD Compound [12]/';
-
-    protected $runTestInSeparateProcess = true;
-    protected $preserveGlobalState = false;
+    private const COMBINED_TAX_LABEL_PATTERN =
+        '/CAD Compound 1 \+ CAD Compound 2|CAD Compound 2 \+ CAD Compound 1/';
 
     public function setUp(): void
     {
