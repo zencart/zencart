@@ -391,35 +391,37 @@ class WhosOnline extends base
 
         $adminSession = session_encode();
         $backupSessionArray = $_SESSION;
+        // Start from an empty session to isolate to only the customer's values.
+        $_SESSION = [];
 
-        if (session_decode($session_data) !== false) {
-            $cart = $_SESSION['cart'];
-            $currency = $_SESSION['currency'] ?? DEFAULT_CURRENCY;
+        try {
+            if (session_decode($session_data) !== false) {
+                $cart = $_SESSION['cart'] ?? null;
+                $currency = $_SESSION['currency'] ?? DEFAULT_CURRENCY;
 
-            if (is_object($cart) && isset($currency)) {
-                $extracted_data['products'] = $cart->get_products();
-                $extracted_data['total'] = $GLOBALS['currencies']->format($cart->show_total(), true, $currency);
-                $extracted_data['cartObject'] = $cart;
-                $extracted_data['currency_code'] = $currency;
-                $extracted_data['cartID'] = $_SESSION['cartID'];
-            }
+                if (is_object($cart) && isset($currency)) {
+                    $extracted_data['products'] = $cart->get_products();
+                    $extracted_data['total'] = $GLOBALS['currencies']->format($cart->show_total(), true, $currency);
+                    $extracted_data['cartObject'] = $cart;
+                    $extracted_data['currency_code'] = $currency;
+                    $extracted_data['cartID'] = $_SESSION['cartID'] ?? '';
+                }
 
-            foreach($fields_to_extract as $field => $as) {
-                if (isset($_SESSION[$field])) {
-                    $extracted_data[$as] = $_SESSION[$field];
+                foreach($fields_to_extract as $field => $as) {
+                    if (isset($_SESSION[$field])) {
+                        $extracted_data[$as] = $_SESSION[$field];
+                    }
                 }
             }
-        }
-
-        // protect against tampering
-        $_SESSION = $backupSessionArray;
-        foreach($_SESSION as $key => $value) {
-            if (!isset($backupSessionArray[$key])) {
-                unset($_SESSION[$key]);
+        } finally {
+            // Always give the admin their own session back, including when the cart object
+            // rebuilt above throws while its products or total are being read.
+            $_SESSION = $backupSessionArray;
+            if (is_string($adminSession)) {
+                session_decode($adminSession);
             }
+            unset($adminSession, $backupSessionArray);
         }
-        session_decode($adminSession);
-        unset($adminSession, $backupSessionArray);
 
         return $extracted_data;
     }
