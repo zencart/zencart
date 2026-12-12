@@ -4,7 +4,7 @@
  * @copyright Copyright 2003-2025 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: ZenExpert 2026-12-11 Modified in v2.3.0 $
+ * @version $Id: ZenExpert 2026-12-12 Modified in v2.3.0 $
  */
 require 'includes/application_top.php';
 
@@ -290,7 +290,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
             $ezInfo->updateObjectInfo($_POST);
         }
 
-        echo zen_draw_form('new_page', FILENAME_EZPAGES_ADMIN, ($currentPage != 0 ? 'page=' . $currentPage . '&' : '') . 'action=' . $form_action, 'post', 'enctype="multipart/form-data" class="ez-edit-form"');
+        echo zen_draw_form('new_page', FILENAME_EZPAGES_ADMIN, ($currentPage != 0 ? 'page=' . $currentPage . '&' : '') . 'action=' . $form_action, 'post', 'enctype="multipart/form-data" class="form-horizontal ez-edit-form"');
         if ($form_action === 'update') {
             echo zen_draw_hidden_field('pages_id', $ezID);
         }
@@ -309,7 +309,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
             <div class="col-md-7 col-lg-8">
                 <div class="ez-card">
                     <div class="ez-card-body">
-                        <div class="form-group">
+                        <div class="form-group ez-field-group">
                             <?= zen_draw_label(TEXT_PAGES_TITLE, 'pages_title[' . $languages[0]['id'] . ']', 'class="ez-field-label"') ?>
                             <?php
                             $pages_title = '';
@@ -333,7 +333,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             } ?>
                         </div>
 
-                        <div class="form-group">
+                        <div class="form-group ez-field-group">
                             <span class="ez-field-label"><?= TEXT_PAGES_HTML_TEXT ?></span>
                             <?php
                             for ($i = 0, $n = count($languages); $i < $n; $i++) {
@@ -396,7 +396,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                 if (!empty($extra_page_inputs)) {
                     ?>
                     <div class="ez-card">
-                        <div class="ez-card-body form-horizontal">
+                        <div class="ez-card-body">
                             <?php
                             foreach ($extra_page_inputs as $extra_input) {
                                 $addl_class = (isset($extra_input['label']['addl_class'])) ? (' ' . $extra_input['label']['addl_class']) : '';
@@ -421,15 +421,15 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                 <div class="ez-card">
                     <div class="ez-card-body">
                         <div class="ez-setting-row">
-                            <span class="ez-row-label"><?= TABLE_HEADING_PAGE_OPEN_NEW_WINDOW ?></span>
-                            <div class="ez-segmented">
+                            <span class="ez-row-label" id="ez-opt-new-window"><?= TABLE_HEADING_PAGE_OPEN_NEW_WINDOW ?></span>
+                            <div class="ez-segmented" role="group" aria-labelledby="ez-opt-new-window">
                                 <label class="ez-yes"><?= zen_draw_radio_field('page_open_new_window', '1', ($ezInfo->page_open_new_window == 1)) ?><span><?= TEXT_YES ?></span></label>
                                 <label class="ez-no"><?= zen_draw_radio_field('page_open_new_window', '0', ($ezInfo->page_open_new_window == 0)) ?><span><?= TEXT_NO ?></span></label>
                             </div>
                         </div>
                         <div class="ez-setting-row">
-                            <span class="ez-row-label"><?= TABLE_HEADING_PAGE_IS_VISIBLE ?></span>
-                            <div class="ez-segmented">
+                            <span class="ez-row-label" id="ez-opt-visible"><?= TABLE_HEADING_PAGE_IS_VISIBLE ?></span>
+                            <div class="ez-segmented" role="group" aria-labelledby="ez-opt-visible">
                                 <label class="ez-yes"><?= zen_draw_radio_field('status_visible', '1', ($ezInfo->status_visible == 1)) ?><span><?= TEXT_YES ?></span></label>
                                 <label class="ez-no"><?= zen_draw_radio_field('status_visible', '0', ($ezInfo->status_visible == 0)) ?><span><?= TEXT_NO ?></span></label>
                             </div>
@@ -531,7 +531,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                     </div>
                     <div class="ez-card-footer">
                         <details class="ez-help-details" open>
-                            <summary><?= zen_icon('circle-info', IMAGE_ICON_INFO) ?></summary>
+                            <summary><?= zen_icon('circle-info', hidden: true) . ' ' . IMAGE_ICON_INFO ?></summary>
                             <ul>
                                 <li><?= TEXT_HEADER_SORT_ORDER_EXPLAIN ?></li>
                                 <li><?= TEXT_SIDEBOX_ORDER_EXPLAIN ?></li>

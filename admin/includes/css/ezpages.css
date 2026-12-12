@@ -2,7 +2,7 @@
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License v2.0
- * @version $Id: ZenExpert 2026-12-11 Modified in v2.3.0 $
+ * @version $Id: ZenExpert 2026-12-12 Modified in v2.3.0 $
  */
 .ez-edit-form .ez-card {
     background: #fff;
@@ -25,6 +25,10 @@
     justify-content: flex-end;
     gap: 8px;
     margin-bottom: 14px;
+}
+.ez-edit-form .form-group.ez-field-group {
+    margin-left: 0;
+    margin-right: 0;
 }
 .ez-edit-form .ez-field-label {
     display: block;
@@ -112,7 +116,7 @@
 .ez-edit-form .ez-setting-row:first-child {
     padding-top: 0;
 }
-.ez-edit-form .ez-setting-row:last-child {
+.ez-edit-form .ez-setting-row:last-of-type {
     padding-bottom: 0;
     border-bottom: 0;
 }
@@ -204,6 +208,7 @@
 .ez-edit-form .ez-url-grid {
     display: grid;
     grid-template-columns: 1fr;
+    grid-auto-flow: dense;
     gap: 16px;
 }
 @media (min-width: 768px) {
@@ -211,54 +216,14 @@
         grid-template-columns: 1fr 1fr;
     }
 }
-.ez-edit-form .ez-url-grid > .form-group {
+.ez-edit-form .ez-url-grid > .ez-url-internal,
+.ez-edit-form .ez-url-grid > .ez-url-external {
     margin: 0;
 }
-.ez-edit-form .ez-url-grid > .ez-url-internal {
-    order: 1;
-}
-.ez-edit-form .ez-url-grid > .ez-url-external {
-    order: 2;
-}
-/* Full-width styling for JS-injected blocks (e.g. Ceon URI Mapping) */
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) {
+.ez-edit-form .ez-url-grid > :not(.ez-url-internal):not(.ez-url-external) {
     grid-column: 1 / -1;
-    order: 0;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #eef1f4;
-}
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) > img[src*="pixel_black.gif"] {
-    display: none;
-}
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) > .control-label {
-    float: none;
-    width: 100%;
-    padding: 0;
-    margin: 0 0 6px;
-    text-align: left;
-    font-weight: 600;
-    font-size: 13px;
-    color: #2c3e50;
-}
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) > div {
-    float: none;
-    width: 100%;
-    padding: 0;
-}
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) .input-group {
-    margin-bottom: 8px;
-}
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) .input-group:last-child {
     margin-bottom: 0;
 }
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) .input-group:has(input[type="checkbox"]) {
-    display: block;
-    width: 100%;
-    font-size: 12px;
-    color: #6c757d;
-    line-height: 1.45;
-}
-.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) input[type="checkbox"] {
-    margin: 0 6px 0 0;
-    vertical-align: -2px;
+.ez-edit-form .ez-card-body > .form-group:last-child {
+    margin-bottom: 0;
 }
