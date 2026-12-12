@@ -3,7 +3,7 @@
  * @copyright Copyright 2003-2024 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: ZenExpert 2026-12-11 Modified in v2.3.0 $
+ * @version $Id: ZenExpert 2026-12-12 Modified in v2.3.0 $
  */
 
 $define = [
@@ -13,6 +13,7 @@ $define = [
     'TABLE_HEADING_HSORT_ORDER' => 'Footer Sort Order',
     'TEXT_PAGES_TITLE' => 'Page Title:',
     'TEXT_PAGES_HTML_TEXT' => 'HTML Content:',
+    'TEXT_EZPAGES_TOGGLE_SIDEBAR' => 'Settings & Placement',
     'TEXT_PAGES_STATUS_CHANGE' => 'Status Change: %s',
     'TEXT_INFO_DELETE_INTRO' => 'Are you sure you want to delete this page?',
     'SUCCESS_PAGE_INSERTED' => 'Success: The page has been inserted.',

@@ -300,13 +300,20 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
         ?>
 
         <div class="ez-action-bar">
-            <a href="<?= $cancel_link ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
-            <button type="submit" class="btn btn-primary"><?= $submit_label ?></button>
+            <label class="ez-sidebar-toggle" title="<?= zen_output_string_protected(TEXT_EZPAGES_TOGGLE_SIDEBAR) ?>">
+                <input type="checkbox" id="ez-sidebar-toggle" checked aria-controls="ez-sidebar-col">
+                <span class="ez-sidebar-toggle-ui" aria-hidden="true"></span>
+                <span class="ez-sidebar-toggle-label"><?= TEXT_EZPAGES_TOGGLE_SIDEBAR ?></span>
+            </label>
+            <div class="ez-action-buttons">
+                <a href="<?= $cancel_link ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
+                <button type="submit" class="btn btn-primary"><?= $submit_label ?></button>
+            </div>
         </div>
 
-        <div class="row">
+        <div class="row ez-layout-row">
             <!-- Main Content Column -->
-            <div class="col-md-7 col-lg-8">
+            <div class="col-md-7 col-lg-8 ez-main-col">
                 <div class="ez-card">
                     <div class="ez-card-body">
                         <div class="form-group ez-field-group">
@@ -417,7 +424,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
             </div>
 
             <!-- Settings & Placement Sidebar -->
-            <div class="col-md-5 col-lg-4">
+            <div class="col-md-5 col-lg-4 ez-sidebar-col" id="ez-sidebar-col">
                 <div class="ez-card">
                     <div class="ez-card-body">
                         <div class="ez-setting-row">
@@ -546,8 +553,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
         </div>
 
         <div class="ez-action-bar">
-            <a href="<?= $cancel_link ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
-            <button type="submit" class="btn btn-primary"><?= $submit_label ?></button>
+            <div class="ez-action-buttons">
+                <a href="<?= $cancel_link ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
+                <button type="submit" class="btn btn-primary"><?= $submit_label ?></button>
+            </div>
         </div>
         <?= '</form>' ?>
         <?php

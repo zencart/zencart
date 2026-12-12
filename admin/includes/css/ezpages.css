@@ -22,9 +22,77 @@
 .ez-edit-form .ez-action-bar {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: 8px;
     margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+.ez-edit-form .ez-action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+.ez-edit-form .ez-sidebar-toggle {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+    font-size: 13px;
+    color: #2c3e50;
+    cursor: pointer;
+    user-select: none;
+}
+.ez-edit-form .ez-sidebar-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+.ez-edit-form .ez-sidebar-toggle-ui {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 20px;
+    flex: none;
+    background: #ccd3da;
+    border-radius: 999px;
+    transition: background-color 0.15s ease;
+}
+.ez-edit-form .ez-sidebar-toggle-ui::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.15s ease;
+}
+.ez-edit-form .ez-sidebar-toggle input:checked + .ez-sidebar-toggle-ui {
+    background: #337ab7;
+}
+.ez-edit-form .ez-sidebar-toggle input:checked + .ez-sidebar-toggle-ui::after {
+    transform: translateX(16px);
+}
+.ez-edit-form .ez-sidebar-toggle input:focus + .ez-sidebar-toggle-ui {
+    outline: 1px dotted #337ab7;
+    outline-offset: 2px;
+}
+@media (min-width: 768px) {
+    .ez-edit-form .ez-sidebar-toggle {
+        display: inline-flex;
+    }
+    .ez-edit-form.is-sidebar-collapsed .ez-sidebar-col {
+        display: none !important;
+    }
+    .ez-edit-form.is-sidebar-collapsed .ez-main-col {
+        width: 100%;
+    }
 }
 .ez-edit-form .form-group.ez-field-group {
     margin-left: 0;
@@ -58,6 +126,12 @@
 .ez-edit-form .ez-editor-wrap textarea.form-control {
     border-radius: 0;
     resize: vertical;
+}
+.ez-edit-form .ez-editor-wrap .tox-tinymce,
+.ez-edit-form .ez-editor-wrap .cke,
+.ez-edit-form .ez-editor-wrap .ck-editor {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
 }
 .ez-edit-form .ez-segmented {
     display: inline-flex;
@@ -226,4 +300,8 @@
 }
 .ez-edit-form .ez-card-body > .form-group:last-child {
     margin-bottom: 0;
+}
+.ez-edit-form .ez-editor-wrap .tox-tinymce {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
 }
