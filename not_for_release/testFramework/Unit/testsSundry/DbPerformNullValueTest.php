@@ -11,6 +11,9 @@ declare(strict_types=1);
  *
  * zen_db_perform_language() carried the same defect and is covered here too, since callers
  * move between the two functions and expect the same value handling from both.
+ *
+ * The null test is identity (=== null), not emptiness, so several cases below pin the falsy
+ * values that must keep rendering as quoted strings.
  */
 
 namespace Tests\Unit\testsSundry;
@@ -29,7 +32,13 @@ class DbPerformNullValueTest extends zcUnitTestCase
         require_once DIR_FS_CATALOG . 'includes/classes/db/mysql/query_factory.php';
 
         $db = $this->createStub(\queryFactory::class);
-        $db->method('prepare_input')->willReturnArgument(0);
+        /**
+         * prepare_input() is declared `: string` and escapes through
+         * mysqli_real_escape_string(), so it hands back a string even for the int and
+         * float values zen_db_perform_language() passes it uncast. The double has to do
+         * the same or it violates its own return type.
+         */
+        $db->method('prepare_input')->willReturnCallback(static fn($value): string => (string)$value);
         $db->method('Execute')->willReturnCallback(function (string $query) {
             $this->lastQuery = $query;
             return $this->createStub(\queryFactoryResult::class);
@@ -105,6 +114,80 @@ class DbPerformNullValueTest extends zcUnitTestCase
         $this->assertSame(
             "INSERT INTO t(k, languages_id, a, b, c) values (2, 1, '', now(), null)"
             . " ON DUPLICATE KEY UPDATE a = '', b = now(), c = null",
+            $this->lastQuery
+        );
+    }
+
+    /**
+     * Guards the identity test. Relaxing it to empty($value) or == null would send 0, '0', 0.0
+     * and false to SQL NULL, which is a data-loss change for every NOT NULL numeric column.
+     */
+    public function testInsertLeavesFalsyNonNullValuesQuoted(): void
+    {
+        zen_db_perform('t', ['a' => 0, 'b' => '0', 'c' => 0.0, 'd' => false, 'e' => '']);
+
+        $this->assertSame("INSERT INTO t (a, b, c, d, e) VALUES ('0', '0', '0', '', '')", $this->lastQuery);
+    }
+
+    public function testUpdateLeavesFalsyNonNullValuesQuoted(): void
+    {
+        zen_db_perform('t', ['a' => 0, 'b' => false], 'update', 'id = 1');
+
+        $this->assertSame("UPDATE t SET a = '0', b = '' WHERE id = 1", $this->lastQuery);
+    }
+
+    public function testPerformLanguageLeavesFalsyNonNullValuesQuoted(): void
+    {
+        zen_db_perform_language('t', ['a' => 0, 'b' => false, 'c' => ''], 'k', 1, 1);
+
+        $this->assertSame(
+            "INSERT INTO t(k, languages_id, a, b, c) values (1, 1, '0', '', '')"
+            . " ON DUPLICATE KEY UPDATE a = '0', b = '', c = ''",
+            $this->lastQuery
+        );
+    }
+
+    /**
+     * The string sentinels are the pre-#8114 way of asking for SQL NULL and are still in use
+     * (order.php's shipping_tax_rate, salemaker.php's sale_id), so both cases stay supported
+     * in the UPDATE branch as well as the INSERT branch.
+     */
+    public function testUpdateHonorsTheNullStringSentinels(): void
+    {
+        zen_db_perform('t', ['a' => 'NULL', 'b' => 'null', 'c' => 1], 'update', 'id = 1');
+
+        $this->assertSame("UPDATE t SET a = null, b = null, c = '1' WHERE id = 1", $this->lastQuery);
+    }
+
+    /**
+     * Each branch appends its own ', ' separator that the surrounding substr($query, 0, -2)
+     * then trims, so a null in the final position is where a mismatched separator would show up.
+     */
+    public function testTrailingNullDoesNotDisturbSeparatorTrimming(): void
+    {
+        zen_db_perform('t', ['a' => 1, 'b' => null]);
+        $this->assertSame("INSERT INTO t (a, b) VALUES ('1', null)", $this->lastQuery);
+
+        zen_db_perform('t', ['a' => 1, 'b' => null], 'update', 'id = 1');
+        $this->assertSame("UPDATE t SET a = '1', b = null WHERE id = 1", $this->lastQuery);
+
+        zen_db_perform('t', ['a' => null, 'b' => null, 'c' => null]);
+        $this->assertSame("INSERT INTO t (a, b, c) VALUES (null, null, null)", $this->lastQuery);
+    }
+
+    /**
+     * Documents a deliberate asymmetry rather than endorsing it: zen_db_perform() accepts both
+     * 'NULL' and 'null' as the sentinel, zen_db_perform_language() only ever matched the
+     * lowercase form and quotes the uppercase one. Adding the second case there would change
+     * what existing callers store, so it is left alone and pinned here instead.
+     */
+    public function testPerformLanguageQuotesUppercaseNullStringUnlikeZenDbPerform(): void
+    {
+        zen_db_perform_language('t', ['a' => 'NULL'], 'k', 1, 1);
+
+        $this->assertSame(
+            "INSERT INTO t(k, languages_id, a) values (1, 1, 'NULL')"
+            . " ON DUPLICATE KEY UPDATE a = 'NULL'",
             $this->lastQuery
         );
     }
