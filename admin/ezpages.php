@@ -4,7 +4,7 @@
  * @copyright Copyright 2003-2025 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: torvista 2025 Oct 16 Modified in v2.2.0 $
+ * @version $Id: ZenExpert 2026-12-12 Modified in v2.3.0 $
  */
 require 'includes/application_top.php';
 
@@ -205,10 +205,9 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
 <!-- body //-->
 <div class="container-fluid">
     <h1><?= HEADING_TITLE . ' ' . (!empty($_GET['ezID']) ? TEXT_INFO_PAGES_ID . $_GET['ezID'] : TEXT_INFO_PAGES_ID_SELECT) ?></h1>
-    <div class="row">
-        <!-- body_text //-->
-        <?php
-        if ($action !== 'new') {
+    <!-- body_text //-->
+    <?php
+    if ($action !== 'new') {
         // toggle switch for display sort order
         $ez_sort_order_array = [
             ['id' => '0', 'text' => TEXT_SORT_CHAPTER_TOC_TITLE],
@@ -220,35 +219,36 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
             ['id' => '6', 'text' => TEXT_SORT_PAGE_ID_TITLE],
         ];
         ?>
-        <div class="col-sm-offset-4 col-sm-4">
-            <?= zen_draw_form('set_ez_sort_order_form', FILENAME_EZPAGES_ADMIN, '', 'get', 'class="form-horizontal"') ?>
-            <div class="form-group">
-                <?= zen_draw_label(TEXT_SORT_CHAPTER_TOC_TITLE_INFO, 'reset_ez_sort_order', 'class="control-label col-sm-3"') ?>
-                <div class="col-sm-9">
-                    <?= zen_draw_pull_down_menu('reset_ez_sort_order', $ez_sort_order_array, $currentSortOrder, 'onChange="this.form.submit();" class="form-control" id="reset_ez_sort_order"') ?>
+        <div class="row">
+            <div class="col-sm-offset-4 col-sm-4">
+                <?= zen_draw_form('set_ez_sort_order_form', FILENAME_EZPAGES_ADMIN, '', 'get', 'class="form-horizontal"') ?>
+                <div class="form-group">
+                    <?= zen_draw_label(TEXT_SORT_CHAPTER_TOC_TITLE_INFO, 'reset_ez_sort_order', 'class="control-label col-sm-3"') ?>
+                    <div class="col-sm-9">
+                        <?= zen_draw_pull_down_menu('reset_ez_sort_order', $ez_sort_order_array, $currentSortOrder, 'onChange="this.form.submit();" class="form-control" id="reset_ez_sort_order"') ?>
+                    </div>
                 </div>
+                <?= zen_hide_session_id() ?>
+                <?= ($currentPage !== 0 ? zen_draw_hidden_field('page', $currentPage) : '') ?>
+                <?= zen_draw_hidden_field('action', 'set_ez_sort_order') ?>
+                <?= '</form>' ?>
             </div>
-            <?= zen_hide_session_id() ?>
-            <?= ($currentPage !== 0 ? zen_draw_hidden_field('page', $currentPage) : '') ?>
-            <?= zen_draw_hidden_field('action', 'set_ez_sort_order') ?>
-            <?= '</form>' ?>
-        </div>
-        <div class="col-sm-4">
-            <?= zen_draw_form('set_editor_form', FILENAME_EZPAGES_ADMIN, '', 'get', 'class="form-horizontal"') ?>
-            <div class="form-group">
-                <?= zen_draw_label(TEXT_EDITOR_INFO, 'reset_editor', 'class="control-label col-sm-3"') ?>
-                <div class="col-sm-9">
-                    <?= zen_draw_pull_down_menu('reset_editor', $editors_pulldown, $current_editor_key, 'onChange="this.form.submit();" class="form-control" id="reset_editor"') ?>
+            <div class="col-sm-4">
+                <?= zen_draw_form('set_editor_form', FILENAME_EZPAGES_ADMIN, '', 'get', 'class="form-horizontal"') ?>
+                <div class="form-group">
+                    <?= zen_draw_label(TEXT_EDITOR_INFO, 'reset_editor', 'class="control-label col-sm-3"') ?>
+                    <div class="col-sm-9">
+                        <?= zen_draw_pull_down_menu('reset_editor', $editors_pulldown, $current_editor_key, 'onChange="this.form.submit();" class="form-control" id="reset_editor"') ?>
+                    </div>
                 </div>
+                <?= zen_hide_session_id() ?>
+                <?= zen_draw_hidden_field('action', 'set_editor') ?>
+                <?= '</form>' ?>
             </div>
-            <?= zen_hide_session_id() ?>
-            <?= zen_draw_hidden_field('action', 'set_editor') ?>
-            <?= '</form>' ?>
-            <?php
-            } ?>
         </div>
-    </div>
-    <?php
+        <?php
+    }
+
     if ($action === 'new') {
         $form_action = 'insert';
 
@@ -290,240 +290,267 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
             $ezInfo->updateObjectInfo($_POST);
         }
 
-        echo zen_draw_form('new_page', FILENAME_EZPAGES_ADMIN, ($currentPage != 0 ? 'page=' . $currentPage . '&' : '') . 'action=' . $form_action, 'post', 'enctype="multipart/form-data" class="form-horizontal"');
+        echo zen_draw_form('new_page', FILENAME_EZPAGES_ADMIN, ($currentPage != 0 ? 'page=' . $currentPage . '&' : '') . 'action=' . $form_action, 'post', 'enctype="multipart/form-data" class="form-horizontal ez-edit-form"');
         if ($form_action === 'update') {
             echo zen_draw_hidden_field('pages_id', $ezID);
         }
+
+        $cancel_link = zen_href_link(FILENAME_EZPAGES_ADMIN, ($currentPage !== 0 ? 'page=' . $currentPage . '&' : '') . (isset($_GET['ezID']) ? 'ezID=' . $_GET['ezID'] : ''));
+        $submit_label = ($form_action === 'insert') ? IMAGE_INSERT : IMAGE_UPDATE;
         ?>
 
-        <div class="form-group">
-            <div class="col-sm-12">
-                <?php
-                echo (($form_action === 'insert') ? '<button type="submit" class="btn btn-primary">' . IMAGE_INSERT . '</button>' : '<button type="submit" class="btn btn-primary">' . IMAGE_UPDATE . '</button>');
-                echo ' <a href="' . zen_href_link(FILENAME_EZPAGES_ADMIN, ($currentPage !== 0 ? 'page=' . $currentPage . '&' : '') . (isset($_GET['ezID']) ? 'ezID=' . $_GET['ezID'] : '')) . '" class="btn btn-default" role="button">' . IMAGE_CANCEL . '</a>'; ?>
-            </div>
+        <div class="ez-action-bar">
+            <a href="<?= $cancel_link ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
+            <button type="submit" class="btn btn-primary"><?= $submit_label ?></button>
         </div>
-        <div class="form-group">
-            <div class="col-sm-3">
-                <p class="control-label"><?= zen_draw_label(TEXT_PAGES_TITLE, 'pages_title[' . $languages[0]['id'] . ']', 'class="control-label"') ?></p>
-            </div>
-            <div class="col-sm-9 col-md-6">
-                <?php
-                $pages_title = '';
-                for ($i = 0, $n = count($languages); $i < $n; $i++) {
-                    $pages_title = '';
-                    if (!empty($_GET['ezID'])) {
-                        $title_query_sql = "SELECT pages_title
-                                            FROM " . TABLE_EZPAGES_CONTENT . "
-                                            WHERE pages_id = " . (int)$_GET['ezID'] . "
-                                            AND languages_id = " . (int)$languages[$i]['id'];
-                        $title_query = $db->Execute($title_query_sql);
-                        $pages_title = $title_query->fields['pages_title'];
-                    }
-                    ?>
-                    <div class="input-group">
-                        <span class="input-group-addon"><?= zen_image(DIR_WS_CATALOG_LANGUAGES . $languages[$i]['directory'] . '/images/' . $languages[$i]['image'], $languages[$i]['name']) ?></span>
-                        <?= zen_draw_input_field('pages_title[' . $languages[$i]['id'] . ']', htmlspecialchars($pages_title, ENT_COMPAT, CHARSET, true), zen_set_field_length(TABLE_EZPAGES_CONTENT, 'pages_title') . ' class="form-control" id="pages_title[' . $languages[$i]['id'] . ']" required', false) ?>
-                        <span class="input-group-addon alert-danger">*</span>
+
+        <div class="row">
+            <!-- Main Content Column -->
+            <div class="col-md-7 col-lg-8">
+                <div class="ez-card">
+                    <div class="ez-card-body">
+                        <div class="form-group ez-field-group">
+                            <?= zen_draw_label(TEXT_PAGES_TITLE, 'pages_title[' . $languages[0]['id'] . ']', 'class="ez-field-label"') ?>
+                            <?php
+                            $pages_title = '';
+                            for ($i = 0, $n = count($languages); $i < $n; $i++) {
+                                $pages_title = '';
+                                if (!empty($_GET['ezID'])) {
+                                    $title_query_sql = "SELECT pages_title
+                                                        FROM " . TABLE_EZPAGES_CONTENT . "
+                                                        WHERE pages_id = " . (int)$_GET['ezID'] . "
+                                                        AND languages_id = " . (int)$languages[$i]['id'];
+                                    $title_query = $db->Execute($title_query_sql);
+                                    $pages_title = $title_query->fields['pages_title'];
+                                }
+                                ?>
+                                <div class="input-group ez-lang-item">
+                                    <span class="input-group-addon"><?= zen_image(DIR_WS_CATALOG_LANGUAGES . $languages[$i]['directory'] . '/images/' . $languages[$i]['image'], $languages[$i]['name']) ?></span>
+                                    <?= zen_draw_input_field('pages_title[' . $languages[$i]['id'] . ']', htmlspecialchars($pages_title, ENT_COMPAT, CHARSET, true), zen_set_field_length(TABLE_EZPAGES_CONTENT, 'pages_title') . ' class="form-control" id="pages_title[' . $languages[$i]['id'] . ']" required', false) ?>
+                                    <span class="input-group-addon alert-danger">*</span>
+                                </div>
+                                <?php
+                            } ?>
+                        </div>
+
+                        <div class="form-group ez-field-group">
+                            <span class="ez-field-label"><?= TEXT_PAGES_HTML_TEXT ?></span>
+                            <?php
+                            for ($i = 0, $n = count($languages); $i < $n; $i++) {
+                                $pages_html_text = '';
+                                if (!empty($_GET['ezID'])) {
+                                    $text_query_sql = "SELECT pages_html_text
+                                               FROM " . TABLE_EZPAGES_CONTENT . "
+                                               WHERE pages_id = " . (int)$_GET['ezID'] . "
+                                               AND languages_id = " . (int)$languages[$i]['id'];
+                                    $text_query = $db->Execute($text_query_sql);
+                                    $pages_html_text = $text_query->fields['pages_html_text'];
+                                }
+                                ?>
+                                <div class="ez-lang-item ez-editor-wrap">
+                                    <div class="ez-editor-lang-bar">
+                                        <?= zen_image(DIR_WS_CATALOG_LANGUAGES . $languages[$i]['directory'] . '/images/' . $languages[$i]['image'], $languages[$i]['name']) ?>
+                                        <span><?= $languages[$i]['name'] ?></span>
+                                    </div>
+                                    <?= zen_draw_textarea_field('pages_html_text[' . $languages[$i]['id'] . ']', 'soft', '', '20', htmlspecialchars($pages_html_text, ENT_COMPAT, CHARSET, true), 'class="editorHook form-control"') ?>
+                                </div>
+                                <?php
+                            }
+                            ?>
+                        </div>
                     </div>
-                    <br>
-                <?php
-                } ?>
-            </div>
-        </div>
-        <?php
-        // -----
-        // Give an observer the chance to supply some additional ezpages-related inputs.
-        // Each entry in the $extra_page_inputs returned is expected to contain:
-        //
-        // array(
-        //    'label' => array(
-        //        'text' => 'The label text',   (required)
-        //        'field_name' => 'The name of the field associated with the label', (required)
-        //        'addl_class' => {Any additional class to be applied to the label} (optional)
-        //        'parms' => {Any additional parameters for the label, e.g. 'style="font-weight: 700;"} (optional)
-        //    ),
-        //    'input' => 'The HTML to be inserted' (required)
-        // )
-        //
-        $extra_page_inputs = [];
-        $zco_notifier->notify('NOTIFY_ADMIN_EZPAGES_FORM_FIELDS', $ezInfo, $extra_page_inputs);
-        if (!empty($extra_page_inputs)) {
-            foreach ($extra_page_inputs as $extra_input) {
-                $addl_class = (isset($extra_input['label']['addl_class'])) ? (' ' . $extra_input['label']['addl_class']) : '';
-                $parms = (isset($extra_input['label']['parms'])) ? (' ' . $extra_input['label']['parms']) : '';
-                ?>
-                <div class="form-group">
-                    <?= zen_draw_label($extra_input['label']['text'], $extra_input['label']['field_name'], 'class="col-sm-3 control-label' . $addl_class . '"' . $parms) ?>
-                    <div class="col-sm-9 col-md-6"><?= $extra_input['input'] ?></div>
                 </div>
-                <?php
-            }
-            echo '<hr>';
-        }
-        ?>
-        <div class="form-group">
-            <?= zen_draw_label(TABLE_HEADING_PAGE_OPEN_NEW_WINDOW, 'page_open_new_window', 'class="col-sm-3 control-label"') ?>
-            <div class="col-sm-9 col-md-6">
-                <label class="radio-inline"><?= zen_draw_radio_field('page_open_new_window', '1', ($ezInfo->page_open_new_window == 1)) . TEXT_YES ?></label>
-                <label class="radio-inline"><?= zen_draw_radio_field('page_open_new_window', '0', ($ezInfo->page_open_new_window == 0)) . TEXT_NO ?></label>
-            </div>
-        </div>
-        <div class="form-group">
-            <?= zen_draw_label(TABLE_HEADING_PAGE_IS_VISIBLE, 'page_is_visible', 'class="col-sm-3 control-label"') ?>
-            <div class="col-sm-9 col-md-6">
-                <label class="radio-inline"><?= zen_draw_radio_field('status_visible', '1', ($ezInfo->status_visible == 1)) . TEXT_YES ?></label>
-                <label class="radio-inline"><?= zen_draw_radio_field('status_visible', '0', ($ezInfo->status_visible == 0)) . TEXT_NO ?></label>
-                <br><br><?= TABLE_HEADING_PAGE_IS_VISIBLE_EXPLANATION ?>
-            </div>
-        </div>
-        <hr>
-        <div class="form-group">
-            <div class="col-sm-3">
-                <p class="control-label"><?= TABLE_HEADING_STATUS_HEADER ?></p>
-            </div>
-            <div class="col-sm-9 col-md-6">
-                <label class="radio-inline"><?= zen_draw_radio_field('status_header', '1', ($ezInfo->status_header == 1)) . TEXT_YES ?></label>
-                <label class="radio-inline"><?= zen_draw_radio_field('status_header', '0', ($ezInfo->status_header == 0)) . TEXT_NO ?></label>
-            </div>
-        </div>
-        <div class="form-group">
-            <?= zen_draw_label(TEXT_HEADER_SORT_ORDER, 'header_sort_order', 'class="control-label col-sm-3"') ?>
-            <div class="col-sm-2">
-                <?= zen_draw_input_field('header_sort_order', $ezInfo->header_sort_order, zen_set_field_length(TABLE_EZPAGES, 'header_sort_order') . ' class="form-control" id="header_sort_order"', false, 'number') ?>
-            </div>
-        </div>
-        <hr>
-        <div class="form-group">
-            <div class="col-sm-3">
-                <p class="control-label"><?= zen_draw_label(TABLE_HEADING_STATUS_SIDEBOX, 'status_sidebox', 'class="control-label"') ?></p>
-            </div>
-            <div class="col-sm-9 col-md-6">
-                <label class="radio-inline"><?= zen_draw_radio_field('status_sidebox', '1', ($ezInfo->status_sidebox == 1)) . TEXT_YES ?></label>
-                <label class="radio-inline"><?= zen_draw_radio_field('status_sidebox', '0', ($ezInfo->status_sidebox == 0)) . TEXT_NO ?></label>
-            </div>
-        </div>
-        <div class="form-group">
-            <?= zen_draw_label(TEXT_SIDEBOX_SORT_ORDER, 'sidebox_sort_order', 'class="control-label col-sm-3"') ?>
-            <div class="col-sm-2">
-                <?= zen_draw_input_field('sidebox_sort_order', $ezInfo->sidebox_sort_order, zen_set_field_length(TABLE_EZPAGES, 'sidebox_sort_order') . ' class="form-control" id="sidebox_sort_order"', false, 'number') ?>
-            </div>
-        </div>
-        <hr>
-        <div class="form-group">
-            <div class="col-sm-3">
-                <p class="control-label"><?= TABLE_HEADING_STATUS_FOOTER ?></p>
-            </div>
-            <div class="col-sm-9 col-md-6">
-                <label class="radio-inline"><?= zen_draw_radio_field('status_footer', '1', ($ezInfo->status_footer == 1)) . TEXT_YES ?></label>
-                <label class="radio-inline"><?= zen_draw_radio_field('status_footer', '0', ($ezInfo->status_footer == 0)) . TEXT_NO ?></label>
-            </div>
-        </div>
-        <div class="form-group">
-            <?= zen_draw_label(TEXT_FOOTER_SORT_ORDER, 'footer_sort_order', 'class="control-label col-sm-3"') ?>
-            <div class="col-sm-2">
-                <?= zen_draw_input_field('footer_sort_order', $ezInfo->footer_sort_order, zen_set_field_length(TABLE_EZPAGES, 'footer_sort_order') . ' class="form-control" id="footer_sort_order"', false, 'number') ?>
-            </div>
-        </div>
-        <hr>
-        <div class="form-group">
-            <div class="col-sm-3">
-                <p class="control-label"><?= zen_draw_label(TABLE_HEADING_STATUS_MOBILE, 'status_mobile', 'class="control-label"') ?></p>
-            </div>
-            <div class="col-sm-9 col-md-6">
-                <label class="radio-inline"><?= zen_draw_radio_field('status_mobile', '1', ($ezInfo->status_mobile == 1)) . TEXT_YES ?></label>
-                <label class="radio-inline"><?= zen_draw_radio_field('status_mobile', '0', ($ezInfo->status_mobile == 0)) . TEXT_NO ?></label>
-                <br><br><?= TABLE_HEADING_MOBILE_EXPLANATION ?>
-            </div>
-        </div>
-        <div class="form-group">
-            <?= zen_draw_label(TEXT_MOBILE_SORT_ORDER, 'mobile_sort_order', 'class="control-label col-sm-3"') ?>
-            <div class="col-sm-2">
-                <?= zen_draw_input_field('mobile_sort_order', $ezInfo->mobile_sort_order, zen_set_field_length(TABLE_EZPAGES, 'mobile_sort_order') . ' class="form-control" id="mobile_sort_order"', false, 'number') ?>
-            </div>
-        </div>
-        <hr>
-        <div class="form-group">
-            <?= zen_draw_label(TABLE_HEADING_CHAPTER_PREV_NEXT, 'toc_chapter', 'class="control-label col-sm-3"') ?>
-            <div class="col-sm-2">
-                <?= zen_draw_input_field('toc_chapter', $ezInfo->toc_chapter, zen_set_field_length(TABLE_EZPAGES, 'toc_chapter', '6') . ' class="form-control" id="toc_chapter"', false, 'number') ?>
-            </div>
-        </div>
-        <hr>
-        <div class="form-group">
-            <div class="col-sm-3">
-                <p class="control-label"><?= TABLE_HEADING_STATUS_TOC ?></p>
-            </div>
-            <div class="col-sm-9 col-md-6">
-                <label class="radio-inline"><?= zen_draw_radio_field('status_toc', '1', ($ezInfo->status_toc == 1)) . TEXT_YES ?></label>
-                <label class="radio-inline"><?= zen_draw_radio_field('status_toc', '0', ($ezInfo->status_toc == 0)) . TEXT_NO ?></label>
-            </div>
-        </div>
-        <div class="form-group">
-            <?= zen_draw_label(TEXT_TOC_SORT_ORDER, 'toc_sort_order', 'class="control-label col-sm-3"') ?>
-            <div class="col-sm-2">
-                <?= zen_draw_input_field('toc_sort_order', $ezInfo->toc_sort_order, zen_set_field_length(TABLE_EZPAGES, 'toc_sort_order') . ' class="form-control" id="toc_sort_order"', false, 'number') ?>
-            </div>
-        </div>
-        <div class="col-sm-12">
-            <ul>
-                <li><?= TEXT_HEADER_SORT_ORDER_EXPLAIN ?></li>
-                <li><?= TEXT_SIDEBOX_ORDER_EXPLAIN ?></li>
-                <li><?= TEXT_FOOTER_ORDER_EXPLAIN ?></li>
-                <li><?= TEXT_TOC_SORT_ORDER_EXPLAIN ?></li>
-                <li><?= TEXT_CHAPTER_EXPLAIN ?></li>
-            </ul>
-        </div>
-        <div class="row"><?= zen_draw_separator('pixel_black.gif', '100%', '1') ?></div>
-        <div class="form-group">
-            <div class="col-sm-3">
-                <p class="control-label"><?= TEXT_PAGES_HTML_TEXT ?></p>
-            </div>
-            <div class="col-sm-9 col-md-6">
-                <?php
-                for ($i = 0, $n = count($languages); $i < $n; $i++) {
-                    $pages_html_text = '';
-                    if (!empty($_GET['ezID'])) {
-                        $text_query_sql = "SELECT pages_html_text
-                                   FROM " . TABLE_EZPAGES_CONTENT . "
-                                   WHERE pages_id = " . (int)$_GET['ezID'] . "
-                                   AND languages_id = " . (int)$languages[$i]['id'];
-                        $text_query = $db->Execute($text_query_sql);
-                        $pages_html_text = $text_query->fields['pages_html_text'];
-                    }
-                    ?>
-                    <div class="input-group">
-                        <span class="input-group-addon"><?= zen_image(DIR_WS_CATALOG_LANGUAGES . $languages[$i]['directory'] . '/images/' . $languages[$i]['image'], $languages[$i]['name']) ?></span>
-                        <?= zen_draw_textarea_field('pages_html_text[' . $languages[$i]['id'] . ']', 'soft', '', '20', htmlspecialchars($pages_html_text, ENT_COMPAT, CHARSET, true), 'class="editorHook form-control"') ?>
+
+                <div class="ez-card">
+                    <div class="ez-card-body ez-url-grid">
+                        <div class="form-group ez-url-internal">
+                            <?= zen_draw_label(TEXT_ALT_URL, 'alt_url', 'class="ez-field-label"') ?>
+                            <?= zen_draw_input_field('alt_url', $ezInfo->alt_url, 'size="100" class="form-control" id="alt_url"') ?>
+                            <span class="help-block"><?= TEXT_ALT_URL_EXPLAIN ?></span>
+                        </div>
+                        <div class="form-group ez-url-external">
+                            <?= zen_draw_label(TEXT_ALT_URL_EXTERNAL, 'alt_url_external', 'class="ez-field-label"') ?>
+                            <?= zen_draw_input_field('alt_url_external', $ezInfo->alt_url_external, 'size="100" class="form-control" id="alt_url_external"') ?>
+                            <span class="help-block"><?= TEXT_ALT_URL_EXTERNAL_EXPLAIN ?></span>
+                        </div>
                     </div>
-                    <br>
+                </div>
+
+                <?php
+                // -----
+                // Give an observer the chance to supply some additional ezpages-related inputs.
+                // Each entry in the $extra_page_inputs returned is expected to contain:
+                //
+                // array(
+                //    'label' => array(
+                //        'text' => 'The label text',   (required)
+                //        'field_name' => 'The name of the field associated with the label', (required)
+                //        'addl_class' => {Any additional class to be applied to the label} (optional)
+                //        'parms' => {Any additional parameters for the label, e.g. 'style="font-weight: 700;"} (optional)
+                //    ),
+                //    'input' => 'The HTML to be inserted' (required)
+                // )
+                //
+                $extra_page_inputs = [];
+                $zco_notifier->notify('NOTIFY_ADMIN_EZPAGES_FORM_FIELDS', $ezInfo, $extra_page_inputs);
+                if (!empty($extra_page_inputs)) {
+                    ?>
+                    <div class="ez-card">
+                        <div class="ez-card-body">
+                            <?php
+                            foreach ($extra_page_inputs as $extra_input) {
+                                $addl_class = (isset($extra_input['label']['addl_class'])) ? (' ' . $extra_input['label']['addl_class']) : '';
+                                $parms = (isset($extra_input['label']['parms'])) ? (' ' . $extra_input['label']['parms']) : '';
+                                ?>
+                                <div class="form-group">
+                                    <?= zen_draw_label($extra_input['label']['text'], $extra_input['label']['field_name'], 'class="col-sm-3 control-label' . $addl_class . '"' . $parms) ?>
+                                    <div class="col-sm-9"><?= $extra_input['input'] ?></div>
+                                </div>
+                                <?php
+                            }
+                            ?>
+                        </div>
+                    </div>
                     <?php
                 }
                 ?>
             </div>
-        </div>
-        <div class="form-group">
-            <?= zen_draw_label(TEXT_ALT_URL, 'alt_url', 'class="col-sm-3 control-label"') ?>
-            <div class="col-sm-9 col-md-6"><?= zen_draw_input_field('alt_url', $ezInfo->alt_url, 'size="100" class="form-control" id="alt_url"') ?>
-                <span class="help-block"><?= TEXT_ALT_URL_EXPLAIN ?></span>
+
+            <!-- Settings & Placement Sidebar -->
+            <div class="col-md-5 col-lg-4">
+                <div class="ez-card">
+                    <div class="ez-card-body">
+                        <div class="ez-setting-row">
+                            <span class="ez-row-label" id="ez-opt-new-window"><?= TABLE_HEADING_PAGE_OPEN_NEW_WINDOW ?></span>
+                            <div class="ez-segmented" role="group" aria-labelledby="ez-opt-new-window">
+                                <label class="ez-yes"><?= zen_draw_radio_field('page_open_new_window', '1', ($ezInfo->page_open_new_window == 1)) ?><span><?= TEXT_YES ?></span></label>
+                                <label class="ez-no"><?= zen_draw_radio_field('page_open_new_window', '0', ($ezInfo->page_open_new_window == 0)) ?><span><?= TEXT_NO ?></span></label>
+                            </div>
+                        </div>
+                        <div class="ez-setting-row">
+                            <span class="ez-row-label" id="ez-opt-visible"><?= TABLE_HEADING_PAGE_IS_VISIBLE ?></span>
+                            <div class="ez-segmented" role="group" aria-labelledby="ez-opt-visible">
+                                <label class="ez-yes"><?= zen_draw_radio_field('status_visible', '1', ($ezInfo->status_visible == 1)) ?><span><?= TEXT_YES ?></span></label>
+                                <label class="ez-no"><?= zen_draw_radio_field('status_visible', '0', ($ezInfo->status_visible == 0)) ?><span><?= TEXT_NO ?></span></label>
+                            </div>
+                        </div>
+                        <p class="ez-muted-note"><?= TABLE_HEADING_PAGE_IS_VISIBLE_EXPLANATION ?></p>
+                    </div>
+                </div>
+
+                <div class="ez-card">
+                    <div class="ez-card-body">
+                        <table class="table ez-placement-table">
+                            <thead>
+                            <tr>
+                                <th scope="col"><span class="sr-only"><?= TABLE_HEADING_PLACEMENT ?></span></th>
+                                <th scope="col" class="text-center"><span class="sr-only"><?= TABLE_HEADING_STATUS ?></span></th>
+                                <th scope="col" class="text-right"><?= TEXT_SORT_ORDER ?></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <td class="ez-loc-name" id="ez-loc-header"><?= TABLE_HEADING_STATUS_HEADER ?></td>
+                                <td class="text-center">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-header">
+                                        <label class="ez-yes"><?= zen_draw_radio_field('status_header', '1', ($ezInfo->status_header == 1)) ?><span><?= TEXT_YES ?></span></label>
+                                        <label class="ez-no"><?= zen_draw_radio_field('status_header', '0', ($ezInfo->status_header == 0)) ?><span><?= TEXT_NO ?></span></label>
+                                    </div>
+                                </td>
+                                <td class="ez-sort-col">
+                                    <?= zen_draw_label(TEXT_HEADER_SORT_ORDER, 'header_sort_order', 'class="sr-only"') ?>
+                                    <?= zen_draw_input_field('header_sort_order', $ezInfo->header_sort_order, zen_set_field_length(TABLE_EZPAGES, 'header_sort_order') . ' class="form-control ez-sort-input" id="header_sort_order"', false, 'number') ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ez-loc-name" id="ez-loc-sidebox"><?= TABLE_HEADING_STATUS_SIDEBOX ?></td>
+                                <td class="text-center">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-sidebox">
+                                        <label class="ez-yes"><?= zen_draw_radio_field('status_sidebox', '1', ($ezInfo->status_sidebox == 1)) ?><span><?= TEXT_YES ?></span></label>
+                                        <label class="ez-no"><?= zen_draw_radio_field('status_sidebox', '0', ($ezInfo->status_sidebox == 0)) ?><span><?= TEXT_NO ?></span></label>
+                                    </div>
+                                </td>
+                                <td class="ez-sort-col">
+                                    <?= zen_draw_label(TEXT_SIDEBOX_SORT_ORDER, 'sidebox_sort_order', 'class="sr-only"') ?>
+                                    <?= zen_draw_input_field('sidebox_sort_order', $ezInfo->sidebox_sort_order, zen_set_field_length(TABLE_EZPAGES, 'sidebox_sort_order') . ' class="form-control ez-sort-input" id="sidebox_sort_order"', false, 'number') ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ez-loc-name" id="ez-loc-footer"><?= TABLE_HEADING_STATUS_FOOTER ?></td>
+                                <td class="text-center">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-footer">
+                                        <label class="ez-yes"><?= zen_draw_radio_field('status_footer', '1', ($ezInfo->status_footer == 1)) ?><span><?= TEXT_YES ?></span></label>
+                                        <label class="ez-no"><?= zen_draw_radio_field('status_footer', '0', ($ezInfo->status_footer == 0)) ?><span><?= TEXT_NO ?></span></label>
+                                    </div>
+                                </td>
+                                <td class="ez-sort-col">
+                                    <?= zen_draw_label(TEXT_FOOTER_SORT_ORDER, 'footer_sort_order', 'class="sr-only"') ?>
+                                    <?= zen_draw_input_field('footer_sort_order', $ezInfo->footer_sort_order, zen_set_field_length(TABLE_EZPAGES, 'footer_sort_order') . ' class="form-control ez-sort-input" id="footer_sort_order"', false, 'number') ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ez-loc-name" id="ez-loc-mobile"><?= TABLE_HEADING_STATUS_MOBILE ?></td>
+                                <td class="text-center">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-mobile">
+                                        <label class="ez-yes"><?= zen_draw_radio_field('status_mobile', '1', ($ezInfo->status_mobile == 1)) ?><span><?= TEXT_YES ?></span></label>
+                                        <label class="ez-no"><?= zen_draw_radio_field('status_mobile', '0', ($ezInfo->status_mobile == 0)) ?><span><?= TEXT_NO ?></span></label>
+                                    </div>
+                                </td>
+                                <td class="ez-sort-col">
+                                    <?= zen_draw_label(TEXT_MOBILE_SORT_ORDER, 'mobile_sort_order', 'class="sr-only"') ?>
+                                    <?= zen_draw_input_field('mobile_sort_order', $ezInfo->mobile_sort_order, zen_set_field_length(TABLE_EZPAGES, 'mobile_sort_order') . ' class="form-control ez-sort-input" id="mobile_sort_order"', false, 'number') ?>
+                                </td>
+                            </tr>
+                            <tr class="ez-note-row">
+                                <td colspan="3">
+                                    <div class="ez-muted-note"><?= TABLE_HEADING_MOBILE_EXPLANATION ?></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ez-loc-name" id="ez-loc-toc"><?= TABLE_HEADING_STATUS_TOC ?></td>
+                                <td class="text-center">
+                                    <div class="ez-segmented" role="group" aria-labelledby="ez-loc-toc">
+                                        <label class="ez-yes"><?= zen_draw_radio_field('status_toc', '1', ($ezInfo->status_toc == 1)) ?><span><?= TEXT_YES ?></span></label>
+                                        <label class="ez-no"><?= zen_draw_radio_field('status_toc', '0', ($ezInfo->status_toc == 0)) ?><span><?= TEXT_NO ?></span></label>
+                                    </div>
+                                </td>
+                                <td class="ez-sort-col">
+                                    <?= zen_draw_label(TEXT_TOC_SORT_ORDER, 'toc_sort_order', 'class="sr-only"') ?>
+                                    <?= zen_draw_input_field('toc_sort_order', $ezInfo->toc_sort_order, zen_set_field_length(TABLE_EZPAGES, 'toc_sort_order') . ' class="form-control ez-sort-input" id="toc_sort_order"', false, 'number') ?>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="ez-setting-row ez-chapter-row">
+                            <?= zen_draw_label(TABLE_HEADING_CHAPTER_PREV_NEXT, 'toc_chapter', 'class="ez-row-label"') ?>
+                            <div class="ez-sort-col">
+                                <?= zen_draw_input_field('toc_chapter', $ezInfo->toc_chapter, zen_set_field_length(TABLE_EZPAGES, 'toc_chapter', '6') . ' class="form-control ez-sort-input" id="toc_chapter"', false, 'number') ?>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ez-card-footer">
+                        <details class="ez-help-details" open>
+                            <summary><?= zen_icon('circle-info', hidden: true) . ' ' . IMAGE_ICON_INFO ?></summary>
+                            <ul>
+                                <li><?= TEXT_HEADER_SORT_ORDER_EXPLAIN ?></li>
+                                <li><?= TEXT_SIDEBOX_ORDER_EXPLAIN ?></li>
+                                <li><?= TEXT_FOOTER_ORDER_EXPLAIN ?></li>
+                                <li><?= TEXT_TOC_SORT_ORDER_EXPLAIN ?></li>
+                                <li><?= TEXT_CHAPTER_EXPLAIN ?></li>
+                            </ul>
+                        </details>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="form-group">
-            <?= zen_draw_label(TEXT_ALT_URL_EXTERNAL, 'alt_url_external', 'class="col-sm-3 control-label"') ?>
-            <div class="col-sm-9 col-md-6">
-                <?= zen_draw_input_field('alt_url_external', $ezInfo->alt_url_external, 'size="100" class="form-control" id="alt_url_external"') ?>
-                <span class="help-block"><?= TEXT_ALT_URL_EXTERNAL_EXPLAIN ?></span>
-            </div>
-        </div>
-        <div class="form-group">
-            <div class="col-sm-12"><?php
-                echo (($form_action === 'insert') ? '<button type="submit" class="btn btn-primary">' . IMAGE_INSERT . '</button>' : '<button type="submit" class="btn btn-primary">' . IMAGE_UPDATE . '</button>');
-                echo ' <a href="' . zen_href_link(FILENAME_EZPAGES_ADMIN, ($currentPage != 0 ? 'page=' . $currentPage . '&' : '') . (isset($_GET['ezID']) ? 'ezID=' . $_GET['ezID'] : '')) . '" class="btn btn-default" role="button">' . IMAGE_CANCEL . '</a>';
-                ?>
-            </div>
+
+        <div class="ez-action-bar">
+            <a href="<?= $cancel_link ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
+            <button type="submit" class="btn btn-primary"><?= $submit_label ?></button>
         </div>
         <?= '</form>' ?>
-    <?php
+        <?php
     } else { ?>
         <?php
         // Additional notification, allowing admin-observers to include additional legend icons
@@ -625,10 +652,10 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                         if (isset($ezInfo) && is_object($ezInfo) && ($page['pages_id'] == $ezInfo->pages_id)) {
                             ?>
                             <tr id="defaultSelected" class="dataTableRowSelected" onclick="document.location.href = '<?= zen_href_link(FILENAME_EZPAGES_ADMIN, ($currentPage !== 0 ? 'page=' . $currentPage . '&' : '') . 'ezID=' . $page['pages_id']); ?>'" role="option" aria-selected="true">
-                        <?php
+                            <?php
                         } else { ?>
                             <tr class="dataTableRow" onclick="document.location.href = '<?= zen_href_link(FILENAME_EZPAGES_ADMIN, ($currentPage !== 0 ? 'page=' . $currentPage . '&' : '') . 'ezID=' . $page['pages_id']); ?>'" role="option" aria-selected="false">
-                        <?php
+                            <?php
                         } ?>
                         <td class="dataTableContent text-right"><?= ($zv_link_method_cnt > 1 ? zen_icon('status-red', IMAGE_ICON_STATUS_RED_EZPAGES) : '') . '&nbsp;' . $page['pages_id']; ?></td>
                         <td class="dataTableContent"><?= $page['pages_title']; ?></td>
@@ -637,11 +664,11 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['page_open_new_window'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
-                                <?php
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
+                                    <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
-                                <?php
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
+                                    <?php
                                 } ?>
                             </button>
                             <?php
@@ -656,11 +683,11 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_header'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
-                                <?php
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
+                                    <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
-                                <?php
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
+                                    <?php
                                 } ?>
                             </button>
                             <?php
@@ -675,11 +702,11 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_sidebox'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
-                                <?php
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
+                                    <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
-                                <?php
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
+                                    <?php
                                 } ?>
                             </button>
                             <?php
@@ -694,11 +721,11 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_footer'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
-                                <?php
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
+                                    <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
-                                <?php
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
+                                    <?php
                                 } ?>
                             </button>
                             <?php
@@ -714,11 +741,11 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_mobile'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
-                                <?php
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
+                                    <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
-                                <?php
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
+                                    <?php
                                 } ?>
                             </button>
                             <?php
@@ -728,17 +755,17 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             echo '</form>';
                             ?>
                         </td>
-                    <td class="dataTableContent text-right"><?= $page['toc_chapter'] ?></td>
+                        <td class="dataTableContent text-right"><?= $page['toc_chapter'] ?></td>
                         <td class="dataTableContent text-center">
                             <?= zen_draw_form('status_visible', FILENAME_EZPAGES_ADMIN, 'action=update_status') ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_visible'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
-                                <?php
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
+                                    <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
-                                <?php
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
+                                    <?php
                                 } ?>
                             </button>
                             <?php
@@ -754,11 +781,11 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                             <button type="submit" class="btn btn-status">
                                 <?php
                                 if ($page['status_toc'] === '1') { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-on" title="<?= IMAGE_ICON_STATUS_ON ?>"></i>
-                                <?php
+                                    <?= zen_icon('enabled', IMAGE_ICON_STATUS_ON, 'lg', hidden: true) ?>
+                                    <?php
                                 } else { ?>
-                                    <i class="fa-solid fa-square fa-lg txt-status-off" title="<?= IMAGE_ICON_STATUS_OFF ?>"></i>
-                                <?php
+                                    <?= zen_icon('disabled', IMAGE_ICON_STATUS_OFF, 'lg', hidden: true) ?>
+                                    <?php
                                 } ?>
                             </button>
                             <?php
@@ -788,7 +815,7 @@ require DIR_WS_INCLUDES . 'header.php'; ?>
                                     <a href="<?= zen_href_link(FILENAME_EZPAGES_ADMIN, ($currentPage !== 0 ? 'page=' . $currentPage . '&' : '') . (isset($page['pages_id']) ? 'ezID=' . $page['pages_id'] : '')) ?>" title="<?= IMAGE_ICON_INFO ?>" role="button">
                                         <?= zen_icon('circle-info', '', '2x', true) ?>
                                     </a>
-                                <?php
+                                    <?php
                                 } ?>
                             </div>
                         </td>

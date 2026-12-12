@@ -3,8 +3,8 @@
  * @copyright Copyright 2003-2024 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: DrByte 2024 Aug 28 Modified in v2.1.0-alpha2 $
-*/
+ * @version $Id: ZenExpert 2026-12-11 Modified in v2.3.0 $
+ */
 
 $define = [
     'HEADING_TITLE' => 'EZ-Pages',
@@ -22,6 +22,7 @@ $define = [
     'ERROR_PAGE_TITLE_REQUIRED' => 'Error: Page title required.',
     'ERROR_UNKNOWN_STATUS_FLAG' => 'Error: Unknown status flag.',
     'ERROR_MULTIPLE_HTML_URL' => 'Error: you have defined multiple settings when only one may be defined per Link ...<br>Only define either: HTML Content -or- Internal Link URL -or- External Link URL',
+    'TABLE_HEADING_PLACEMENT' => 'Placement',
     'TABLE_HEADING_STATUS_HEADER' => 'Header:',
     'TABLE_HEADING_STATUS_SIDEBOX' => 'Sidebox:',
     'TABLE_HEADING_STATUS_FOOTER' => 'Footer:',
