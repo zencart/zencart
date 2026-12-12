@@ -162,6 +162,10 @@ function zen_db_perform_language(string $tableName, array $tableData, string $ke
     }
     $sql = substr($sql, 0, -2) . ') values (' . (int)$keyId . ", " . (int)$languageId . ", ";
     foreach ($tableData as $value) {
+        if ($value === null) {
+            $sql .= 'null, ';
+            continue;
+        }
         switch ((string)$value) {
             case 'now()':
                 $sql .= 'now(), ';
@@ -177,12 +181,16 @@ function zen_db_perform_language(string $tableName, array $tableData, string $ke
     $sql = substr($sql, 0, -2) . ')';
     $sql .= ' ON DUPLICATE KEY UPDATE ';
     foreach ($tableData as $columns => $value) {
+        if ($value === null) {
+            $sql .= $columns . ' = null, ';
+            continue;
+        }
         switch ((string)$value) {
             case 'now()':
                 $sql .= $columns . ' = now(), ';
                 break;
             case 'null':
-                $sql .= $columns .= ' = null, ';
+                $sql .= $columns . ' = null, ';
                 break;
             default:
                 $sql .= $columns . ' = \'' . $db->prepare_input($value) . '\', ';

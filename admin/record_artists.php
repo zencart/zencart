@@ -65,7 +65,7 @@ if (!empty($action)) {
         $artists_url_array = $_POST['artists_url'];
         $language_id = $languages[$i]['id'];
 
-        $sql_data_array = array('artists_url' => zen_db_prepare_input($artists_url_array[$language_id]));
+        $sql_data_array = array('artists_url' => zen_db_prepare_input($artists_url_array[$language_id] ?? ''));
 
         if ($action == 'insert') {
           $insert_sql_data = array(
