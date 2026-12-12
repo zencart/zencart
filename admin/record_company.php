@@ -65,7 +65,7 @@ if (!empty($action)) {
         $record_company_url_array = $_POST['record_company_url'];
         $language_id = $languages[$i]['id'];
 
-        $sql_data_array = array('record_company_url' => zen_db_prepare_input($record_company_url_array[$language_id]));
+        $sql_data_array = array('record_company_url' => zen_db_prepare_input($record_company_url_array[$language_id] ?? ''));
 
         if ($action == 'insert') {
           $insert_sql_data = array(
