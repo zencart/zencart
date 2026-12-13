@@ -29,7 +29,7 @@
 </FilesMatch>
 
 # but now allow just *certain* necessary files:
-<FilesMatch "(?i).*\.(jpe?g|gif|webp|png|svgz?)$">
+<FilesMatch "(?i).*\.(jpe?g|gif|webp|avif|png|svgz?)$">
   <IfModule mod_authz_core.c>
     Require all granted
   </IfModule>
@@ -55,7 +55,7 @@ IndexIgnore */*
   Header unset Pragma
   FileETag None
   Header unset ETag
-  <FilesMatch "(?i).*\.(jpe?g|gif|webp|png|swf)$">
+  <FilesMatch "(?i).*\.(jpe?g|gif|webp|avif|png|swf)$">
     Header set Cache-control "max-age=864000, public, must-revalidate"
     Header unset Last-Modified
   </FilesMatch>
