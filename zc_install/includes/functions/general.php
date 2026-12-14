@@ -5,7 +5,7 @@
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: DrByte   Modified in v2.3.0 $
+ * @version $Id: ZenExpert 2026-12-14 Modified in v2.3.0 $
  */
 
 const ZC_INSTALL_SESSION_NAME = 'zenInstallerId';
@@ -13,6 +13,8 @@ const ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY = 'zcInstallUpgradeAuth';
 const ZC_INSTALL_UPGRADE_AUTH_TTL = 600;
 const ZC_INSTALL_ADMIN_SETUP_MODE_DIRECTORY = 'directory';
 const ZC_INSTALL_ADMIN_SETUP_MODE_ADMIN_USER = 'admin_user';
+const ZC_INSTALL_DELETE_AUTH_SESSION_KEY = 'zcInstallDeleteAuth';
+const ZC_INSTALL_DELETE_AUTH_TTL = 600;
 
 if (!defined('TABLE_UPGRADE_EXCEPTIONS')) {
     define('TABLE_UPGRADE_EXCEPTIONS', 'upgrade_exceptions');
@@ -389,4 +391,236 @@ function zc_install_validate_admin_setup_request(array $post): array
     }
 
     return $errorList;
+}
+
+/**
+ * Whether a directory named zc_install still exists directly under the store root.
+ */
+function zc_install_directory_present(): bool
+{
+    $path = rtrim(str_replace('\\', '/', DIR_FS_ROOT), '/') . '/zc_install';
+    clearstatcache(true, $path);
+    return is_dir($path);
+}
+
+function zc_install_create_delete_authorization(): string
+{
+    if (!zc_install_start_installer_session()) {
+        return '';
+    }
+
+    $nonce = bin2hex(random_bytes(32));
+    $_SESSION[ZC_INSTALL_DELETE_AUTH_SESSION_KEY] = [
+        'nonce' => $nonce,
+        'expires_at' => time() + ZC_INSTALL_DELETE_AUTH_TTL,
+    ];
+
+    return $nonce;
+}
+
+function zc_install_is_delete_request_authorized(string $nonce): bool
+{
+    if ($nonce === '' || !zc_install_start_installer_session()) {
+        return false;
+    }
+
+    $auth = $_SESSION[ZC_INSTALL_DELETE_AUTH_SESSION_KEY] ?? null;
+    if (!is_array($auth)) {
+        return false;
+    }
+
+    if (!is_int($auth['expires_at'] ?? null) || $auth['expires_at'] < time()) {
+        unset($_SESSION[ZC_INSTALL_DELETE_AUTH_SESSION_KEY]);
+        return false;
+    }
+
+    return is_string($auth['nonce'] ?? null) && hash_equals($auth['nonce'], $nonce);
+}
+
+function zc_install_delete_directory_recursive(string $directory): bool
+{
+    if (!is_dir($directory)) {
+        return !file_exists($directory);
+    }
+
+    $items = @scandir($directory);
+    if ($items === false) {
+        return false;
+    }
+
+    $success = true;
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+
+        $path = $directory . DIRECTORY_SEPARATOR . $item;
+        if (is_dir($path) && !is_link($path)) {
+            if (!zc_install_delete_directory_recursive($path)) {
+                $success = false;
+            }
+            continue;
+        }
+
+        if (!@unlink($path) && file_exists($path)) {
+            @chmod($path, 0666);
+            if (!@unlink($path) && file_exists($path)) {
+                $success = false;
+            }
+        }
+    }
+
+    if (!@rmdir($directory) && is_dir($directory)) {
+        @chmod($directory, 0777);
+        if (!@rmdir($directory) && is_dir($directory)) {
+            $success = false;
+        }
+    }
+
+    return $success && !is_dir($directory);
+}
+
+/**
+ * Deletes zc_install directly on non-Windows hosts, or creates a one-shot cleanup
+ * script in the store root on Windows where Apache/PHP holds a lock on zc_install.
+ *
+ * @return array{error: bool, deleted?: bool, errorMessage?: string, cleanupUrl?: string, token?: string}
+ */
+function zc_install_prepare_install_directory_cleanup(): array
+{
+    $failureMessage = defined('TEXT_COMPLETION_INSTALLATION_DIRECTORY_DELETE_FAILED')
+        ? TEXT_COMPLETION_INSTALLATION_DIRECTORY_DELETE_FAILED
+        : 'Unable to delete the zc_install directory automatically.';
+
+    if (!zc_install_directory_present()) {
+        return [
+            'error' => false,
+            'deleted' => true,
+        ];
+    }
+
+    $rootDir = realpath(DIR_FS_ROOT);
+    if ($rootDir === false || !is_dir($rootDir)) {
+        return [
+            'error' => true,
+            'errorMessage' => $failureMessage,
+        ];
+    }
+
+    // On Linux/macOS, delete directly without writing a PHP file to the store root.
+    if (PHP_OS_FAMILY !== 'Windows') {
+        $target = $rootDir . DIRECTORY_SEPARATOR . 'zc_install';
+        @chdir($rootDir);
+        zc_install_delete_directory_recursive($target);
+
+        if (!zc_install_directory_present()) {
+            return [
+                'error' => false,
+                'deleted' => true,
+            ];
+        }
+
+        return [
+            'error' => true,
+            'errorMessage' => $failureMessage,
+        ];
+    }
+
+    if (!is_writable($rootDir)) {
+        return [
+            'error' => true,
+            'errorMessage' => $failureMessage,
+        ];
+    }
+
+    $token = bin2hex(random_bytes(16));
+    $fileName = 'zc_install_cleanup_' . bin2hex(random_bytes(8)) . '.php';
+    $filePath = $rootDir . DIRECTORY_SEPARATOR . $fileName;
+    $expiresAt = time() + 600;
+
+    $script = '<?php' . "\n"
+        . 'header(\'Content-Type: application/json; charset=utf-8\');' . "\n"
+        . '$expectedToken = ' . var_export($token, true) . ';' . "\n"
+        . '$expiresAt = ' . $expiresAt . ';' . "\n"
+        . '$failureMessage = ' . var_export($failureMessage, true) . ';' . "\n"
+        . 'if (time() > $expiresAt) {' . "\n"
+        . '    @unlink(__FILE__);' . "\n"
+        . '    echo json_encode([\'error\' => true, \'errorMessage\' => $failureMessage]);' . "\n"
+        . '    exit;' . "\n"
+        . '}' . "\n"
+        . 'if (strtoupper($_SERVER[\'REQUEST_METHOD\'] ?? \'\') !== \'POST\'' . "\n"
+        . '    || !hash_equals($expectedToken, (string)($_POST[\'token\'] ?? \'\'))' . "\n"
+        . ') {' . "\n"
+        . '    http_response_code(403);' . "\n"
+        . '    echo json_encode([\'error\' => true, \'errorMessage\' => $failureMessage]);' . "\n"
+        . '    exit;' . "\n"
+        . '}' . "\n"
+        . '$root = str_replace(\'\\\\\', \'/\', dirname(__FILE__));' . "\n"
+        . '$target = $root . \'/zc_install\';' . "\n"
+        . '$deleteDirectory = static function (string $directory) use (&$deleteDirectory): bool {' . "\n"
+        . '    if (!is_dir($directory)) {' . "\n"
+        . '        return !file_exists($directory);' . "\n"
+        . '    }' . "\n"
+        . '    $items = @scandir($directory);' . "\n"
+        . '    if ($items === false) {' . "\n"
+        . '        return false;' . "\n"
+        . '    }' . "\n"
+        . '    $success = true;' . "\n"
+        . '    foreach ($items as $item) {' . "\n"
+        . '        if ($item === \'.\' || $item === \'..\') {' . "\n"
+        . '            continue;' . "\n"
+        . '        }' . "\n"
+        . '        $path = $directory . \'/\' . $item;' . "\n"
+        . '        if (is_dir($path) && !is_link($path)) {' . "\n"
+        . '            if (!$deleteDirectory($path)) {' . "\n"
+        . '                $success = false;' . "\n"
+        . '            }' . "\n"
+        . '            continue;' . "\n"
+        . '        }' . "\n"
+        . '        if (!@unlink($path) && file_exists($path)) {' . "\n"
+        . '            @chmod($path, 0666);' . "\n"
+        . '            if (!@unlink($path) && file_exists($path)) {' . "\n"
+        . '                $success = false;' . "\n"
+        . '            }' . "\n"
+        . '        }' . "\n"
+        . '    }' . "\n"
+        . '    if (!@rmdir($directory) && is_dir($directory)) {' . "\n"
+        . '        @chmod($directory, 0777);' . "\n"
+        . '        if (!@rmdir($directory) && is_dir($directory)) {' . "\n"
+        . '            $success = false;' . "\n"
+        . '        }' . "\n"
+        . '    }' . "\n"
+        . '    return $success && !is_dir($directory);' . "\n"
+        . '};' . "\n"
+        . '@chdir($root);' . "\n"
+        . 'if (is_dir($target)) {' . "\n"
+        . '    $deleteDirectory($target);' . "\n"
+        . '}' . "\n"
+        . 'clearstatcache(true, $target);' . "\n"
+        . '$stillPresent = is_dir($target);' . "\n"
+        . '@unlink(__FILE__);' . "\n"
+        . 'echo json_encode([' . "\n"
+        . '    \'error\' => $stillPresent,' . "\n"
+        . '    \'errorMessage\' => $stillPresent ? $failureMessage : \'\',' . "\n"
+        . ']);' . "\n";
+
+    if (@file_put_contents($filePath, $script) === false) {
+        return [
+            'error' => true,
+            'errorMessage' => $failureMessage,
+        ];
+    }
+
+    // Build an absolute path to the store root so subdirectory installs don't break on "../"
+    $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/zc_install/ajaxDeleteInstallDirectory.php'));
+    $storeRootUrl = rtrim(str_replace('\\', '/', dirname($scriptDir)), '/');
+    if ($storeRootUrl === '.') {
+        $storeRootUrl = '';
+    }
+
+    return [
+        'error' => false,
+        'cleanupUrl' => $storeRootUrl . '/' . $fileName,
+        'token' => $token,
+    ];
 }
