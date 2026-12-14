@@ -7,7 +7,10 @@ DRY_RUN=0
 PLUGIN_FILTER=""
 SUITE_FILTER=""
 REQUIRED_GROUP=""
+LIST=0
+LINE=""
 CLI_FILTER=""
+FILES_GIVEN=0
 declare -a PHPUNIT_ARGS=()
 declare -a TEST_FILES=()
 
@@ -21,12 +24,16 @@ file_has_group() {
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") [--dry-run] [--plugin <name>] [--suite <Unit|FeatureAdmin|FeatureStore>] [--require-group <group>] [phpunit-args...]
+Usage: $(basename "$0") [--dry-run] [--plugin <name>] [--suite <Unit|Feature|FeatureStore|FeatureAdmin>] [--require-group <group>] [--zc <2.1|2.2|3.x>] [--list] [--files <text>] [phpunit-args...]
 
-Discovers and runs plugin-local tests under:
-  zc_plugins/<PluginName>/<version>/tests/Unit
-  zc_plugins/<PluginName>/<version>/tests/FeatureAdmin
-  zc_plugins/<PluginName>/<version>/tests/FeatureStore
+Discovers and runs plugin-local tests for one Zen Cart version under:
+  zc_plugins/<PluginName>/<version>/tests/<zc>/Unit
+  zc_plugins/<PluginName>/<version>/tests/<zc>/Feature
+
+<zc> comes from includes/version.php unless --zc is given. FeatureAdmin and
+FeatureStore narrow Feature to the tests that do, or do not, extend an admin
+test case. --list prints the matching files instead of running them. --files picks
+files by path; without it, a PHPUnit --filter does that too.
 
 Examples:
   composer tests-plugin -- --dry-run
@@ -73,6 +80,55 @@ matches_required_group() {
     file_has_group "$file" "$REQUIRED_GROUP"
 }
 
+detect_line() {
+    local version_file="$ROOT_DIR/includes/version.php"
+    local major=""
+    local minor=""
+
+    if [ -f "$version_file" ]; then
+        major="$(sed -n "s/.*'PROJECT_VERSION_MAJOR', *'\([0-9]*\).*/\1/p" "$version_file")"
+        minor="$(sed -n "s/.*'PROJECT_VERSION_MINOR', *'\([0-9]*\).*/\1/p" "$version_file")"
+    fi
+
+    if [ -z "$major" ] || [ -z "$minor" ]; then
+        printf '3.x'
+        return
+    fi
+
+    # Every 3.x release shares the 3.x folder.
+    if [ "$major" -eq 3 ]; then
+        printf '3.x'
+        return
+    fi
+
+    printf '%s.%s' "$major" "$minor"
+}
+
+is_admin_test() {
+    grep -Eq 'extends[[:space:]]+[A-Za-z0-9_\\]*TestCaseAdmin' "$1"
+}
+
+list_suite_candidates() {
+    local suite="$1"
+    local folder="$suite"
+    local file
+
+    if [ "$suite" = "FeatureAdmin" ] || [ "$suite" = "FeatureStore" ]; then
+        folder="Feature"
+    fi
+
+    while IFS= read -r file; do
+        if [ "$suite" = "FeatureAdmin" ] && ! is_admin_test "$file"; then
+            continue
+        fi
+        if [ "$suite" = "FeatureStore" ] && is_admin_test "$file"; then
+            continue
+        fi
+
+        printf '%s\n' "$file"
+    done < <(find "$ROOT_DIR/zc_plugins" -path "*/tests/${LINE}/${folder}/*Test.php" -type f)
+}
+
 discover_suite_files() {
     local suite="$1"
     local search_root="$ROOT_DIR/zc_plugins"
@@ -95,7 +151,7 @@ discover_suite_files() {
         fi
 
         printf '%s\n' "$file"
-    done < <(find "$search_root" -path "*/tests/${suite}/*Test.php" -type f | sort)
+    done < <(list_suite_candidates "$suite" | sort)
 }
 
 discover_files() {
@@ -104,7 +160,7 @@ discover_files() {
     if [ -n "$SUITE_FILTER" ]; then
         suites=("$SUITE_FILTER")
     else
-        suites=("Unit" "FeatureStore" "FeatureAdmin")
+        suites=("Unit" "Feature")
     fi
 
     for suite in "${suites[@]}"; do
@@ -121,6 +177,8 @@ describe_test_file() {
     local version="${remainder%%/*}"
     remainder="${remainder#*/tests/}"
     local suite="${remainder%%/*}"
+    remainder="${remainder#*/}"
+    suite="$suite/${remainder%%/*}"
     local test_file="${file##*/}"
 
     printf '%s %s %s %s' "$plugin" "$version" "$suite" "$test_file"
@@ -168,6 +226,23 @@ while [ "$#" -gt 0 ]; do
             REQUIRED_GROUP="${1#--require-group=}"
             shift
             ;;
+        --list)
+            LIST=1
+            shift
+            ;;
+        --files)
+            CLI_FILTER="${2:-}"
+            FILES_GIVEN=1
+            shift 2
+            ;;
+        --zc)
+            LINE="${2:-}"
+            shift 2
+            ;;
+        --zc=*)
+            LINE="${1#--zc=}"
+            shift
+            ;;
         *)
             PHPUNIT_ARGS+=("$1")
             shift
@@ -176,7 +251,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 case "$SUITE_FILTER" in
-    ""|"Unit"|"FeatureAdmin"|"FeatureStore")
+    ""|"Unit"|"Feature"|"FeatureAdmin"|"FeatureStore")
         ;;
     *)
         echo "Invalid plugin test suite: $SUITE_FILTER" >&2
@@ -184,8 +259,24 @@ case "$SUITE_FILTER" in
         ;;
 esac
 
-extract_cli_filter
+if [ -z "$LINE" ]; then
+    LINE="$(detect_line)"
+fi
+
+if ! [[ "$LINE" =~ ^[0-9]+\.([0-9]+|x)$ ]]; then
+    echo "Invalid Zen Cart version: $LINE" >&2
+    exit 1
+fi
+
+[ "$FILES_GIVEN" -eq 1 ] || extract_cli_filter
 load_discovered_files
+
+if [ "$LIST" -eq 1 ]; then
+    for file in "${TEST_FILES[@]+"${TEST_FILES[@]}"}"; do
+        printf '%s\n' "$file"
+    done
+    exit 0
+fi
 
 if [ "${#TEST_FILES[@]}" -eq 0 ]; then
     echo "No plugin-local test files matched." >&2
@@ -200,7 +291,32 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
+# PHPUnit writes this report only when a run finishes. Code that calls exit() during a test ends
+# the process early, on PHPUnit 9 with a successful status.
+REPORT="$(mktemp)"
+trap 'rm -f "$REPORT"' EXIT
+
+method_filter=0
+runs_tests=1
+for argument in "${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}"; do
+    case "$argument" in
+        --filter|--filter=*) method_filter=1 ;;
+        --list-*|--help|--version) runs_tests=0 ;;
+    esac
+done
+
 for file in "${TEST_FILES[@]+"${TEST_FILES[@]}"}"; do
     echo "RUN   [plugin-local] $(describe_test_file "$file")"
-    "$ROOT_DIR/vendor/bin/phpunit" "${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}" "$file"
+    : > "$REPORT"
+    status=0
+    "$ROOT_DIR/vendor/bin/phpunit" "${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}" --log-junit "$REPORT" "$file" || status=$?
+    # PHPUnit 10 and later fail a file that has no test matching --filter. The other files still run.
+    if [ "$status" -eq 1 ] && [ "$method_filter" -eq 1 ] && [ -s "$REPORT" ] && ! grep -q '<testcase' "$REPORT"; then
+        continue
+    fi
+    [ "$status" -eq 0 ] || exit "$status"
+    if [ "$runs_tests" -eq 1 ] && [ ! -s "$REPORT" ]; then
+        echo "PHPUnit did not finish ${file}: did the code under test call exit()?" >&2
+        exit 1
+    fi
 done

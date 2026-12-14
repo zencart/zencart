@@ -56,6 +56,7 @@
     "include-path": ["includes/"],
     "autoload-dev": {
         "classmap": ["not_for_release/testFramework"],
+        "exclude-from-classmap": ["not_for_release/testFramework/plugin-kit/sample-plugin/"],
         "psr-4": {
             "Tests\\": "not_for_release/testFramework/",
             "Seeders\\": "not_for_release/testFramework/Support/database/Seeders/"
@@ -94,6 +95,10 @@
         "tests-feature-parallel": "bash not_for_release/testFramework/run-parallel-feature-tests.sh",
         "tests-feature-store": "bash not_for_release/testFramework/run-store-feature-tests-ci.sh",
         "tests-feature-store-parallel": "bash not_for_release/testFramework/run-parallel-storefront-feature-tests.sh",
+        "plugin-test": [
+            "Composer\\Config::disableProcessTimeout",
+            "bash not_for_release/testFramework/plugin-kit/run-plugin-kit.sh"
+        ],
         "tests-plugin": "bash not_for_release/testFramework/run-plugin-tests.sh",
         "tests-report-feature-groups": "bash not_for_release/testFramework/report-feature-test-groups.sh",
         "tests-report-feature-groups-strict": "bash not_for_release/testFramework/report-feature-test-groups.sh --fail-on-untagged --summary-only",
