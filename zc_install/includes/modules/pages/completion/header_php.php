@@ -1,8 +1,8 @@
 <?php
 /**
- * @copyright Copyright 2003-2025 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: Scott Wilson 2024 Nov 23 Modified in v2.2.0 $
+ * @version $Id: ZenExpert 2026-12-14 Modified in v2.3.0 $
  */
 
 // remove any stale progress-meter artifacts
@@ -53,6 +53,15 @@ elseif (isset($_POST['http_server_admin']) && $_POST['http_server_admin'] !== ''
     $result = $dbInstaller->getConnection();
     $extendedOptions = [];
     $dbInstaller->doCompletion($options);
+}
+
+$deleteInstallDirNonce = '';
+if (
+    strtoupper($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && ($isUpgrade || (isset($_POST['http_server_admin']) && $_POST['http_server_admin'] !== ''))
+    && is_file(DIR_FS_ROOT . 'includes/configure.php')
+) {
+    $deleteInstallDirNonce = zc_install_create_delete_authorization();
 }
 
 // Update Nginx Conf Template
