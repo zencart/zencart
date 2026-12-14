@@ -58,8 +58,7 @@ jQuery(document).ready(function() {
 // 1. The '#stBreak' <br> is also never needed/wanted since it will 'throw' the state-field input underneath
 // the state/zone label.
 //
-// 2. If the '#stateLabel' label is empty, hide it!  It will be when the site uses dropdown states and on
-// the 'shipping_estimator' page.
+// 2. If the '#stateLabel' label is empty, hide it!  It will be when the site uses dropdown states.
 //
 // 3. Initialize the display for the dropdown vs. hand-entry of the state fields.  If the initially-selected
 // country doesn't have zones, the dropdown will contain only 1 element ('Type a choice below ...').  In that
