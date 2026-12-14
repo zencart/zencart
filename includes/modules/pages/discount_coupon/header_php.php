@@ -10,11 +10,19 @@
 
   require(DIR_WS_MODULES . zen_get_module_directory('require_languages.php'));
   $text_coupon_help = '';
+
+  foreach ($_POST as $field => $value) {
+    if (!is_string($value)) {
+        $_POST[$field] = '';
+    }
+  }
+
   if (isset($_POST['lookup_discount_coupon']) and $_POST['lookup_discount_coupon'] != '') {
 // lookup requested discount coupon
 
     $coupon = $db->Execute("select * from " . TABLE_COUPONS . " where coupon_code = '" . zen_db_input($_POST['lookup_discount_coupon']) . "' and  coupon_type != 'G'");
     $_POST['lookup_discount_coupon'] = zen_sanitize_string($_POST['lookup_discount_coupon']);
+    
     if ($coupon->RecordCount() < 1) {
 // invalid discount coupon code
       $text_coupon_help = sprintf(TEXT_COUPON_FAILED, zen_output_string_protected($_POST['lookup_discount_coupon']));
