@@ -671,9 +671,36 @@ class TestFrameworkRunnersTest extends TestCase
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $dryLines = array_values(array_filter($output, static fn (string $line): bool => str_starts_with($line, 'DRY   ')));
-        $this->assertContains('DRY   [worker 1] not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAccountPagesTest.php', $dryLines);
-        $this->assertContains('DRY   [worker 2] not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAuthLifecycleTest.php', $dryLines);
         $this->assertGreaterThan(2, count($dryLines));
+
+        /**
+         * Assert the cycling itself rather than pinning file names to worker numbers:
+         * the runner walks the matching files in sorted order, so adding an admin
+         * feature test shifts every file after it onto the other worker.
+         */
+        $assignedWorkers = [];
+        $assignedFiles = [];
+        foreach ($dryLines as $line) {
+            $this->assertSame(
+                1,
+                preg_match('~^DRY {3}\[worker (\d+)\] (not_for_release/testFramework/FeatureAdmin/.+\.php)$~', $line, $matches),
+                'Unexpected dry-run line: ' . $line
+            );
+            $assignedWorkers[] = (int)$matches[1];
+            $assignedFiles[] = $matches[2];
+        }
+
+        $expectedWorkers = [];
+        foreach (array_keys($dryLines) as $index) {
+            $expectedWorkers[] = ($index % 2) + 1;
+        }
+        $this->assertSame($expectedWorkers, $assignedWorkers, 'The runner must deal the files out across the 2 workers in turn.');
+
+        $sortedFiles = $assignedFiles;
+        sort($sortedFiles);
+        $this->assertSame($sortedFiles, $assignedFiles, 'The runner must walk the matching files in sorted order.');
+        $this->assertContains('not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAccountPagesTest.php', $assignedFiles);
+        $this->assertContains('not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAuthLifecycleTest.php', $assignedFiles);
     }
 
     public function testParallelFeatureAggregateDryRunSkipsStorefrontForAdminOnlyFilter(): void
