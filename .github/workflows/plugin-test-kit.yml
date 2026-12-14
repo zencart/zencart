@@ -27,6 +27,10 @@ on:
         description: The branch or tag of that repository.
         type: string
         default: master
+      core-from-kit:
+        description: Test 3.x against the kit checkout's own code, not the latest master. For Zen Cart's own CI.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -78,4 +82,11 @@ jobs:
           PLUGIN_PATH: ${{ inputs.plugin-path }}
           PLUGIN_NAME: ${{ inputs.plugin-name }}
           ZC_VERSION: ${{ matrix.zc }}
-        run: bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} --zc "$ZC_VERSION"
+          CORE_FROM_KIT: ${{ inputs.core-from-kit }}
+        run: |
+          core=()
+          if [ "$CORE_FROM_KIT" = true ] && [ "$ZC_VERSION" = 3.x ]; then
+            git -C kit branch -f plugin-kit-core HEAD
+            core=(--core-repo kit --core-ref plugin-kit-core)
+          fi
+          bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} --zc "$ZC_VERSION" "${core[@]}"

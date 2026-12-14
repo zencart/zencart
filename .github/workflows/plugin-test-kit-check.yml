@@ -1,0 +1,47 @@
+name: Plugin test kit check
+
+# Runs the kit's sample plugin on every supported version when the kit, or core code that plugin
+# tests rely on, changes. 3.x is tested with the code being pushed.
+on:
+  push:
+    paths:
+      - '.github/workflows/plugin-test-kit*.yml'
+      - 'not_for_release/testFramework/plugin-kit/**'
+      - 'not_for_release/testFramework/run-plugin-tests.sh'
+      - 'not_for_release/testFramework/Support/**'
+      - 'not_for_release/testFramework/docker/**'
+      - 'includes/classes/PluginSupport/**'
+      - 'includes/classes/DbRepositories/Plugin*'
+      - 'includes/classes/PluginManager.php'
+      - 'includes/classes/FileSystem.php'
+      - 'includes/auto_loaders/**'
+      - 'includes/init_includes/**'
+      - 'admin/includes/init_includes/**'
+      - 'composer.lock'
+  pull_request:
+    paths:
+      - '.github/workflows/plugin-test-kit*.yml'
+      - 'not_for_release/testFramework/plugin-kit/**'
+      - 'not_for_release/testFramework/run-plugin-tests.sh'
+      - 'not_for_release/testFramework/Support/**'
+      - 'not_for_release/testFramework/docker/**'
+      - 'includes/classes/PluginSupport/**'
+      - 'includes/classes/DbRepositories/Plugin*'
+      - 'includes/classes/PluginManager.php'
+      - 'includes/classes/FileSystem.php'
+      - 'includes/auto_loaders/**'
+      - 'includes/init_includes/**'
+      - 'admin/includes/init_includes/**'
+      - 'composer.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  sample-plugin:
+    uses: ./.github/workflows/plugin-test-kit.yml
+    with:
+      plugin-path: not_for_release/testFramework/plugin-kit/sample-plugin
+      kit-repository: ${{ github.repository }}
+      kit-ref: ${{ github.sha }}
+      core-from-kit: true
