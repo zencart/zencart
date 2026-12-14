@@ -394,7 +394,7 @@ if (mb_strlen($abbrev_dir_name) > 45) {
                 <div class="col-sm-9 col-md-6">
                     <div class="input-group">
                         <span class="input-group-addon"><?= $abbrev_dir_name ?></span>
-                        <?= zen_draw_input_field('banners_image_local', ($bInfo->banners_image ?? ''), zen_set_field_length(TABLE_BANNERS, 'banners_image') . 'id="banners_image_local" class="form-control"') ?>
+                        <?= zen_draw_input_field('banners_image_local', ($bInfo->banners_image ?? ''), zen_set_field_length(TABLE_BANNERS, 'banners_image') . ' id="banners_image_local" class="form-control"') ?>
                     </div>
                 </div>
             </div>

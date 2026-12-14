@@ -183,7 +183,7 @@ if ($action === 'edit') {
             <div class="form-group">
                 <?= zen_draw_label(ENTRY_REVIEW_TITLE, 'reviews_title', 'class="control-label col-sm-3"') ?>
                 <div class="col-sm-9 col-md-6">
-                    <?= zen_draw_input_field('reviews_title', (!empty($rInfo->reviews_title) ? htmlspecialchars(stripslashes($rInfo->reviews_title), ENT_COMPAT, CHARSET, true) : ''), zen_set_field_length(TABLE_REVIEWS_DESCRIPTION, 'reviews_title', '128') . 'class="form-control" id="reviews_title"') ?>
+                    <?= zen_draw_input_field('reviews_title', (!empty($rInfo->reviews_title) ? htmlspecialchars(stripslashes($rInfo->reviews_title), ENT_COMPAT, CHARSET, true) : ''), zen_set_field_length(TABLE_REVIEWS_DESCRIPTION, 'reviews_title', '128') . ' class="form-control" id="reviews_title"') ?>
                 </div>
             </div>
             <div class="form-group">
