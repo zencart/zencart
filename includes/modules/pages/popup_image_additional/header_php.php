@@ -48,9 +48,6 @@ if (!is_scalar($pid)) {
       $products_image_large = $products_image_base . zen_config('IMAGE_SUFFIX_LARGE') . $products_image_extension;
   }
 
-  $additional_image_raw = $_REQUEST['products_image_large_additional'] ?? '';
-  $_GET['products_image_large_additional'] = str_replace(' ', '+', stripslashes(is_scalar($additional_image_raw) ? (string)$additional_image_raw : ''));
-
   $realImageBase = realpath(DIR_FS_CATALOG . DIR_WS_IMAGES);
   $realUserPath = realpath($_GET['products_image_large_additional']);
   if ($realImageBase === false || $realUserPath === false
