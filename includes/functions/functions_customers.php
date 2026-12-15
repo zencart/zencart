@@ -319,7 +319,7 @@ function zen_create_hmac_uri($data, $secret)
     $params = [];
     foreach ($data as $k => $val) {
         if (!is_scalar($val)) {
-            continue;
+            $val = '';
         }
         $k = str_replace('%', '%25', $k);
         $k = str_replace('&', '%26', $k);
