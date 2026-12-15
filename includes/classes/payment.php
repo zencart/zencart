@@ -329,8 +329,7 @@ class payment
         if (empty($this->selected_module) || !is_array($this->modules)) {
             return;
         }
-        $selected_payment_object = $GLOBALS[$this->selected_module] ?? null;
-        if (!is_object($selected_payment_object) || empty($selected_payment_object->enabled) || !method_exists($selected_payment_object, 'pre_confirmation_check')) {
+        if (!is_object($GLOBALS[$this->selected_module] ?? null) || $GLOBALS[$this->selected_module]->enabled != true) {
             return;
         }
 
