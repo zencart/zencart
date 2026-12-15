@@ -204,7 +204,7 @@ function zen_image_OLD($src, $title = '', $width = '', $height = '', $parameters
     $width = (int)$width;
     $height = (int)$height;
     if ($file_exists === true && zen_config('CONFIG_CALCULATE_IMAGE_SIZE') === 'true' && ($width === 0 || $height === 0)) {
-        $image_size = getimagesize($src);
+        $image_size = @getimagesize($src);
         if ($image_size === false) {
             if (zen_config('IMAGE_REQUIRED') === 'false') {
                 return false;
@@ -290,7 +290,7 @@ function zen_image($src, $title = '', $width = '', $height = '', $parameters = '
     $file_exists = is_file($src);
     $image_size = false;
     if ($file_exists === true) {
-        $image_size = getimagesize($src);
+        $image_size = @getimagesize($src);
     }
     if ($image_size === false && zen_config('IMAGE_REQUIRED') === 'false') {
         return false;

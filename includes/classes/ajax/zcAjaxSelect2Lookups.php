@@ -61,8 +61,11 @@ class zcAjaxSelect2Lookups extends base
         }
 
         $query = "SELECT p.products_id, pd.products_name, p.products_price, p.products_model
-            FROM " . TABLE_PRODUCTS . " p, " . TABLE_PRODUCTS_DESCRIPTION . " pd
-            WHERE p.products_id = pd.products_id
+            FROM " . TABLE_PRODUCTS . " p, " . TABLE_PRODUCTS_DESCRIPTION . " pd";
+        if (defined('TABLE_PRODUCTS_OPTIONS_STOCK')) {
+            $query .= " LEFT JOIN " . TABLE_PRODUCTS_OPTIONS_STOCK . " posm ON posm.products_id = p.products_id";
+        }
+        $query .= " WHERE p.products_id = pd.products_id
             AND pd.language_id = :languageID";
 
         $order_by = " ORDER BY products_name";

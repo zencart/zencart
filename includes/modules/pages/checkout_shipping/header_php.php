@@ -211,8 +211,10 @@ if (isset($_SESSION['cart']->cartID)) {
 
   // if shipping-edit button should be overridden, do so
   $editShippingButtonLink = zen_href_link(FILENAME_CHECKOUT_SHIPPING_ADDRESS, '', 'SSL');
-  if (isset($_SESSION['payment']) && isset(${$_SESSION['payment']}) && method_exists(${$_SESSION['payment']}, 'alterShippingEditButton')) {
-    $theLink = ${$_SESSION['payment']}->alterShippingEditButton();
+  $payment_module_name = (isset($_SESSION['payment']) && is_string($_SESSION['payment'])) ? $_SESSION['payment'] : '';
+  $payment_module_object = ($payment_module_name !== '') ? ($GLOBALS[$payment_module_name] ?? null) : null;
+  if (is_object($payment_module_object) && method_exists($payment_module_object, 'alterShippingEditButton')) {
+    $theLink = $payment_module_object->alterShippingEditButton();
     if ($theLink) {
       $editShippingButtonLink = $theLink;
       $displayAddressEdit = true;

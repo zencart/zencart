@@ -60,7 +60,8 @@ class zcAjaxOptionsStockDependencies extends base
             $_GET['main_page'] = $current_page_base = $current_page = zen_get_info_page($products_id);
             require DIR_WS_MODULES . zen_get_module_directory('require_languages.php');
 
-            $selected_values = str_replace(["'", '\\'], '', $_POST['selected_values']);
+            $selected_values_raw = $_POST['selected_values'];
+            $selected_values = is_string($selected_values_raw) ? str_replace(["'", '\\'], '', $selected_values_raw) : '';
             $values_array = ($selected_values === '') ? [] : explode(',', $selected_values);
             $and_clause = '';
             $join_clause = '';
@@ -69,6 +70,9 @@ class zcAjaxOptionsStockDependencies extends base
                 $num_selected++;
                 $sa = "sa$num_selected";
                 $temp = explode(':', $current_value);
+                if (count($temp) < 2) {
+                    continue;
+                }
                 $tmp_options_id = (int)$temp[0];
                 $tmp_options_values_id = (int)$temp[1];
                 $join_clause .= (" INNER JOIN " . TABLE_PRODUCTS_OPTIONS_STOCK_ATTRIBUTES . " $sa ON $sa.products_id = $products_id AND $sa.options_id = $tmp_options_id AND $sa.options_values_id = $tmp_options_values_id");

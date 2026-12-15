@@ -16,9 +16,9 @@
         <p id="gvSendDefaultBalance"><?php echo TEXT_BALANCE_IS . $gv_current_balance; ?></p>
 <?php
 $action = $_GET['action'] ?? '';
-$to_name = (isset($_POST['to_name'])) ? zen_output_string_protected($_POST['to_name']) : '';
+$to_name = (isset($_POST['to_name']) && is_string($_POST['to_name'])) ? zen_output_string_protected($_POST['to_name']) : '';
 $error = $error ?? false;
-if ($gv_result->fields['amount'] > 0 && $action === 'doneprocess') {
+if ((float)($gv_result->fields['amount'] ?? 0) > 0 && $action === 'doneprocess') {
 ?>
         <p><?php echo TEXT_SEND_ANOTHER; ?></p>
         <div class="buttonRow forward">
@@ -48,14 +48,14 @@ if ($action === 'doneprocess') {
 
     <?php echo zen_draw_form('gv_send_process', zen_href_link(FILENAME_GV_SEND, 'action=process', 'SSL', false)); ?>
         <div id="gvSendDefaultMainMessage" class="content">
-            <?php echo sprintf(MAIN_MESSAGE, $currencies->format($currencies->normalizeValue($_POST['amount']), false), $to_name, $_POST['email']); ?>
+            <?php echo sprintf(MAIN_MESSAGE, $currencies->format($currencies->normalizeValue(is_scalar($_POST['amount'] ?? null) ? (string)$_POST['amount'] : ''), false), $to_name, is_scalar($_POST['email'] ?? null) ? (string)$_POST['email'] : ''); ?>
         </div>
 
         <div id="gvSendDefaultMessageSecondary" class="content">
-            <?php echo sprintf(SECONDARY_MESSAGE, $to_name, $currencies->format($currencies->normalizeValue($_POST['amount']), false), $send_name); ?>
+            <?php echo sprintf(SECONDARY_MESSAGE, $to_name, $currencies->format($currencies->normalizeValue(is_scalar($_POST['amount'] ?? null) ? (string)$_POST['amount'] : ''), false), $send_name); ?>
         </div>
 <?php
-    if (!empty($_POST['message'])) {
+    if (!empty($_POST['message']) && is_string($_POST['message'])) {
 ?>
         <div id="gvSendDefaultMessagePersonal" class="content"><?php echo sprintf(PERSONAL_MESSAGE, $send_firstname); ?></div>
 
@@ -64,9 +64,9 @@ if ($action === 'doneprocess') {
     }
 
     echo zen_draw_hidden_field('to_name', stripslashes($to_name)) .
-         zen_draw_hidden_field('email', $_POST['email']) .
+         zen_draw_hidden_field('email', is_scalar($_POST['email'] ?? null) ? (string)$_POST['email'] : '') .
          zen_draw_hidden_field('amount', $gv_amount) .
-         zen_draw_hidden_field('message', stripslashes($_POST['message']));
+         zen_draw_hidden_field('message', stripslashes(is_string($_POST['message'] ?? null) ? $_POST['message'] : ''));
 ?>
         <div class="buttonRow forward"><?php echo zen_image_submit(BUTTON_IMAGE_CONFIRM_SEND, BUTTON_CONFIRM_SEND_ALT); ?></div>
         <div class="buttonRow back"><?php echo zen_image_submit(BUTTON_IMAGE_EDIT_SMALL, BUTTON_EDIT_SMALL_ALT, 'name="edit" value="edit"'); ?></div>
@@ -98,15 +98,15 @@ if ($action === 'doneprocess') {
             <br class="clearBoth">
 
             <label class="inputLabel" for="email-address"><?php echo ENTRY_EMAIL; ?></label>
-            <?php echo zen_draw_input_field('email', (!empty($_POST['email'])? $_POST['email'] : ''), 'size="40" id="email-address"', 'email') . '<span class="alert">' . ENTRY_REQUIRED_SYMBOL . '</span>'; ?>
+            <?php echo zen_draw_input_field('email', (!empty($_POST['email']) && is_scalar($_POST['email']) ? $_POST['email'] : ''), 'size="40" id="email-address"', 'email') . '<span class="alert">' . ENTRY_REQUIRED_SYMBOL . '</span>'; ?>
             <br class="clearBoth">
 
             <label class="inputLabel" for="amount"><?php echo ENTRY_AMOUNT; ?></label>
-            <?php echo zen_draw_input_field('amount', (!empty($_POST['amount']) ? $_POST['amount'] : ''), 'id="amount"', 'text', false) . '<span class="alert">' . ENTRY_REQUIRED_SYMBOL . '</span>'; ?>
+            <?php echo zen_draw_input_field('amount', (!empty($_POST['amount']) && is_scalar($_POST['amount']) ? $_POST['amount'] : ''), 'id="amount"', 'text', false) . '<span class="alert">' . ENTRY_REQUIRED_SYMBOL . '</span>'; ?>
             <br class="clearBoth">
 
             <label for="message-area"><?php echo ENTRY_MESSAGE; ?></label>
-            <?php echo zen_draw_textarea_field('message', 50, 10, (!empty($_POST['message']) ? stripslashes($_POST['message']) : ''), 'id="message-area"'); ?>
+            <?php echo zen_draw_textarea_field('message', 50, 10, (!empty($_POST['message']) && is_string($_POST['message']) ? stripslashes($_POST['message']) : ''), 'id="message-area"'); ?>
         </fieldset>
 
         <div class="buttonRow forward"><?php echo zen_image_submit(BUTTON_IMAGE_SEND, BUTTON_SEND_ALT); ?></div>

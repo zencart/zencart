@@ -110,8 +110,10 @@ $flagOnSubmit = sizeof($payment_modules->selection());
 
 require(DIR_WS_MODULES . zen_get_module_directory('require_languages.php'));
 
-if (isset($_GET['payment_error']) && is_object(${$_GET['payment_error']}) && ($error = ${$_GET['payment_error']}->get_error())) {
-  $messageStack->add('checkout_payment', $error['error'], 'error');
+$payment_error_module = (isset($_GET['payment_error']) && is_string($_GET['payment_error'])) ? $_GET['payment_error'] : '';
+$payment_error_object = ($payment_error_module !== '') ? ($GLOBALS[$payment_error_module] ?? null) : null;
+if (is_object($payment_error_object) && method_exists($payment_error_object, 'get_error') && ($error = $payment_error_object->get_error())) {
+  $messageStack->add('checkout_payment', is_array($error) ? ($error['error'] ?? '') : (is_scalar($error) ? (string)$error : ''), 'error');
 }
 $breadcrumb->add(NAVBAR_TITLE_1, zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'));
 $breadcrumb->add(NAVBAR_TITLE_2);

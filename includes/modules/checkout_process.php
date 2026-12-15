@@ -52,7 +52,7 @@ $credit_covers ??= false;
 
 // load selected payment module
 require DIR_WS_CLASSES . 'payment.php';
-$payment_modules = new payment($_SESSION['payment']);
+$payment_modules = new payment(is_string($_SESSION['payment'] ?? null) ? $_SESSION['payment'] : '');
 
 require DIR_WS_CLASSES . 'order.php';
 $order = new order();
@@ -89,9 +89,12 @@ if (isset($_SESSION['cart']->cartID) && $_SESSION['cartID']) {
 }
 
 $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_BEFORE_ORDER_TOTALS_PRE_CONFIRMATION_CHECK');
-$selected_payment_code = (isset($_SESSION['payment']) && is_string($_SESSION['payment'])
-    && isset($GLOBALS[$_SESSION['payment']]) && is_object($GLOBALS[$_SESSION['payment']]))
-    ? $GLOBALS[$_SESSION['payment']]->code : '';
+$selected_payment_code = '';
+$selected_payment_name = (isset($_SESSION['payment']) && is_string($_SESSION['payment'])) ? $_SESSION['payment'] : '';
+if ($selected_payment_name !== '' && isset($GLOBALS[$selected_payment_name]) && is_object($GLOBALS[$selected_payment_name])) {
+    $candidate_code = $GLOBALS[$selected_payment_name]->code ?? '';
+    $selected_payment_code = is_string($candidate_code) ? $candidate_code : '';
+}
 if ($selected_payment_code === '' || strpos($selected_payment_code, 'paypal') !== 0) {
     $order_totals = $order_total_modules->pre_confirmation_check();
 }
@@ -151,8 +154,8 @@ $payment_modules->before_process();
 // -----
 // Account for any order-status change based on the payment module's processing.
 //
-if (isset($GLOBALS[$_SESSION['payment']]->order_status) && ((int)$GLOBALS[$_SESSION['payment']]->order_status) > 0) {
-    $order->info['order_status'] = (int)$GLOBALS[$_SESSION['payment']]->order_status;
+if ($selected_payment_name !== '' && isset($GLOBALS[$selected_payment_name]->order_status) && ((int)$GLOBALS[$selected_payment_name]->order_status) > 0) {
+    $order->info['order_status'] = (int)$GLOBALS[$selected_payment_name]->order_status;
 }
 $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_AFTER_PAYMENT_MODULES_BEFOREPROCESS');
 

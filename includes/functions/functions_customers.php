@@ -316,11 +316,15 @@ function zen_update_customers_secret($customerId)
 function zen_create_hmac_uri($data, $secret)
 {
     $secret = hash('sha256', $secret . zen_config('GLOBAL_AUTH_KEY'));
+    $params = [];
     foreach ($data as $k => $val) {
+        if (!is_scalar($val)) {
+            continue;
+        }
         $k = str_replace('%', '%25', $k);
         $k = str_replace('&', '%26', $k);
         $k = str_replace('=', '%3D', $k);
-        $val = str_replace('%', '%25', $val);
+        $val = str_replace('%', '%25', (string)$val);
         $val = str_replace('&', '%26', $val);
         $params[$k] = $val;
     }
@@ -361,21 +365,25 @@ function zen_validate_hmac_login()
     foreach ($unsetArray as $entry) {
         unset($data[$entry]);
     }
+    $params = [];
     foreach ($data as $k => $val) {
+        if (!is_scalar($val)) {
+            continue;
+        }
         $k = str_replace('%', '%25', $k);
         $k = str_replace('&', '%26', $k);
         $k = str_replace('=', '%3D', $k);
-        $val = str_replace('%', '%25', $val);
+        $val = str_replace('%', '%25', (string)$val);
         $val = str_replace('&', '%26', $val);
         $params[$k] = $val;
     }
 
     $sql = "SELECT customers_secret FROM " . TABLE_CUSTOMERS . " WHERE customers_id = :id: LIMIT 1";
-    $sql = $db->bindVars($sql, ':id:', $params['cid'], 'integer');
+    $sql = $db->bindVars($sql, ':id:', (int)($params['cid'] ?? 0), 'integer');
     $result = $db->Execute($sql);
-    $secret = $result->fields['customers_secret'];
+    $secret = is_scalar($result->fields['customers_secret'] ?? null) ? (string)$result->fields['customers_secret'] : '';
     $secret = hash('sha256', $secret . zen_config('GLOBAL_AUTH_KEY'));
-    $hmacOriginal = $data['hmac'];
+    $hmacOriginal = is_string($data['hmac'] ?? null) ? $data['hmac'] : '';
     unset($params['hmac']);
     ksort($params);
     $hmacData = implode('&', $params);

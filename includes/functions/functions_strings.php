@@ -64,10 +64,13 @@ function zen_output_string_protected(?string $string): string
  * @param  string  $string  The string to be parsed
  * @since ZC v1.0.3
  */
-function zen_sanitize_string(string $string): string|null
+function zen_sanitize_string(mixed $string): string
 {
+    if (!is_string($string)) {
+        $string = is_scalar($string) ? (string)$string : '';
+    }
     $string = preg_replace('/ +/', ' ', $string);
-    return preg_replace("/[<>]/", '_', $string);
+    return preg_replace("/[<>]/", '_', $string) ?? '';
 }
 
 /**
