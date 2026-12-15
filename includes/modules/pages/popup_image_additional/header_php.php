@@ -47,11 +47,10 @@ $pid = $_GET['pID'] ?? $_GET['pid'] ?? $_GET['products_id'] ?? $_GET['product_id
 
   $_GET['products_image_large_additional'] = str_replace(' ', '+', stripslashes($_REQUEST['products_image_large_additional'] ?? ''));
 
-  $basepath = '';
-  $realBase = realpath($basepath);
-  $userpath = $basepath . $_GET['products_image_large_additional'];
-  $realUserPath = realpath($userpath);
-  if ($realUserPath === false || strpos($realUserPath, $realBase) !== 0) {
+  $realImageBase = realpath(DIR_FS_CATALOG . DIR_WS_IMAGES);
+  $realUserPath = realpath($_GET['products_image_large_additional']);
+  if ($realImageBase === false || $realUserPath === false
+      || !str_starts_with($realUserPath, $realImageBase . DIRECTORY_SEPARATOR)) {
       $_GET['products_image_large_additional'] = '';
   }
 
