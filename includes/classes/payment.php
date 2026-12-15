@@ -329,7 +329,8 @@ class payment
         if (empty($this->selected_module) || !is_array($this->modules)) {
             return;
         }
-        if (!is_object($GLOBALS[$this->selected_module] ?? null) || $GLOBALS[$this->selected_module]->enabled != true) {
+        $selected_payment_object = $GLOBALS[$this->selected_module] ?? null;
+        if (!is_object($selected_payment_object) || empty($selected_payment_object->enabled)) {
             return;
         }
 
