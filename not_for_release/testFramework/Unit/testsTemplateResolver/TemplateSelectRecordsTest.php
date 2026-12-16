@@ -20,6 +20,8 @@ class TemplateSelectRecordsTest extends zcUnitTestCase
 {
     use InMemoryTemplateSelectDatabase;
 
+    private ?string $templateFixturePath = null;
+
     public function setUp(): void
     {
         // Must precede the bootstrap, which defaults IS_ADMIN_FLAG to false.
@@ -37,6 +39,7 @@ class TemplateSelectRecordsTest extends zcUnitTestCase
         require_once DIR_FS_CATALOG . 'includes/classes/TemplateSelect.php';
 
         $GLOBALS['installedPlugins'] = [];
+        $GLOBALS['templateInitCalls'] = [];
         $_SESSION['languages_id'] = 0;
 
         $this->rows = [
@@ -49,6 +52,21 @@ class TemplateSelectRecordsTest extends zcUnitTestCase
         $this->nextId = 5;
 
         $GLOBALS['db'] = $this->makeMockDb();
+    }
+
+    public function tearDown(): void
+    {
+        if ($this->templateFixturePath !== null) {
+            foreach (['template_info.php', 'template_init.php'] as $file) {
+                $path = $this->templateFixturePath . '/' . $file;
+                if (is_file($path)) {
+                    unlink($path);
+                }
+            }
+            rmdir($this->templateFixturePath);
+        }
+
+        parent::tearDown();
     }
 
     public function testRowsAreSplitIntoActiveAndBaseTemplates(): void
@@ -95,6 +113,54 @@ class TemplateSelectRecordsTest extends zcUnitTestCase
         $this->assertCount(1, $this->executedInserts());
         $this->assertStringContainsString('INSERT INTO ' . TABLE_TEMPLATE_SELECT, $this->executedInserts()[0]);
         $this->assertFalse($templateSelect->registerNewTemplate('classic', 1), 'language 1 is now taken');
+    }
+
+    public function testRegisteringTemplateRunsItsInitWithDatabaseAndTemplateKeyEachTime(): void
+    {
+        $templateSelect = new TemplateSelect();
+        $templateKey = $this->createTemplateInitFixture();
+
+        $this->assertSame(6, $templateSelect->registerNewTemplate($templateKey, 1));
+        $this->assertSame(7, $templateSelect->registerNewTemplate($templateKey, 2));
+
+        $this->assertCount(2, $GLOBALS['templateInitCalls']);
+        foreach ($GLOBALS['templateInitCalls'] as [$calledTemplateKey, $db]) {
+            $this->assertSame($templateKey, $calledTemplateKey);
+            $this->assertSame($GLOBALS['db'], $db);
+        }
+    }
+
+    public function testChangingAssignmentRunsInitButSameTemplateSaveDoesNot(): void
+    {
+        $templateSelect = new TemplateSelect();
+        $templateKey = $this->createTemplateInitFixture();
+
+        $this->assertSame(TemplateSelect::SETTINGS_OK, $templateSelect->updateTemplateNameForId(3, $templateKey));
+        $this->assertSame(TemplateSelect::SETTINGS_OK, $templateSelect->updateTemplateNameForId(3, $templateKey));
+
+        $this->assertCount(1, $GLOBALS['templateInitCalls']);
+        $this->assertSame($templateKey, $GLOBALS['templateInitCalls'][0][0]);
+        $this->assertSame($GLOBALS['db'], $GLOBALS['templateInitCalls'][0][1]);
+    }
+
+    public function testRejectedAndBaseRecordOperationsDoNotRunTemplateInit(): void
+    {
+        $templateSelect = $this->exposeTemplateSelect();
+        $templateKey = $this->createTemplateInitFixture();
+
+        $this->assertFalse($templateSelect->registerNewTemplate('', 1));
+        $this->assertFalse($templateSelect->registerNewTemplate('classic', 3));
+        $this->assertSame(6, $this->invoke($templateSelect, 'addTemplateToDb', $templateKey, TemplateSelect::TEMPLATE_BASE_LANGUAGE));
+
+        $this->assertSame([], $GLOBALS['templateInitCalls']);
+    }
+
+    public function testSuccessfulRegistrationWithoutInitFileDoesNotRunOne(): void
+    {
+        $templateSelect = new TemplateSelect();
+
+        $this->assertSame(6, $templateSelect->registerNewTemplate('classic', 1));
+        $this->assertSame([], $GLOBALS['templateInitCalls']);
     }
 
     public function testBaseRowsAreNotTrackedAsActiveTemplates(): void
@@ -244,6 +310,23 @@ class TemplateSelectRecordsTest extends zcUnitTestCase
     {
         return new class extends TemplateSelect {
         };
+    }
+
+    private function createTemplateInitFixture(): string
+    {
+        $templateKey = 'template_init_test_' . bin2hex(random_bytes(4));
+        $this->templateFixturePath = DIR_FS_CATALOG . 'includes/templates/' . $templateKey;
+        mkdir($this->templateFixturePath, 0777, true);
+        file_put_contents($this->templateFixturePath . '/template_info.php', "<?php\n\$template_name = 'Template Init Test';\n");
+        file_put_contents(
+            $this->templateFixturePath . '/template_init.php',
+            <<<'PHP'
+<?php
+$GLOBALS['templateInitCalls'][] = [$templateKey, $db];
+PHP
+        );
+
+        return $templateKey;
     }
 
     private function invoke(TemplateSelect $templateSelect, string $method, mixed ...$arguments): mixed
