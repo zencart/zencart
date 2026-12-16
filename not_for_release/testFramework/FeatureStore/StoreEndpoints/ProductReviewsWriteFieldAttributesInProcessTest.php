@@ -11,10 +11,12 @@ use Tests\Support\Traits\CustomerAccountConcerns;
 use Tests\Support\zcInProcessFeatureTestCaseStore;
 
 /**
- * zen_set_field_length() returns 'size="N" maxlength="M"' with no trailing space, so the
- * review-title input emitted maxlength="128"id="review-title" with the two attributes run
- * together. The rest of the store feature suite runs on responsive_classic, which has its own
- * copy of this template, so the store is switched to template_default for this one request.
+ * zen_set_field_length() used to return 'size="N" maxlength="M"' with no trailing space, so
+ * the review-title input, which appends id="review-title" straight after it, emitted
+ * maxlength="128"id="review-title" with the two attributes run together. The function now
+ * ends its output with a space. The rest of the store feature suite runs on responsive_classic,
+ * which has its own copy of this template, so the store is switched to template_default for
+ * this one request.
  */
 #[\PHPUnit\Framework\Attributes\Group('parallel-candidate')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

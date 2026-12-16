@@ -341,6 +341,7 @@ function zen_get_field_length_violations(array $fields): array
 /**
  * Generate HTML FORM attributes for size="foo" maxlength="bar" based on maximum size (default 50)
  * example: zen_set_field_length(TABLE_CATEGORIES_DESCRIPTION, 'categories_name')
+ * The result ends with a space, so further attributes can be concatenated directly after it.
  * @since ZC v1.0.3
  */
 function zen_set_field_length(string $table_name, string $field_name, $max = null, bool $override = false): string
@@ -360,7 +361,7 @@ function zen_set_field_length(string $table_name, string $field_name, $max = nul
         $size = $max + 1;
     }
 
-    return 'size="' . $size . '" maxlength="' . $field_length . '"';
+    return 'size="' . $size . '" maxlength="' . $field_length . '" ';
 }
 
 
