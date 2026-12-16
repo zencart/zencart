@@ -450,7 +450,12 @@ class TemplateSelect
             return false;
         }
 
-        return $this->addTemplateToDb($template_dir, $language_id);
+        $template_id = $this->addTemplateToDb($template_dir, $language_id);
+        if ($template_id > 0) {
+            $this->runTemplateInit($template_dir);
+        }
+
+        return $template_id;
     }
 
     /**
@@ -502,6 +507,8 @@ class TemplateSelect
             return self::SETTINGS_NO_UPDATE;
         }
 
+        $template_changed = self::$dbTemplates[$id]['template_dir'] !== $template_dir;
+
         $sql =
             "UPDATE " . TABLE_TEMPLATE_SELECT . "
                 SET template_dir = :tpl:
@@ -525,7 +532,23 @@ class TemplateSelect
                 break;
             }
         }
+
+        if ($template_changed) {
+            $this->runTemplateInit($template_dir);
+        }
+
         return self::SETTINGS_OK;
+    }
+
+    private function runTemplateInit(string $templateKey): void
+    {
+        $templateInitFile = zen_get_template_init_file_path($templateKey);
+        if ($templateInitFile === null || !is_file($templateInitFile)) {
+            return;
+        }
+
+        $db = self::$db;
+        require $templateInitFile;
     }
 
     /**
