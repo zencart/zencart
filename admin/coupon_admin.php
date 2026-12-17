@@ -418,7 +418,7 @@ switch ($_GET['action']) {
                   <?php
                   $cc_query_raw = "SELECT *
                                    FROM " . TABLE_COUPON_REDEEM_TRACK . "
-                                   WHERE coupon_id = " . (int)$_GET['cid'];
+                                   WHERE coupon_id = " . (int)$_GET['cid'] . " ORDER BY unique_id";
                   $cc_query_numrows = $cc_query_numrows ?? 0;
                   $cc_split = new splitPageResults($_GET['reports_page'], (int)zen_config('MAX_DISPLAY_SEARCH_RESULTS_DISCOUNT_COUPONS_REPORTS'), $cc_query_raw, $cc_query_numrows);
                   $cc_list = $db->Execute($cc_query_raw);
@@ -516,7 +516,7 @@ switch ($_GET['action']) {
                                    WHERE crt.coupon_id IN (SELECT coupon_id
                                                            FROM " . TABLE_COUPONS . "
                                                            WHERE coupon_code LIKE '" . $_GET['codebase'] . "%'" . ")
-                                   AND crt.coupon_id = c.coupon_id";
+                                   AND crt.coupon_id = c.coupon_id ORDER BY crt.unique_id";
                   $cc_query_numrows = $cc_query_numrows ?? 0;
                   $cc_split = new splitPageResults($_GET['reports_page'], (int)zen_config('MAX_DISPLAY_SEARCH_RESULTS_DISCOUNT_COUPONS_REPORTS'), $cc_query_raw, $cc_query_numrows);
                   $cc_list = $db->Execute($cc_query_raw);
@@ -895,7 +895,7 @@ switch ($_GET['action']) {
             if ($_GET['action'] != 'voucheredit' && empty($coupon_is_valid_for_sales)) {
               $coupon_is_valid_for_sales = 1;
             }
-            echo zen_draw_form('coupon', FILENAME_COUPON_ADMIN, 'action=update&oldaction=' . $_GET['action'] . '&cid=' . $_GET['cid'] . (isset($_GET['status']) ? '&status=' . $_GET['status'] : '') . (isset($_GET['page']) ? '&page=' . $_GET['page'] : ''), 'post', 'class="form-horizontal"');
+            echo zen_draw_form('coupon', FILENAME_COUPON_ADMIN, 'action=update&oldaction=' . $_GET['action'] . '&cid=' . ($_GET['cid'] ?? '') . (isset($_GET['status']) ? '&status=' . $_GET['status'] : '') . (isset($_GET['page']) ? '&page=' . $_GET['page'] : ''), 'post', 'class="form-horizontal"');
             ?>
             <div class="form-group">
           <?= zen_draw_label(COUPON_NAME, 'coupon_name[' . $languages[0]['id'] . ']', 'class="control-label col-sm-3"') ?>
@@ -1102,7 +1102,7 @@ switch ($_GET['action']) {
               </div>
             </div>
             <div class="form-group">
-              <div class="col-sm-offset-3 col-sm-9 col-md-6"><button type="submit" class="btn btn-primary"><?= COUPON_BUTTON_PREVIEW ?></button>&nbsp;<a href="<?= zen_href_link(FILENAME_COUPON_ADMIN, 'cid=' . $_GET['cid'] . (isset($_GET['status']) ? '&status=' . $_GET['status'] : '') . (isset($_GET['page']) ? '&page=' . $_GET['page'] : '')) ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
+              <div class="col-sm-offset-3 col-sm-9 col-md-6"><button type="submit" class="btn btn-primary"><?= COUPON_BUTTON_PREVIEW ?></button>&nbsp;<a href="<?= zen_href_link(FILENAME_COUPON_ADMIN, 'cid=' . ($_GET['cid'] ?? '') . (isset($_GET['status']) ? '&status=' . $_GET['status'] : '') . (isset($_GET['page']) ? '&page=' . $_GET['page'] : '')) ?>" class="btn btn-default" role="button"><?= IMAGE_CANCEL ?></a>
               </div>
             </div>
             <?php
@@ -1194,7 +1194,7 @@ switch ($_GET['action']) {
                   }
                   $cc_query_raw = "SELECT *
                                      FROM " . TABLE_COUPONS . "
-                                     WHERE coupon_type != 'G'" . $mysqlSearch . $mysqlActive;
+                                     WHERE coupon_type != 'G'" . $mysqlSearch . $mysqlActive . " ORDER BY coupon_id";
                   $maxDisplaySearchResults = ((int)zen_config('MAX_DISPLAY_SEARCH_RESULTS_DISCOUNT_COUPONS') > 0 ? (int)zen_config('MAX_DISPLAY_SEARCH_RESULTS_DISCOUNT_COUPONS') : 20);
 
                   $cc_query_numrows = $cc_query_numrows ?? 0;

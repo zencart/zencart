@@ -99,10 +99,19 @@ class storepickup extends ZenShipping
                 if ($method != '' && $method != $this->code . (string)$key) {
                     continue;
                 }
-                $cost = zen_config('MODULE_SHIPPING_STOREPICKUP_COST');
+                $cost = (float)zen_config('MODULE_SHIPPING_STOREPICKUP_COST');
                 $title = $val;
-                if (strstr($val, ',')) {
-                    [$title, $cost] = explode(',', $val);
+                /**
+                 * A location may end in ",amount". Split on the last comma only, and only
+                 * when what follows it is numeric, so "Charlotte, NC" stays a title.
+                 */
+                $last_comma = strrpos($val, ',');
+                if ($last_comma !== false) {
+                    $possible_cost = trim(substr($val, $last_comma + 1));
+                    if (is_numeric($possible_cost)) {
+                        $title = substr($val, 0, $last_comma);
+                        $cost = (float)$possible_cost;
+                    }
                 }
                 $this->methodsList[] = [
                     'id' => $this->code . (string)$key,
