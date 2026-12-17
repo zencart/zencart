@@ -13,6 +13,9 @@
 
 // Set $pid before the notifier starts.
 $pid = $_GET['pID'] ?? $_GET['pid'] ?? $_GET['products_id'] ?? $_GET['product_id'] ?? 0;
+if (!is_scalar($pid)) {
+    $pid = 0;
+}
 
 // This should be first line of the script:
   $zco_notifier->notify('NOTIFY_HEADER_START_POPUP_IMAGES');

@@ -35,6 +35,14 @@ $antiSpamFieldName = $_SESSION['antispam_fieldname'] ?? 'should_be_empty';
  */
 if (isset($_POST['action']) && ($_POST['action'] === 'process') && !isset($login_page)) {
     $process = true;
+
+    foreach (['gender', 'email_format', 'company', 'firstname', 'lastname', 'dob', 'email_address',
+              'street_address', 'suburb', 'postcode', 'city', 'state', 'zone_id', 'zone_country_id',
+              'telephone', 'fax', 'customers_referral', 'newsletter', 'password', 'confirmation',
+              'privacy_conditions', 'nick'] as $expected_field) {
+        $_POST[$expected_field] ??= '';
+    }
+
     $antiSpam = !empty($_POST[$antiSpamFieldName]) ? 'spam' : '';
     if (!empty($_POST['firstname']) && preg_match('~https?://?~', $_POST['firstname'])) {
         $antiSpam = 'spam';
@@ -86,7 +94,7 @@ if (isset($_POST['action']) && ($_POST['action'] === 'process') && !isset($login
             $zone_id = zen_db_prepare_input($_POST['zone_id']);
         }
     }
-    $country = zen_db_prepare_input($_POST['zone_country_id']);
+    $country = zen_db_prepare_input($_POST['zone_country_id'] ?? '');
     $telephone = zen_db_prepare_input($_POST['telephone']);
     $fax = zen_db_prepare_input($_POST['fax'] ?? '');
     $customers_authorization = (int)zen_config('CUSTOMERS_APPROVAL_AUTHORIZATION');

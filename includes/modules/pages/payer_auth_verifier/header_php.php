@@ -55,7 +55,7 @@
   }
 
   // load all enabled modules
-  if (!isset($_SESSION['payment']) || $_SESSION['payment'] == '') zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL', true, false));
+  if (!isset($_SESSION['payment']) || $_SESSION['payment'] == '' || !is_string($_SESSION['payment'])) zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL', true, false));
   require(DIR_WS_CLASSES . 'payment.php');
   $payment_modules = new payment($_SESSION['payment']);
   $payment_module = $_SESSION['payment'];

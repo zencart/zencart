@@ -480,7 +480,7 @@ class order extends base
 
         $this->content_type = $_SESSION['cart']->get_content_type();
 
-        $paymentModule = !empty($_SESSION['payment']) ? $_SESSION['payment'] : 'NOT SET YET';
+        $paymentModule = (!empty($_SESSION['payment']) && is_string($_SESSION['payment'])) ? $_SESSION['payment'] : 'NOT SET YET';
 
         if (isset($_SESSION['cc_id'])) {
             $coupon_code_query = "SELECT coupon_code
@@ -509,8 +509,8 @@ class order extends base
             'order_status' => (int)zen_config('DEFAULT_ORDERS_STATUS_ID'),
             'currency' => $_SESSION['currency'],
             'currency_value' => $currencies->get_value($_SESSION['currency']),
-            'payment_method' => (isset($GLOBALS[$paymentModule]) && is_object($GLOBALS[$paymentModule])) ? $GLOBALS[$paymentModule]->title : '',
-            'payment_module_code' => (isset($GLOBALS[$paymentModule]) && is_object($GLOBALS[$paymentModule])) ? $GLOBALS[$paymentModule]->code : '',
+            'payment_method' => (isset($GLOBALS[$paymentModule]) && is_object($GLOBALS[$paymentModule])) ? ($GLOBALS[$paymentModule]->title ?? '') : '',
+            'payment_module_code' => (isset($GLOBALS[$paymentModule]) && is_object($GLOBALS[$paymentModule])) ? ($GLOBALS[$paymentModule]->code ?? '') : '',
             'coupon_code' => $coupon_code->fields['coupon_code'] ?? '',
             'shipping_method' => $_SESSION['shipping']['title'] ?? '',
             'shipping_module_code' => $shipping_module_code,
@@ -873,7 +873,7 @@ class order extends base
             if ((int)zen_config('DEFAULT_ZERO_BALANCE_ORDERS_STATUS_ID') === 0) {
                 $this->info['order_status'] = (int)zen_config('DEFAULT_ORDERS_STATUS_ID');
             } else {
-                if ($_SESSION['payment'] !== 'freecharger') {
+                if (($_SESSION['payment'] ?? '') !== 'freecharger') {
                     $this->info['order_status'] = (int)zen_config('DEFAULT_ZERO_BALANCE_ORDERS_STATUS_ID');
                 }
             }
@@ -1437,13 +1437,15 @@ class order extends base
         $html_msg['ADDRESS_BILLING_TITLE'] = EMAIL_TEXT_BILLING_ADDRESS;
         $html_msg['ADDRESS_BILLING_DETAIL'] = zen_address_label($_SESSION['customer_id'], $_SESSION['billto'], true, '', "<br>");
 
-        if (!empty($_SESSION['payment']) && is_object($GLOBALS[$_SESSION['payment']])) {
+        $payment_module_name = (isset($_SESSION['payment']) && is_string($_SESSION['payment'])) ? $_SESSION['payment'] : '';
+        $cc_num_display = '';
+        if ($payment_module_name !== '' && is_object($GLOBALS[$payment_module_name] ?? null)) {
             $cc_num_display = (isset($this->info['cc_number']) && $this->info['cc_number'] !== '') ? /*substr($this->info['cc_number'], 0, 4) . */
                 str_repeat('X', (strlen($this->info['cc_number']) - 8)) . substr($this->info['cc_number'], -4) . "\n\n" : '';
             $email_order .= EMAIL_TEXT_PAYMENT_METHOD . "\n" .
                 EMAIL_SEPARATOR . "\n";
-            $payment_class = $_SESSION['payment'];
-            $email_order .= $GLOBALS[$payment_class]->title . "\n\n";
+            $payment_class = $payment_module_name;
+            $email_order .= ($GLOBALS[$payment_class]->title ?? '') . "\n\n";
             $email_order .= (isset($this->info['cc_type']) && $this->info['cc_type'] !== '') ? $this->info['cc_type'] . ' ' . $cc_num_display . "\n\n" : '';
             $email_order .= (isset($GLOBALS[$payment_class]->email_footer) && $GLOBALS[$payment_class]->email_footer) ? $GLOBALS[$payment_class]->email_footer . "\n\n" : '';
         } else {
@@ -1452,9 +1454,10 @@ class order extends base
             $email_order .= PAYMENT_METHOD_GV . "\n\n";
         }
         $html_msg['PAYMENT_METHOD_TITLE'] = EMAIL_TEXT_PAYMENT_METHOD;
-        $html_msg['PAYMENT_METHOD_DETAIL'] = (isset($GLOBALS[$_SESSION['payment']]) && is_object($GLOBALS[$_SESSION['payment']]) ? $GLOBALS[$payment_class]->title : PAYMENT_METHOD_GV);
-        $html_msg['PAYMENT_METHOD_FOOTER'] = (!empty($payment_class) && isset($GLOBALS[$payment_class]->email_footer) && is_object($GLOBALS[$_SESSION['payment']]) && $GLOBALS[$payment_class]->email_footer !== '')
-            ? nl2br($GLOBALS[$payment_class]->email_footer) : (isset($this->info['cc_type']) && $this->info['cc_type'] !== '' ? $this->info['cc_type'] . ' ' . $cc_num_display : '');
+        $html_msg['PAYMENT_METHOD_DETAIL'] = ($payment_module_name !== '' && isset($GLOBALS[$payment_module_name]) && is_object($GLOBALS[$payment_module_name])) ? ($GLOBALS[$payment_module_name]->title ?? '') : PAYMENT_METHOD_GV;
+        $html_msg['PAYMENT_METHOD_FOOTER'] = ($payment_module_name !== '' && isset($GLOBALS[$payment_module_name]) && is_object($GLOBALS[$payment_module_name]) &&
+            isset($GLOBALS[$payment_module_name]->email_footer) && $GLOBALS[$payment_module_name]->email_footer !== '')
+            ? nl2br($GLOBALS[$payment_module_name]->email_footer) : (isset($this->info['cc_type']) && $this->info['cc_type'] !== '' ? $this->info['cc_type'] . ' ' . $cc_num_display : '');
 
         // Add in store specific order message
         $this->email_order_message = defined('EMAIL_ORDER_MESSAGE') ? constant('EMAIL_ORDER_MESSAGE') : '';
@@ -1497,8 +1500,8 @@ class order extends base
             $html_msg['EXTRA_INFO'] = $extra_info['HTML'];
 
             // include authcode and transaction id in admin-copy of email
-            $payment_auth_code = !empty($GLOBALS[$_SESSION['payment']]->auth_code) ? $GLOBALS[$_SESSION['payment']]->auth_code : '';
-            $payment_transaction_id = !empty($GLOBALS[$_SESSION['payment']]->transaction_id) ? $GLOBALS[$_SESSION['payment']]->transaction_id : '';
+            $payment_auth_code = ($payment_module_name !== '' && !empty($GLOBALS[$payment_module_name]->auth_code)) ? $GLOBALS[$payment_module_name]->auth_code : '';
+            $payment_transaction_id = ($payment_module_name !== '' && !empty($GLOBALS[$payment_module_name]->transaction_id)) ? $GLOBALS[$payment_module_name]->transaction_id : '';
             if ($payment_auth_code !== '' || $payment_transaction_id !== '') {
                 $pmt_details = ($payment_auth_code !== '' ? 'AuthCode: ' . $payment_auth_code . '  ' : '') . ($payment_transaction_id !== '' ? 'TransID: ' . $payment_transaction_id : '') . "\n\n";
                 $email_order = $pmt_details . $email_order;
