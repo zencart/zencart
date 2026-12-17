@@ -8,19 +8,16 @@ Plugin tests should be versioned with the plugin. The framework should remain ce
 
 ## Authoring Convention
 
-For a plugin stored at:
+The layout, the version rules and the multi-version runner are described for plugin authors in
+`not_for_release/testFramework/plugin-kit/README.md`. In short, for a plugin stored at
+`zc_plugins/<PluginName>/<version>/`:
 
-- `zc_plugins/<PluginName>/<version>/`
-
-use this test layout:
-
-- `tests/FeatureAdmin/*Test.php` for admin/in-process feature tests
-- `tests/FeatureStore/*Test.php` for storefront/in-process feature tests
-- `tests/Unit/*Test.php` for isolated unit tests
-- `tests/Fixtures/` for optional plugin-local fixtures
-- `tests/Seeders/` for optional plugin-local seeders
+- `tests/<zc>/Feature/*Test.php` for storefront and admin feature tests
+- `tests/<zc>/Unit/*Test.php` for isolated unit tests
 - `tests/bootstrap.php` for optional plugin-local bootstrap code
 - `tests/plugin-test.php` for optional plugin test metadata
+
+where `<zc>` is `2.1`, `2.2` or `3.x`.
 
 Plugin-local tests should extend the normal framework base classes:
 
@@ -66,14 +63,9 @@ Implemented:
 - GDPR / DSAR plugin-local admin install/uninstall reference coverage
 - GDPR / DSAR plugin-local storefront reference coverage
 
-Current reference plugin:
+Current reference plugin, with tests for every supported version:
 
-- `zc_plugins/gdpr-dsar/v1.0.0`
-
-Current reference tests:
-
-- `zc_plugins/gdpr-dsar/v1.0.0/tests/FeatureAdmin/GdprDsarPluginInstallTest.php`
-- `zc_plugins/gdpr-dsar/v1.0.0/tests/FeatureStore/GdprDsarStorefrontTest.php`
+- `not_for_release/testFramework/plugin-kit/sample-plugin`
 
 ## Commands
 
@@ -216,7 +208,7 @@ Recommended order:
 4. Add SLA due and overdue coverage.
 5. Add export expiry coverage.
 6. Add anonymization and forced logout/session invalidation coverage.
-7. Add a small plugin-local unit test to prove the `tests/Unit` path with a real plugin.
+7. Add a small plugin-local unit test to prove the `tests/<zc>/Unit` path with a real plugin.
 
 ## Next Milestone: Plugin-Local Data Support
 
