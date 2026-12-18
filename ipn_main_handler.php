@@ -140,6 +140,38 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
 
     require 'includes/application_top.php';
 
+    /**
+     * Is an enabled PayPal payment module configured to talk to PayPal's sandbox?
+     * The answer comes from store configuration alone, not an incoming notification.
+     * A module's configuration keys must be checked rather than a bare lookup of the server setting.
+     */
+    if (!function_exists('ipn_sandbox_is_configured')) {
+        function ipn_sandbox_is_configured(): bool
+        {
+            $paypal_modules = [
+                'MODULE_PAYMENT_PAYPAL_STATUS' => 'MODULE_PAYMENT_PAYPAL_HANDLER',
+                'MODULE_PAYMENT_PAYPALWPP_STATUS' => 'MODULE_PAYMENT_PAYPALWPP_SERVER',
+                'MODULE_PAYMENT_PAYPALDP_STATUS' => 'MODULE_PAYMENT_PAYPALDP_SERVER',
+            ];
+            foreach ($paypal_modules as $status_key => $server_key) {
+                if (!defined($status_key) || constant($status_key) !== 'True') {
+                    continue;
+                }
+                if (defined($server_key) && strtolower(trim((string)constant($server_key))) === 'sandbox') {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // Reject sandbox IPNs unless a PayPal module is actually configured for sandbox.
+    if (isset($_POST['test_ipn']) && (int)$_POST['test_ipn'] === 1 && ipn_sandbox_is_configured() === false) {
+        error_log('PayPal IPN rejected: test_ipn=1 received while PayPal is not in sandbox mode. IP: ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        http_response_code(403);
+        exit();
+    }
+
     $extraDebug = (defined('IPN_EXTRA_DEBUG_DETAILS') && IPN_EXTRA_DEBUG_DETAILS === 'All');
 
     if ((defined('MODULE_PAYMENT_PAYPALWPP_DEBUGGING') && str_contains(MODULE_PAYMENT_PAYPALWPP_DEBUGGING, 'Log'))
@@ -170,10 +202,8 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
      * validate transaction -- email address, matching txn record, etc
      */
     if (!ipn_validate_transaction($info, $_POST, 'IPN') === true) {
-        if (!$isECtransaction && $posted_txn_type !== '') {
-            ipn_debug_email('IPN FATAL ERROR :: Transaction did not validate. ABORTED.');
-            die();
-        }
+        ipn_debug_email('IPN FATAL ERROR :: Transaction did not validate. ABORTED.');
+        die();
     }
 
     if ($isDPtransaction) {
@@ -223,6 +253,13 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
     $txn_type = $lookupData['txn_type'];
     $parentLookup = $txn_type;
 
+    $dupCheckSql = "SELECT txn_id FROM " . TABLE_PAYPAL_PAYMENT_STATUS_HISTORY . "
+                    WHERE txn_id = :txnId: AND payment_status = :paymentStatus: LIMIT 1";
+    $dupCheckSql = $db->bindVars($dupCheckSql, ':txnId:', $_POST['txn_id'], 'string');
+    $dupCheckSql = $db->bindVars($dupCheckSql, ':paymentStatus:', $_POST['payment_status'] ?? '', 'string');
+    $priorStatusHistory = $db->Execute($dupCheckSql);
+    $isDuplicateIpn = ($priorStatusHistory->RecordCount() > 0);
+
     ipn_debug_email(
         'Breakpoint: 4 - ' . 'Details:  txn_type=' . $txn_type . '    ordersID = ' . $ordersID . '  IPN_id=' . $paypalipnID . "\n\n" . '   Relevant data from POST:' . "\n     " . 'txn_type = ' . $txn_type . "\n     " . 'parent_txn_id = ' . (empty($_POST['parent_txn_id']) ? 'None' : $_POST['parent_txn_id']) . "\n     " . 'txn_id = ' . $_POST['txn_id']
     );
@@ -255,6 +292,15 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
      * Catch undefined constants
      */
     zen_define_default('MODULE_PAYMENT_PAYPAL_ORDER_STATUS_ID', 2);
+    // -----
+    // Status IDs below are only installed by the module that owns them, but the
+    // status-update switch reads them for whichever module family the notification
+    // belongs to. A value of 0 falls through to the "empty($new_status)" default below.
+    //
+    zen_define_default('MODULE_PAYMENT_PAYPAL_PROCESSING_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPAL_REFUND_ORDER_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPALWPP_REFUNDED_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPALWPP_ORDER_PENDING_STATUS_ID', 0);
 
     // this is used to determine whether a record needs insertion. ie: original echeck notice failed, but now we have cleared, so need parent record established:
     $new_record_needed = ($txn_type === 'unique');
@@ -341,6 +387,16 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
              * delete IPN session from PayPal table -- housekeeping
              */
             $db->Execute("DELETE FROM " . TABLE_PAYPAL_SESSION . " WHERE session_id = '" . zen_db_input(str_replace($zenSessionId . '=', '', $posted_custom)) . "'");
+            // -----
+            // New orders are only created here for an enabled Website Payments Standard module;
+            // EC/DP orders are created by their module at checkout. Updates to existing orders
+            // (handled below) are deliberately not gated, so that refunds and clears still post
+            // for orders placed via a module that is now Retired or removed.
+            //
+            if (ipn_module_may_create_order($isECtransaction || $isDPtransaction) === false) {
+                ipn_debug_email('IPN NOTICE :: New orders cannot be created from this notification (Express Checkout/Payments Pro, or Website Payments Standard not enabled). IPN handler aborted.');
+                die();
+            }
             /**
              * require shipping class
              */
@@ -365,7 +421,7 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
             $order_totals = $order_total_modules->process();
             $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_AFTER_ORDER_TOTALS_PROCESS');
 
-            if (valid_payment($order->info['total'], $_SESSION['currency']) === false && !$isECtransaction && !$isDPtransaction) {
+            if (valid_payment($order->info['total'], $_SESSION['currency']) === false) {
                 ipn_debug_email('IPN NOTICE :: Failed because of currency mismatch.');
                 die();
             }
@@ -395,11 +451,11 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
                     ipn_debug_email('Breakpoint: 5h - newer status code: ' . (int)$new_status);
                 }
 
-                $comments = 'PayPal status: ' . $_POST['payment_status'] . ' ' . $posted_pending_reason . ' @ ' . $_POST['payment_date'] . (($_POST['parent_txn_id'] != '') ? "\n" . ' Parent Trans ID:' . $_POST['parent_txn_id'] : '') . "\n" . ' Trans ID:' . $_POST['txn_id'] . "\n" . ' Amount: ' . $_POST['mc_gross'] . ' ' . $_POST['mc_currency'];
+                $comments = 'PayPal status: ' . htmlspecialchars($_POST['payment_status'], ENT_QUOTES) . ' ' . htmlspecialchars($posted_pending_reason, ENT_QUOTES) . ' @ ' . htmlspecialchars($_POST['payment_date'], ENT_QUOTES) . (($_POST['parent_txn_id'] != '') ? "\n" . ' Parent Trans ID:' . htmlspecialchars($_POST['parent_txn_id'], ENT_QUOTES) : '') . "\n" . ' Trans ID:' . htmlspecialchars($_POST['txn_id'], ENT_QUOTES) . "\n" . ' Amount: ' . htmlspecialchars($_POST['mc_gross'], ENT_QUOTES) . ' ' . htmlspecialchars($_POST['mc_currency'], ENT_QUOTES);
                 zen_update_orders_history($insert_id, $comments, null, $new_status, 0);
                 ipn_debug_email("Breakpoint: 5j - order stat hist update: order-id: $insert_id, status-id: $new_status, comments: $comments");
 
-                if (MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE === '1') {
+                if (defined('MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE') && MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE === '1') {
                     $comments = '**** ADDRESS OVERRIDE ALERT!!! **** CHECK PAYPAL ORDER DETAILS FOR ACTUAL ADDRESS SELECTED BY CUSTOMER!!';
                     zen_update_orders_history($insert_id, $comments, null, -1, -1);
                 }
@@ -491,7 +547,8 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
                 $paypalipnID = $db->Insert_ID();
             } else {
                 $sql_data_array = ipn_create_order_update_array($txn_type);
-                zen_db_perform(TABLE_PAYPAL, $sql_data_array, 'update', "txn_id='" . ($txn_type === 'cleared-authorization' ? $_POST['parent_txn_id'] : $_POST['txn_id']) . "'");
+                $txnWhereValue = ($txn_type === 'cleared-authorization' ? $_POST['parent_txn_id'] : $_POST['txn_id']);
+                zen_db_perform(TABLE_PAYPAL, $sql_data_array, 'update', $db->bindVars('txn_id=:txn_id:', ':txn_id:', $txnWhereValue, 'string'));
                 $sql = "SELECT paypal_ipn_id FROM " . TABLE_PAYPAL . " WHERE txn_id=:txn:";
                 $sql = $db->bindVars($sql, ':txn:', $_POST['txn_id'], 'string');
                 $result = $db->Execute($sql, 1);
@@ -551,8 +608,12 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
                 || $txn_type === 'echeck-cleared'
                 || $txn_type === 'express-checkout-cleared'
             ) {
-                ipn_update_orders_status_and_history($ordersID, $new_status, $txn_type);
-                $zco_notifier->notify('NOTIFY_PAYPALIPN_STATUS_HISTORY_UPDATE', [$ordersID, $new_status, $txn_type]);
+                if ($isDuplicateIpn) {
+                    ipn_debug_email('IPN NOTICE :: Duplicate IPN detected for txn_id ' . $_POST['txn_id'] . ' with payment_status ' . $_POST['payment_status'] . ' (already recorded). Skipping repeat order-status/history update to avoid duplicate order-history entries and re-extending download windows.');
+                } else {
+                    ipn_update_orders_status_and_history($ordersID, $new_status, $txn_type);
+                    $zco_notifier->notify('NOTIFY_PAYPALIPN_STATUS_HISTORY_UPDATE', [$ordersID, $new_status, $txn_type]);
+                }
             }
             break;
         default:

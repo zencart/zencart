@@ -93,7 +93,7 @@ if (!empty($action)) {
         $_POST['sID'] = $db->Insert_ID();
       } else {
         $salemaker_sales_data_array['sale_date_last_modified'] = 'now()';
-        zen_db_perform(TABLE_SALEMAKER_SALES, $salemaker_sales_data_array, 'update', "sale_id = " . zen_db_input($_POST['sID']));
+        zen_db_perform(TABLE_SALEMAKER_SALES, $salemaker_sales_data_array, 'update', "sale_id = " . (int)$_POST['sID']);
       }
 
       // update prices for products in sale
@@ -106,7 +106,7 @@ if (!empty($action)) {
       if (!empty($newname)) {
         $salemaker_sales = $db->Execute("SELECT *
                                          FROM " . TABLE_SALEMAKER_SALES . "
-                                         WHERE sale_id = " . zen_db_input($_GET['sID']));
+                                         WHERE sale_id = " . (int)$_GET['sID']);
         if ($salemaker_sales->RecordCount() > 0) {
 
           $sql_data_array = array(
