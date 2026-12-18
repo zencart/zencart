@@ -110,7 +110,7 @@ class AdminNotifications
         if (!isset($savedState[$name])) {
             return false;
         }
-        return $savedState[$name]['dismissed'];
+        return (bool)$savedState[$name]['dismissed'];
     }
 
     /**
