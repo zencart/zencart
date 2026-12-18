@@ -28,26 +28,38 @@ if (isset($_GET['cID'])) {
         zen_redirect(zen_href_link(FILENAME_COUNTRIES));
     }
 
-    // -----
-    // Retrieve the country's name and ensure that the 'page=' parameter accurately reflects
-    // the selected country's first character.  If the country's ID isn't found, redirect back
-    // to the first page of the display, as the variable's value has been muddled with!
-    //
-    $country_name = $db->Execute(
-        "SELECT countries_name
-           FROM " . TABLE_COUNTRIES . "
-          WHERE countries_id = " . $_GET['cID'] . "
+    /**
+     * Ask for the letter group as the paginator's own group list reports it, rather than for
+     * this country's own first character. The two differ: the list is built with SELECT
+     * DISTINCT over the same expression, and countries_name collates utf8mb4_general_ci, where
+     * 'Ñ' equals 'N', so DISTINCT collapses the two and keeps one representative. A country
+     * named 'Ñuevoland' therefore belongs to a group the list calls 'N', and there is no
+     * 'Ñ' group to select. Taking the value from the list means it always compares equal to
+     * one of the entries splitPageResults renders, which is what marks the current group and
+     * what its previous/next links step through; both compare in PHP, where 'Ñ' and 'N' are
+     * different strings.
+     *
+     * The inner query is deliberately unfiltered, so that it is the same group list the
+     * paginator builds and picks the same representative from it.
+     *
+     * An unknown countries_id makes the inner comparison NULL, which matches no group and
+     * leaves the result empty, so the redirect below still catches a muddled parameter.
+     */
+    $letter_group = $db->Execute(
+        "SELECT letter_groups.letter
+           FROM (SELECT DISTINCT UCASE(SUBSTRING(countries_name, 1, 1)) AS letter
+                   FROM " . TABLE_COUNTRIES . ") AS letter_groups
+          WHERE letter_groups.letter = (SELECT UCASE(SUBSTRING(countries_name, 1, 1))
+                                          FROM " . TABLE_COUNTRIES . "
+                                         WHERE countries_id = " . (int)$_GET['cID'] . "
+                                         LIMIT 1)
           LIMIT 1"
     );
-    if ($country_name->EOF) {
+    if ($letter_group->EOF) {
         zen_redirect(zen_href_link(FILENAME_COUNTRIES));
     }
 
-    // -----
-    // Otherwise, set the current page to reflect the first
-    // character of the country's name.
-    //
-    $currentPage = strtoupper(replace_accents($country_name->fields['countries_name'][0]));
+    $currentPage = $letter_group->fields['letter'];
 }
 
 // -----
@@ -70,8 +82,19 @@ if (!empty($action)) {
                             '" . zen_db_input($countries_iso_code_3) . "',
                             " . (int)$status . ",
                             " . (int)$address_format_id . ")");
+      /** Read before zen_record_admin_activity(), whose database log writer inserts its own row. */
+      $countries_id = $db->insert_ID();
       zen_record_admin_activity('Country added: ' . $countries_iso_code_3, 'info');
-      zen_redirect(zen_href_link(FILENAME_COUNTRIES));
+
+      /**
+       * The listing paginates by the first letter of countries_name, so redirecting with no
+       * parameters would land on the first letter group instead of the one holding the country
+       * just created. 'cID=' is all that is needed: the block at the top of this file derives
+       * the group from the stored name. Passing a 'page=' as well would be worse than useless,
+       * since 'page' is sanitized down to [A-Za-z0-9_-] and a group such as 'Ñ' cannot survive
+       * the round trip, whereas the derivation above never leaves the server.
+       */
+      zen_redirect(zen_href_link(FILENAME_COUNTRIES, 'cID=' . $countries_id));
       break;
     case 'save':
       $countries_id = zen_db_prepare_input($_GET['cID']);

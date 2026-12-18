@@ -85,6 +85,33 @@ $documentRoot = rtrim($payload['document_root'], '/');
 $adminInfo = zc_test_config_admin_directory($documentRoot);
 $capturedHeaders = [];
 
+/**
+ * `splitPageResults` exists twice: a catalog class in includes/classes/ and a different admin
+ * class, with different constructor and display_links() signatures, in admin/includes/classes/.
+ * Production keeps them apart because admin has no autoloader that can see the catalog copy, so
+ * admin/includes/init_includes/init_split_page_results.php finds no such class and requires the
+ * admin one. Under this runner Composer's classmap covers includes/classes, so that
+ * class_exists() call autoloads the *catalog* class, the admin require is skipped, and every
+ * admin page under test silently paginates with catalog code — letter-group pagination is absent
+ * there entirely, so admin paginator regressions cannot be observed.
+ *
+ * Resolve the admin copy first to restore production behavior. Registered as a prepended
+ * autoloader rather than required outright because the admin class file refuses to load until
+ * IS_ADMIN_FLAG is defined, which application_bootstrap.php does unconditionally — defining it
+ * here first would emit a redefinition warning that the harness's log assertions pick up. By the
+ * time init_split_page_results.php asks for the class, the flag is set.
+ */
+spl_autoload_register(static function (string $class) use ($adminInfo): void {
+    if ($class !== 'splitPageResults' || !defined('IS_ADMIN_FLAG')) {
+        return;
+    }
+
+    $adminClassFile = rtrim($adminInfo['path'], '/') . '/includes/classes/split_page_results.php';
+    if (is_file($adminClassFile)) {
+        require $adminClassFile;
+    }
+}, true, true);
+
 $normalizeHeaders = static function (array $headers): array {
     $normalized = [];
 
