@@ -179,8 +179,15 @@ class queryFactory extends base
         // ensure db connection
         if (!$this->db_connected) {
             if (!$this->connect($this->host, $this->user, $this->password, $this->database, null, $this->dieOnErrors)) {
+                defined('DB_ERROR_NOT_CONNECTED') || define('DB_ERROR_NOT_CONNECTED', 'Error - Could not connect to Database.');
                 $this->set_error(0, DB_ERROR_NOT_CONNECTED, $this->dieOnErrors);
             }
+        }
+        // bail out if there's still no connection, rather than passing an invalid $link to mysqli_*
+        // falsy test rather than a strict === false: $link is untyped here and stays null until
+        // connect() assigns to it, so a strict comparison would miss the never-connected case
+        if (!$this->link) {
+            return false;
         }
         // run the query
         $zp_db_resource = $this->query($this->link, $sqlQuery, $removeFromQueryCache);
@@ -189,7 +196,12 @@ class queryFactory extends base
         if (!$zp_db_resource) {
             if (in_array(mysqli_errno($this->link), [2006, 4031])) {
                 $this->link = false;
+                $this->db_connected = false;
+                // reconnect and set new $this->link if successful
                 $this->connect($this->host, $this->user, $this->password, $this->database, null, $this->dieOnErrors);
+                if (!$this->link) {
+                    return false;
+                }
                 // run the query directly, bypassing the queryCache
                 $zp_db_resource = mysqli_query($this->link, $sqlQuery);
             }
@@ -405,7 +417,7 @@ class queryFactory extends base
      */
     function ExecuteRandomMultiNoCache($sqlQuery)
     {
-        trigger_error('Call to deprecated function ExecuteRandomMultiNoCache. Use ExecuteRandomMulti() instead', E_USER_DEPRECATED);
+        trigger_error('Call to deprecated function ExecuteRandomMultiNoCache. Use ExecuteRandomMulti() instead', \E_USER_DEPRECATED);
 
         return $this->ExecuteRandomMulti($sqlQuery, 0);
     }
@@ -626,7 +638,8 @@ class queryFactory extends base
                 return $this->prepare_input($value);
 
             default:
-                trigger_error("var-type undefined: $type ($value).", E_USER_ERROR);
+                trigger_error("FATAL ERROR: var-type undefined: $type ($value).", \E_USER_WARNING);
+                exit();
         }
     }
 
@@ -730,7 +743,8 @@ class queryFactory extends base
                 break;
             }
         }
-        trigger_error('MySQL error ' . $this->error_number . ': ' . $this->error_text . ' :: ' . $this->zf_sql . $query_factory_caller, E_USER_ERROR);
+        trigger_error('FATAL MySQL error ' . $this->error_number . ': ' . $this->error_text . ' :: ' . $this->zf_sql . $query_factory_caller, \E_USER_WARNING);
+        exit();
     }
 
     /**
