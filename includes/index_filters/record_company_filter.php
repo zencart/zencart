@@ -101,7 +101,7 @@ if (isset($column_list) && !empty($_GET['sort'])) {
     }
 
     if ((!isset($_GET['sort']))
-        || !preg_match('/[1-8][ad]/', $_GET['sort'])
+        || !preg_match('/^[1-8][ad]$/', $_GET['sort'])
         || (substr($_GET['sort'], 0, 1) > count($column_list))) {
         for ($i = 0, $n = count($column_list); $i < $n; $i++) {
             if (isset($column_list[$i]) && $column_list[$i] === 'PRODUCT_LIST_NAME') {
