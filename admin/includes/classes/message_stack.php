@@ -33,19 +33,38 @@ class messageStack extends boxTableBlock
      */
     public function add(string $message, string $type = 'error'): void
     {
-        if ($type === 'error') {
-            $this->errors[] = ['params' => 'messageStackAlert alert alert-danger', 'text' => '<i class="fa-solid fa-2x fa-circle-exclamation"></i> ' . $message];
-        } elseif ($type === 'warning') {
-            $this->errors[] = ['params' => 'messageStackAlert alert alert-warning', 'text' => '<i class="fa-solid fa-2x fa-circle-question"></i> ' . $message];
-        } elseif ($type === 'info') {
-            $this->errors[] = ['params' => 'messageStackAlert alert alert-info', 'text' => '<i class="fa-solid fa-2x fa-circle-info"></i> ' . $message];
-        } elseif ($type === 'success') {
-            $this->errors[] = ['params' => 'messageStackAlert alert alert-success', 'text' => '<i class="fa-solid fa-2x fa-circle-check"></i> ' . $message];
-        } elseif ($type === 'caution') {
-            $this->errors[] = ['params' => 'messageStackAlert alert alert-warning', 'text' => '<i class="fa-solid fa-2x fa-circle-xmark"></i> ' . $message];
-        } else {
-            $this->errors[] = ['params' => 'messageStackAlert alert alert-danger', 'text' => $message];
+        $message = trim($message);
+        if ($message === '') {
+            return;
         }
+
+        /**
+         * Check for duplicates, performing a quick return if the current request
+         * matches an existing message.
+         */
+        foreach ($this->errors as $next_message) {
+            if ($next_message['message'] === $message && $next_message['type'] === $type) {
+                return;
+            }
+        }
+
+        if ($type === 'error') {
+            $the_message = ['params' => 'messageStackAlert alert alert-danger', 'text' => '<i class="fa-solid fa-2x fa-circle-exclamation"></i> ' . $message];
+        } elseif ($type === 'warning') {
+            $the_message = ['params' => 'messageStackAlert alert alert-warning', 'text' => '<i class="fa-solid fa-2x fa-circle-question"></i> ' . $message];
+        } elseif ($type === 'info') {
+            $the_message = ['params' => 'messageStackAlert alert alert-info', 'text' => '<i class="fa-solid fa-2x fa-circle-info"></i> ' . $message];
+        } elseif ($type === 'success') {
+            $the_message = ['params' => 'messageStackAlert alert alert-success', 'text' => '<i class="fa-solid fa-2x fa-circle-check"></i> ' . $message];
+        } elseif ($type === 'caution') {
+            $the_message = ['params' => 'messageStackAlert alert alert-warning', 'text' => '<i class="fa-solid fa-2x fa-circle-xmark"></i> ' . $message];
+        } else {
+            $the_message = ['params' => 'messageStackAlert alert alert-danger', 'text' => $message];
+        }
+
+        $the_message['message'] = $message;
+        $the_message['type'] = $type;
+        $this->errors[] = $the_message;
 
         $this->size++;
     }
@@ -67,12 +86,18 @@ class messageStack extends boxTableBlock
      */
     public function add_from_session(): void
     {
-        if (isset($_SESSION['messageToStack']) && is_array($_SESSION['messageToStack'])) {
-            for ($i = 0, $n = count($_SESSION['messageToStack']); $i < $n; $i++) {
-                $this->add($_SESSION['messageToStack'][$i]['text'], $_SESSION['messageToStack'][$i]['type']);
-            }
-            $_SESSION['messageToStack'] = '';
+        if (!isset($_SESSION['messageToStack']) || !is_array($_SESSION['messageToStack'])) {
+            return;
         }
+
+        foreach ($_SESSION['messageToStack'] as $message) {
+            $this->add(
+                $message['text'] ?? '',
+                $message['type'] ?? 'error'
+            );
+        }
+
+        $_SESSION['messageToStack'] = [];
     }
 
     /**
