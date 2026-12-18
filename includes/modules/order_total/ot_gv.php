@@ -98,6 +98,16 @@ class ot_gv {
      * @var array
      */
     protected $validation_errors = [];
+    /**
+     * Balance lock held during checkout_process, from the balance check in process() until apply_credit()
+     * @var string|null
+     */
+    protected ?string $heldBalanceLock = null;
+    /**
+     * Set when an order already paid for takes more GV than the customer still has
+     * @var bool
+     */
+    protected bool $balanceShortfall = false;
 
   /**
    * process gift vouchers
@@ -141,6 +151,7 @@ class ot_gv {
       $od_amount = $this->calculate_deductions($this->get_order_total());
       $this->deduction = $od_amount['total'];
       if ($od_amount['total'] > 0) {
+        $this->lockBalanceForCheckoutProcess((float)$od_amount['total']);
         $tax = 0;
         foreach($order->info['tax_groups'] as $key => $value) {
           if (isset($od_amount['tax_groups'][$key])) {
@@ -163,7 +174,81 @@ class ot_gv {
    * This is called to reset any GV values, effectively cancelling all GV's applied during current login session
    */
   function clear_posts() {
+    $this->releaseBalanceLock();
     unset($_SESSION['cot_gv']);
+  }
+  /**
+   * While an order is being placed, lock the customer's GV balance and check it again under the lock, so
+   * simultaneous checkouts (or a gv_send) can't spend the same balance. The lock is held until
+   * apply_credit() has taken the deduction.
+   *
+   * If the lock isn't granted or the balance no longer covers the deduction, the customer is sent back to
+   * the payment page. Not when their payment has already been taken (a PayPal notification, or a return
+   * from an off-site gateway): then the order goes ahead, and a shortfall is noted on it.
+   *
+   * @since ZC v2.2.3
+   */
+  protected function lockBalanceForCheckoutProcess(float $deduction): void
+  {
+    global $current_page_base, $messageStack, $currencies;
+    $page = $current_page_base ?? '';
+    if (!in_array($page, [FILENAME_CHECKOUT_PROCESS, 'paypalipn'], true) || $this->heldBalanceLock !== null) {
+      return;
+    }
+
+    $lock_name = zen_gv_balance_lock_name((int)$_SESSION['customer_id']);
+    $locked = zen_gv_get_lock($lock_name);
+    if ($locked) {
+      $this->heldBalanceLock = $lock_name;
+    }
+
+    // compared in the customer's currency, as pre_confirmation_check does, so conversion rounding is not a shortfall
+    $covered = $currencies->value($deduction) <= $currencies->value((float)$this->user_has_gv_account($_SESSION['customer_id']));
+    if ($locked && $covered) {
+      return;
+    }
+
+    if ($page === 'paypalipn' || $this->paymentTakenOffSite()) {
+      $this->balanceShortfall = !$covered;
+      return;
+    }
+
+    $this->releaseBalanceLock();
+    if (!$covered) {
+      $_SESSION['cot_gv'] = '0.00';
+    }
+    $messageStack->add_session('checkout_payment', TEXT_INVALID_REDEEM_AMOUNT, 'error');
+    zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL'));
+  }
+  /**
+   * True when the selected payment module sends the customer to another site to pay, so the money has been
+   * taken by the time they return to checkout_process.
+   *
+   * @since ZC v2.2.3
+   */
+  protected function paymentTakenOffSite(): bool
+  {
+    global $credit_covers;
+    $module = $_SESSION['payment'] ?? '';
+    if (!empty($credit_covers) || !is_string($module) || empty($GLOBALS[$module]->form_action_url)) {
+      return false;
+    }
+    $host = strtolower((string)parse_url($GLOBALS[$module]->form_action_url, PHP_URL_HOST));
+    $store_hosts = [strtolower((string)parse_url(HTTP_SERVER, PHP_URL_HOST)), strtolower((string)parse_url(HTTPS_SERVER, PHP_URL_HOST))];
+    return $host !== '' && !in_array($host, $store_hosts, true);
+  }
+  /**
+   * Release the balance lock taken by lockBalanceForCheckoutProcess(), if held.
+   *
+   * @since ZC v2.2.3
+   */
+  protected function releaseBalanceLock(): void
+  {
+    if ($this->heldBalanceLock === null) {
+      return;
+    }
+    zen_gv_release_lock($this->heldBalanceLock);
+    $this->heldBalanceLock = null;
   }
   /**
    * This just checks to see whether the currently-logged-in customer has any GV credits on their account
@@ -242,19 +327,7 @@ class ot_gv {
 
       if (MODULE_ORDER_TOTAL_GV_QUEUE == 'false') {
         // GV_QUEUE is false so release amount to account immediately
-        $gv_result = $this->user_has_gv_account($_SESSION['customer_id']);
-        $customer_gv = false;
-        $total_gv_amount = 0;
-        if ($gv_result) {
-          $total_gv_amount = $gv_result;
-          $customer_gv = true;
-        }
-        $total_gv_amount = $total_gv_amount + $gv_order_amount;
-        if ($customer_gv) {
-          $db->Execute("UPDATE " . TABLE_COUPON_GV_CUSTOMER . " SET amount = '" . $total_gv_amount . "' WHERE customer_id = '" . (int)$_SESSION['customer_id'] . "'");
-        } else {
-          $db->Execute("INSERT INTO " . TABLE_COUPON_GV_CUSTOMER . " (customer_id, amount) VALUES ('" . (int)$_SESSION['customer_id'] . "', '" . $total_gv_amount . "')");
-        }
+        zen_gv_balance_add((int)$_SESSION['customer_id'], $gv_order_amount);
       } else {
         // GV_QUEUE is true - so queue the gv for release by store owner
         $db->Execute("INSERT INTO " . TABLE_COUPON_GV_QUEUE . " (customer_id, order_id, amount, date_created, ipaddr) VALUES ('" . (int)$_SESSION['customer_id'] . "', '" . (int)$insert_id . "', '" . $gv_order_amount . "', NOW(), '" . $_SERVER['REMOTE_ADDR'] . "')");
@@ -308,18 +381,30 @@ class ot_gv {
    * Verify that the customer has entered a valid redemption amount, and return the amount that can be applied to this order
    */
   function apply_credit() {
-    global $db, $order;
+    global $db, $order, $insert_id;
     $gv_payment_amount = 0;
     // check for valid redemption amount vs available credit for current customer
     if (!empty($_SESSION['cot_gv'])) {
-      $gv_result = $db->Execute("SELECT amount FROM " . TABLE_COUPON_GV_CUSTOMER . " WHERE customer_id = " . (int)$_SESSION['customer_id']);
       // obtain final "deduction" amount
       $gv_payment_amount = $this->deduction;
-      // determine amount of GV to redeem based on available balance minus qualified/calculated deduction suitable to this order
-      $gv_amount = (!$gv_result->EOF ? $gv_result->fields['amount'] : 0) - $gv_payment_amount;
-      // reduce customer's GV balance by the amount redeemed
-      $db->Execute("UPDATE " . TABLE_COUPON_GV_CUSTOMER . " SET amount = '" . $gv_amount . "' WHERE customer_id = " . (int)$_SESSION['customer_id']);
+      if ($gv_payment_amount > 0) {
+        /**
+         * Reduce the customer's GV balance by the amount redeemed, in one statement so no simultaneous
+         * change is lost. process() checked the balance under the lock still held here.
+         */
+        $gv_query = "UPDATE " . TABLE_COUPON_GV_CUSTOMER . "
+                     SET amount = amount - :deduction
+                     WHERE customer_id = :customersID";
+        $gv_query = $db->bindVars($gv_query, ':deduction', $gv_payment_amount, 'currency');
+        $gv_query = $db->bindVars($gv_query, ':customersID', $_SESSION['customer_id'], 'integer');
+        $db->Execute($gv_query);
+
+        if ($this->balanceShortfall) {
+          zen_update_orders_history((int)$insert_id, MODULE_ORDER_TOTAL_GV_BALANCE_SHORTFALL_NOTE);
+        }
+      }
     }
+    $this->releaseBalanceLock();
     // clear GV redemption flag since it's already been claimed and deducted
     $_SESSION['cot_gv'] = false;
     // send back the amount of GV used for payment on this order
@@ -364,22 +449,10 @@ class ot_gv {
         // customer id of claimant
         // date
         // redemption flag
-        // now update customer account with gv_amount
-        $gv_amount_result=$db->Execute("SELECT amount FROM " . TABLE_COUPON_GV_CUSTOMER . " WHERE customer_id = '" . (int)$_SESSION['customer_id'] . "'");
-        $customer_gv = false;
-        $total_gv_amount = $gv_amount;
-        if ($gv_amount_result->RecordCount() > 0) {
-          $total_gv_amount = $gv_amount_result->fields['amount'] + $gv_amount;
-          $customer_gv = true;
-        }
-        $db->Execute("UPDATE " . TABLE_COUPONS . " SET coupon_active = 'N' WHERE coupon_id = '" . $gv_result->fields['coupon_id'] . "'");
-        $db->Execute("INSERT INTO  " . TABLE_COUPON_REDEEM_TRACK . " (coupon_id, customer_id, redeem_date, redeem_ip) VALUES ('" . $gv_result->fields['coupon_id'] . "', '" . (int)$_SESSION['customer_id'] . "', now(),'" . $_SERVER['REMOTE_ADDR'] . "')");
-        if ($customer_gv) {
-          // already has gv_amount so update
-          $db->Execute("UPDATE " . TABLE_COUPON_GV_CUSTOMER . " SET amount = '" . $total_gv_amount . "' WHERE customer_id = '" . (int)$_SESSION['customer_id'] . "'");
-        } else {
-          // no gv_amount so insert
-          $db->Execute("INSERT INTO " . TABLE_COUPON_GV_CUSTOMER . " (customer_id, amount) VALUES ('" . (int)$_SESSION['customer_id'] . "', '" . $total_gv_amount . "')");
+        // zen_gv_redeem() checks again under a lock, so the GV can't be redeemed more than once
+        if (!zen_gv_redeem((int)$gv_result->fields['coupon_id'], (int)$_SESSION['customer_id'])) {
+          $messageStack->add_session('checkout_payment', ERROR_NO_INVALID_REDEEM_GV, 'error');
+          zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL'));
         }
         $messageStack->add_session('redemptions',ERROR_REDEEMED_AMOUNT. $currencies->format($gv_amount), 'success');
         zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL',true, false));
