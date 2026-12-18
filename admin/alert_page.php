@@ -9,8 +9,7 @@ $adminDirectoryExists = $installDirectoryExists = false;
 if (substr(DIR_WS_ADMIN, -7) == '/admin/' || substr(DIR_WS_HTTPS_ADMIN, -7) == '/admin/') {
     $adminDirectoryExists = true;
 }
-$check_path = dirname($_SERVER['SCRIPT_FILENAME']) . '/../zc_install';
-if (is_dir($check_path)) {
+if (!empty(zen_find_installer_directories())) {
     $installDirectoryExists = true;
 }
 if (!$adminDirectoryExists && !$installDirectoryExists) {

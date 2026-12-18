@@ -1,4 +1,5 @@
 <?php
+
 /**
  * zcAjaxAdminNotifications
  *
@@ -9,6 +10,9 @@
  */
 class zcAjaxAdminNotifications extends base
 {
+    public const ALLOWED_METHODS = [
+        'forget',
+    ];
 
     public function forget()
     {

@@ -19,7 +19,8 @@ define('SUPERUSER_PROFILE', 1);
 // is active; otherwise, bypass the remainder of the authorization checks.
 //
 if (basename($PHP_SELF) === FILENAME_AJAX . '.php') {
-    if (empty($_SESSION['admin_id'])) {
+    // an admin who has not yet completed MFA is not logged in
+    if (empty($_SESSION['admin_id']) || !empty($_SESSION['mfa']['pending']) || !empty($_SESSION['mfa']['setup_required'])) {
         $ajax_response = [
             'error' => 'logged_out',
             'redirect' => zen_href_link(FILENAME_LOGIN, '', 'SSL'),
@@ -36,8 +37,7 @@ if ((!defined('ADMIN_BLOCK_WARNING_OVERRIDE') || ADMIN_BLOCK_WARNING_OVERRIDE ==
         if (str_ends_with(DIR_WS_ADMIN, '/admin/') || str_ends_with(DIR_WS_HTTPS_ADMIN, '/admin/')) {
             zen_redirect(zen_href_link(FILENAME_ALERT_PAGE));
         }
-        $check_path = dirname($PHP_SELF) . '/../zc_install';
-        if (is_dir($check_path)) {
+        if (!empty(zen_find_installer_directories())) {
             zen_redirect(zen_href_link(FILENAME_ALERT_PAGE));
         }
     }
@@ -71,9 +71,15 @@ if (basename($PHP_SELF) !== FILENAME_ALERT_PAGE . '.php') {
         }
 
         // check page authorization access
-        if (!in_array($page, ['keepalive', FILENAME_DEFAULT, FILENAME_ADMIN_ACCOUNT, FILENAME_LOGOFF, FILENAME_ALERT_PAGE, FILENAME_PASSWORD_FORGOTTEN, FILENAME_DENIED, FILENAME_ALT_NAV], true)
+        if (!in_array($page, ['keepalive', FILENAME_DEFAULT, FILENAME_ADMIN_ACCOUNT, FILENAME_LOGOFF, FILENAME_ALERT_PAGE, FILENAME_PASSWORD_FORGOTTEN, FILENAME_MFA, FILENAME_DENIED, FILENAME_ALT_NAV], true)
             && !zen_is_superuser())
         {
+            // some pages are superuser-equivalent, so are refused even if granted to the user's profile
+            // ignoring case: where filenames do (Windows, macOS), cmd=sqlPatch runs sqlpatch.php
+            if (in_array(strtolower($page), array_map('strtolower', zen_get_superuser_only_pages()), true)) {
+                zen_record_admin_activity('Attempted access to superuser-only page [' . $page . ']. Redirected to DENIED page instead.', 'notice');
+                zen_redirect(zen_href_link(FILENAME_DENIED, '', 'SSL'));
+            }
             if (check_page($page, $_GET) === false && check_related_page($page, $_GET) === false) {
                 zen_record_admin_activity('Attempted access to unauthorized page [' . $page . ']. Redirected to DENIED page instead.', 'notice');
                 zen_redirect(zen_href_link(FILENAME_DENIED, '', 'SSL'));

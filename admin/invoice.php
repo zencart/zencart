@@ -103,7 +103,7 @@ if (empty($order->info)) {
                 </td>
               </tr>
               <tr>
-                <td class="main"><?php echo '<a href="mailto:' . $order->customer['email_address'] . '">' . $order->customer['email_address'] . '</a>'; ?></td>
+                <td class="main"><?php echo '<a href="mailto:' . zen_output_string_protected($order->customer['email_address']) . '">' . zen_output_string_protected($order->customer['email_address']) . '</a>'; ?></td>
               </tr>
             </table>
           </td>

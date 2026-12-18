@@ -93,6 +93,38 @@ function zen_directory_is_in_application_dir(string $dir_to_check): bool
 }
 
 /**
+ * Full path of an image file, given its name relative to the catalog images directory as stored for
+ * products, categories, banners and so on. Returns false unless the name refers to an existing file
+ * inside the images directory, so a stored name such as "../includes/configure.php" can't be used to
+ * delete another file.
+ *
+ * The name is checked as written, not resolved, so folders under the images directory may be symbolic
+ * links to other storage. Deleting a returned path that is itself a symbolic link removes only the link.
+ * @since ZC v2.2.3
+ */
+function zen_get_catalog_image_file(?string $image_name): string|false
+{
+    if ($image_name === null || $image_name === '' || str_contains($image_name, "\0")) {
+        return false;
+    }
+
+    // a relative name with no '..' segment, whichever separator it uses
+    $name = str_replace('\\', '/', $image_name);
+    if (str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name) || in_array('..', explode('/', $name), true)) {
+        return false;
+    }
+
+    $images_dir = defined('DIR_FS_CATALOG_IMAGES') ? DIR_FS_CATALOG_IMAGES : DIR_FS_CATALOG . DIR_WS_IMAGES;
+    $images_dir_real = realpath($images_dir);
+    if ($images_dir_real === false) {
+        return false;
+    }
+    $file = rtrim($images_dir_real, '/\\') . DIRECTORY_SEPARATOR . $name;
+
+    return is_file($file) ? $file : false;
+}
+
+/**
  * find template or default file
  * @param string $check_directory
  * @param string $check_file
