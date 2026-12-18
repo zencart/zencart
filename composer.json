@@ -30,7 +30,6 @@
         "illuminate/database": "^9.52",
         "illuminate/events": "^9.52",
         "kitloong/laravel-migrations-generator": "^6.10",
-        "mikey179/vfsstream": "^1.6",
         "phpunit/phpunit": "^9.6",
         "sempro/phpunit-pretty-print": "^1.4",
         "symfony/browser-kit": "^6.0",
