@@ -72,7 +72,10 @@ if (isset($_SESSION['cart']->cartID) && $_SESSION['cartID']) {
 }
 
 $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_BEFORE_ORDER_TOTALS_PRE_CONFIRMATION_CHECK');
-if (empty($_SESSION['payment']) || strpos($GLOBALS[$_SESSION['payment']]->code, 'paypal') !== 0) {
+$selected_payment_code = (isset($_SESSION['payment']) && is_string($_SESSION['payment'])
+    && isset($GLOBALS[$_SESSION['payment']]) && is_object($GLOBALS[$_SESSION['payment']]))
+    ? $GLOBALS[$_SESSION['payment']]->code : '';
+if ($selected_payment_code === '' || strpos($selected_payment_code, 'paypal') !== 0) {
     $order_totals = $order_total_modules->pre_confirmation_check();
 }
 
@@ -90,8 +93,29 @@ $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_BEFORE_ORDER_TOTALS_PROCESS');
 $order_totals = $order_total_modules->process();
 $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_AFTER_ORDER_TOTALS_PROCESS');
 
-if (!isset($_SESSION['payment']) && $credit_covers === FALSE) {
-  zen_redirect(zen_href_link(FILENAME_DEFAULT));
+/**
+ * Validate the selected payment module for the order. An order with a value to pay needs a
+ * payment module that is installed, enabled and instantiated for this request.
+ *
+ * The payment module is validly an empty string ('') when a credit-class order-total
+ * (e.g. ot_gv or ot_coupon) has covered the order, in which case the total is zero.
+ * 'freecharger' only applies to zero-value orders, so it never pays for an order with a value.
+ */
+$selected = $payment_modules->selected_module ?? '';
+$paid = is_string($_SESSION['payment'] ?? null)
+    && $selected !== ''
+    && $selected !== 'freecharger'
+    && is_object($GLOBALS[$selected] ?? null)
+    && !empty($GLOBALS[$selected]->enabled);
+
+if ($order->info['total'] > 0.009 && !$paid) {
+    unset($_SESSION['payment']);
+    $messageStack->add_session('checkout_payment', ERROR_NO_PAYMENT_MODULE_SELECTED, 'error');
+    zen_redirect(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL'));
+}
+
+if (empty($_SESSION['payment']) && $credit_covers === FALSE) {
+    zen_redirect(zen_href_link(FILENAME_DEFAULT));
 }
 
 // load the before_process function from the payment modules

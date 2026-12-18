@@ -238,7 +238,7 @@ class payment extends base {
     global $credit_covers, $payment_modules;
     if (empty($this->selected_module)) return;
     if (!is_array($this->modules)) return;
-    if (!is_object($GLOBALS[$this->selected_module]) || $GLOBALS[$this->selected_module]->enabled != true) return;
+    if (!is_object($GLOBALS[$this->selected_module] ?? null) || $GLOBALS[$this->selected_module]->enabled != true) return;
     $function = __FUNCTION__;
     if ($credit_covers) {
         $GLOBALS[$this->selected_module]->enabled = false;

@@ -11,6 +11,7 @@ $define = [
     'TEXT_CREATE_NEW_SHIPPING_ADDRESS' => 'Please use the following form to create a new shipping address for use with this order.',
     'TITLE_CONTINUE_CHECKOUT_PROCEDURE' => 'Continue',
     'TEXT_CONTINUE_CHECKOUT_PROCEDURE' => '- to shipping method.',
+    'ERROR_ADDRESS_BOOK_FULL' => 'Your address book is full. Please delete an unneeded address to save a new one.',
 ];
 
 return $define;

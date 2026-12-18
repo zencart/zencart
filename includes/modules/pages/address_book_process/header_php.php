@@ -51,6 +51,11 @@ if (isset($_GET['action']) && ($_GET['action'] == 'deleteconfirm') && isset($_PO
  * Process new/update actions
  */
 if (isset($_POST['action']) && (($_POST['action'] == 'process') || ($_POST['action'] == 'update'))) {
+  // the add-entry form is hidden once the address book is full, but the POST can still be sent directly
+  if ($_POST['action'] == 'process' && zen_customer_address_book_is_full((int)$_SESSION['customer_id'])) {
+    $messageStack->add_session('addressbook', ERROR_ADDRESS_BOOK_FULL);
+    zen_redirect(zen_href_link(FILENAME_ADDRESS_BOOK, '', 'SSL'));
+  }
   $process = true;
 
   if (ACCOUNT_GENDER == 'true') $gender = zen_db_prepare_input($_POST['gender']);
