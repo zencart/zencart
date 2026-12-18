@@ -28,27 +28,30 @@ $templateResolver = new TemplateResolver();
 $templateSelect = new TemplateSelect();
 $template_dir = $templateSelect->getActiveTemplateDir();
 
+$templateRecord = $templateResolver->getTemplateRecord($template_dir) ?? $templateResolver->getTemplateRecord('template_default');
+if ($templateRecord === null) {
+    die('Fatal error: template_default could not be resolved.');
+}
+$template_dir = $templateRecord['template_key'];
+$template_path = $templateRecord['template_catalog_path'];
+
 /**
  * Allow admins to switch templates using &t= URL parameter
  */
 if (zen_is_whitelisted_admin_ip()) {
-    // check if a template override was requested and that the template is available
-    if (isset($_GET['t']) && $templateResolver->getTemplateRecord($_GET['t']) !== null) {
-        $_SESSION['tpl_override'] = $_GET['t'];
+    // check if a template override was requested and that the template is selectable
+    $template_info = $templateSelect->getSelectableTemplates();
+    if (isset($_GET['t']) && in_array((string)$_GET['t'], array_keys($template_info))) {
+        $_SESSION['tpl_override'] = (string)$_GET['t'];
     }
     if (isset($_GET['t']) && $_GET['t'] === 'off') {
         unset($_SESSION['tpl_override']);
     }
     if (isset($_SESSION['tpl_override'])) {
         $template_dir = $_SESSION['tpl_override'];
+        $template_path = $template_info[$template_dir]['template_catalog_path'];
     }
 }
-
-$templateRecord = $templateResolver->getTemplateRecord($template_dir) ?? $templateResolver->getTemplateRecord('template_default');
-if ($templateRecord === null) {
-    die('Fatal error: template_default could not be resolved.');
-}
-$template_dir = $templateRecord['template_key'];
 
 $template = new template_func($template_dir);
 
@@ -59,7 +62,7 @@ $template = new template_func($template_dir);
 /**
  * The actual template directory to use
  */
-zen_define_default('DIR_WS_TEMPLATE', $templateRecord['template_catalog_path']);
+zen_define_default('DIR_WS_TEMPLATE', $template_path);
 
 /**
  * The actual template images directory to use
