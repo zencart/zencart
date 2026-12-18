@@ -73,7 +73,7 @@ if (!empty($action)) {
         }
 
         // See if there are any configuration checks
-        $checks = $db->Execute("SELECT configuration_title, val_function FROM " . TABLE_CONFIGURATION . " WHERE configuration_key = '" . $key . "'");
+        $checks = $db->Execute("SELECT configuration_title, val_function FROM " . TABLE_CONFIGURATION . " WHERE configuration_key = '" . zen_db_input($key) . "'");
         if (!$checks->EOF && $checks->fields['val_function'] != NULL) {
            require_once('includes/functions/configuration_checks.php');
            if (!zen_validate_configuration_entry($value, $checks->fields['val_function'], $checks->fields['configuration_title'])) {
@@ -309,7 +309,9 @@ if (!empty($action)) {
                   }
                 $keys .= '<b>' . $displayKey . $value['title'] . '</b><br>' . $value['description'] . '<br>';
                 if ($value['set_function']) {
-                  eval('$keys .= ' . $value['set_function'] . '"' . zen_output_string($value['value'], array('"' => '&quot;', '`' => 'null;return;exit;')) . '", "' . $key . '");');
+                  // single-quoted and addslashes()'d so the stored value can't break out or trigger ${...} interpolation in eval()
+                  $safe_value = addslashes(zen_output_string($value['value']));
+                  eval('$keys .= ' . $value['set_function'] . '\'' . $safe_value . '\', \'' . addslashes($key) . '\');');
                 } else {
                   $keys .= zen_draw_input_field('configuration[' . $key . ']', htmlspecialchars($value['value'], ENT_COMPAT, CHARSET, TRUE), 'class="form-control"');
                 }
