@@ -13,29 +13,11 @@ use Zencart\PluginSupport\PluginErrorContainer;
 use Zencart\PluginSupport\ScriptedInstaller;
 use queryFactory;
 
-class UnconstrainedScriptedInstaller extends ScriptedInstaller {}
-
-class SupportedScriptedInstaller extends ScriptedInstaller
-{
-    protected const MIN_ZC_VERSION = '1.0.0';
-}
-
-class UnsupportedScriptedInstaller extends ScriptedInstaller
-{
-    protected const MIN_ZC_VERSION = '999.0.0';
-}
-
-class CustomValidationScriptedInstaller extends UnsupportedScriptedInstaller
-{
-    public bool $customValidationRan = false;
-
-    protected function validateInstall(): bool
-    {
-        $this->customValidationRan = true;
-        return parent::validateInstall();
-    }
-}
-
+/**
+ * The test class must stay the first class declared in this file:
+ * run-parallel-unit-tests.sh derives its `--filter` from the first `class` line it finds,
+ * so a fixture class placed above it would make PHPUnit report "No tests executed!".
+ */
 class ScriptedInstallerMinimumVersionTest extends zcUnitTestCase
 {
     private PluginErrorContainer $errorContainer;
@@ -95,5 +77,28 @@ class ScriptedInstallerMinimumVersionTest extends zcUnitTestCase
         $this->assertFalse($installer->doInstall());
         $this->assertTrue($installer->customValidationRan);
         $this->assertTrue($this->errorContainer->hasFriendlyErrors());
+    }
+}
+
+class UnconstrainedScriptedInstaller extends ScriptedInstaller {}
+
+class SupportedScriptedInstaller extends ScriptedInstaller
+{
+    protected const MIN_ZC_VERSION = '1.0.0';
+}
+
+class UnsupportedScriptedInstaller extends ScriptedInstaller
+{
+    protected const MIN_ZC_VERSION = '999.0.0';
+}
+
+class CustomValidationScriptedInstaller extends UnsupportedScriptedInstaller
+{
+    public bool $customValidationRan = false;
+
+    protected function validateInstall(): bool
+    {
+        $this->customValidationRan = true;
+        return parent::validateInstall();
     }
 }
