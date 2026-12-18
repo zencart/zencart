@@ -14,7 +14,11 @@ class zcConfigureFileWriter
     public array $errors = [];
     protected array $replaceVars;
 
-    public function __construct(protected array $inputs)
+    /**
+     * @param array $inputs the configure values to write
+     * @param bool $keepExistingDatabase when true, refuse to write if an existing configure.php names a different database
+     */
+    public function __construct(protected array $inputs, protected bool $keepExistingDatabase = false)
     {
         $replaceVars = [];
         $replaceVars['INSTALLER_METHOD'] = (isset($inputs['installer_method'])) ? trim($inputs['installer_method']) : 'Zen Cart Installer';
@@ -57,7 +61,132 @@ class zcConfigureFileWriter
             return;
         }
 
+        if ($this->keepExistingDatabase && $this->changesExistingDatabase($adminDir)) {
+            return;
+        }
+
         $this->processAllConfigureFiles($adminDir);
+    }
+
+    /**
+     * Anyone can reach the installer's clean-install step while zc_install is present. Once a store is
+     * configured, that step may rewrite its configure.php files only if the database settings stay the same,
+     * so a visitor cannot point the store at a database they control. Upgrades rebuild the files from their
+     * existing values and do not use this check.
+     */
+    protected function changesExistingDatabase(string $adminDir): bool
+    {
+        // The path is posted by the visitor. A stream wrapper such as file:// would let the files be written
+        // but not read back here, so only an ordinary existing folder is accepted.
+        $physicalPath = (string)($this->inputs['physical_path'] ?? '');
+        if (str_contains($physicalPath, '://') || str_contains($physicalPath, "\0") || realpath($physicalPath) === false || !is_dir($physicalPath)) {
+            $this->errors[] = sprintf(TEXT_ERROR_COULD_NOT_WRITE_CONFIGFILE, 'includes/configure.php');
+            logDetails('Error: The store path is not a folder. Configure files were not written.', 'writing configure.php contents');
+            return true;
+        }
+
+        foreach ([$this->getOutputFile(''), $this->getOutputFile($adminDir)] as $outputFile) {
+            if (!$this->matchesConfiguredDatabase($outputFile)) {
+                $this->errors[] = sprintf(TEXT_ERROR_CONFIGFILE_DATABASE_CHANGED, $outputFile);
+                logDetails('Error: ' . $outputFile . ' names a different database, or could not be checked. Configure files were not written.', 'writing configure.php contents');
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * True if the file does not configure a database yet, or names the same one as the posted settings.
+     * A file whose settings cannot be read cannot be shown to match.
+     */
+    protected function matchesConfiguredDatabase(string $configureFile): bool
+    {
+        return self::fileMatchesDatabase($configureFile, $this->replaceVars);
+    }
+
+    /**
+     * True if the store at $storeRoot is not configured yet, or if its configure.php names exactly the
+     * database settings posted by the installer (db_host, db_user, db_password, db_name, db_prefix).
+     * The installer's database steps use this to refuse a database that holds a store while the
+     * settings differ from the store's own, whatever the reason they differ.
+     */
+    public static function postedDatabaseMatchesStore(array $posted, string $storeRoot): bool
+    {
+        $base = rtrim($storeRoot, '/') . '/';
+        $configureFile = file_exists($base . 'includes/local/configure.php') ? $base . 'includes/local/configure.php' : $base . 'includes/configure.php';
+
+        return self::fileMatchesDatabase($configureFile, [
+            'DB_SERVER' => trim((string)($posted['db_host'] ?? '')),
+            'DB_SERVER_USERNAME' => trim((string)($posted['db_user'] ?? '')),
+            'DB_SERVER_PASSWORD' => trim((string)($posted['db_password'] ?? '')),
+            'DB_DATABASE' => trim((string)($posted['db_name'] ?? '')),
+            'DB_PREFIX' => trim((string)($posted['db_prefix'] ?? '')),
+        ]);
+    }
+
+    protected static function fileMatchesDatabase(string $configureFile, array $database): bool
+    {
+        if (!file_exists($configureFile)) {
+            return true;
+        }
+        $content = @file_get_contents($configureFile);
+        if ($content === false) {
+            return false;
+        }
+        if (!self::containsPhpStatements($content)) {
+            return true;
+        }
+
+        $reader = new zcConfigureFileReader($configureFile);
+        // as shipped in dist-configure.php, before any installation
+        if (in_array($reader->getRawDefine('DB_SERVER_USERNAME'), ["''", '""'], true)) {
+            return true;
+        }
+
+        try {
+            foreach (['DB_SERVER', 'DB_SERVER_USERNAME', 'DB_SERVER_PASSWORD', 'DB_DATABASE', 'DB_PREFIX'] as $define) {
+                $existing = $reader->getDefine($define);
+                if ($existing === null || ((string)$existing === '' && !in_array($define, ['DB_SERVER_PASSWORD', 'DB_PREFIX'], true))) {
+                    return false;
+                }
+                if (!hash_equals((string)$existing, (string)$database[$define])) {
+                    return false;
+                }
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * False for a file that is empty, or holds only PHP tags and comments.
+     */
+    protected static function containsPhpStatements(string $content): bool
+    {
+        foreach (token_get_all($content) as $token) {
+            if (is_array($token) && (in_array($token[0], [T_OPEN_TAG, T_CLOSE_TAG, T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true) || trim($token[1]) === '')) {
+                continue;
+            }
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * The configure.php file to write for the store ('') or for the named admin folder.
+     */
+    protected function getOutputFile(string $folder): string
+    {
+        $base = rtrim($this->inputs['physical_path'], '/') . '/' . ($folder === '' ? '' : $folder . '/');
+        if (file_exists($base . 'includes/local/configure.php')) {
+            return $base . 'includes/local/configure.php';
+        }
+
+        return $base . 'includes/configure.php';
     }
 
     /**
@@ -78,11 +207,7 @@ class zcConfigureFileWriter
     protected function processAllConfigureFiles($adminDir): int
     {
         $tplFile = DIR_FS_INSTALL . 'includes/catalog-configure-template.php';
-        $outputFile = rtrim($this->inputs['physical_path'], '/') . '/includes/configure.php';
-        $outputFileLocal = rtrim($this->inputs['physical_path'], '/') . '/includes/local/configure.php';
-        if (file_exists($outputFileLocal)) {
-            $outputFile = $outputFileLocal;
-        }
+        $outputFile = $this->getOutputFile('');
 
         $result1 = $this->transformConfigureTplFile($tplFile, $outputFile);
         if ((int)$result1 === 0) {
@@ -90,11 +215,7 @@ class zcConfigureFileWriter
         }
 
         $tplFile = DIR_FS_INSTALL . 'includes/admin-configure-template.php';
-        $outputFile = rtrim($this->inputs['physical_path'], '/') . '/' . $adminDir . '/includes/configure.php';
-        $outputFileLocal = rtrim($this->inputs['physical_path'], '/') . '/' . $adminDir . '/includes/local/configure.php';
-        if (file_exists($outputFileLocal)) {
-            $outputFile = $outputFileLocal;
-        }
+        $outputFile = $this->getOutputFile($adminDir);
 
         $result2 = $this->transformConfigureTplFile($tplFile, $outputFile);
         if ((int)$result2 === 0) {
