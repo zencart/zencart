@@ -51,7 +51,28 @@ class zcConfigureFileWriter
 
 // die('<pre>' . print_r($inputs, true));
 
+        if (!is_string($adminDir) || !zc_install_is_safe_admin_directory($adminDir)) {
+            $this->errors[] = sprintf(TEXT_ERROR_COULD_NOT_WRITE_CONFIGFILE, 'includes/configure.php');
+            logDetails('Error: Invalid admin directory name. Configure files were not written.', 'writing configure.php contents');
+            return;
+        }
+
         $this->processAllConfigureFiles($adminDir);
+    }
+
+    /**
+     * Prepare a value for insertion into a configure.php template.
+     *
+     * The header placeholders sit inside a comment. Every other placeholder sits inside a single-quoted
+     * PHP string. Neutralise anything that could end either, so a value can never become PHP code.
+     */
+    protected function escapeTemplateValue(string $varName, string $value): string
+    {
+        if (in_array($varName, ['INSTALLER_METHOD', 'DATE_NOW'], true)) {
+            return preg_replace('/[^A-Za-z0-9 .,:_()\/-]/', '', $value);
+        }
+
+        return addcslashes($value, "\\'");
     }
 
     protected function processAllConfigureFiles($adminDir): int
@@ -92,9 +113,12 @@ class zcConfigureFileWriter
             logDetails('Error: Could not read file: ' . $tplFile, 'reading configure.php template');
             return false;
         }
+        $replacements = [];
         foreach ($this->replaceVars as $varName => $varValue) {
-            $tplOriginal = str_replace('%%_' . $varName . '_%%', $varValue, $tplOriginal);
+            $replacements['%%_' . $varName . '_%%'] = $this->escapeTemplateValue($varName, (string)$varValue);
         }
+        // strtr() makes a single pass, so a value containing text that looks like a placeholder is not expanded again
+        $tplOriginal = strtr($tplOriginal, $replacements);
         $retval = file_put_contents($outputFile, $tplOriginal);
         if ($retval === false) {
             $this->errors[] = sprintf(TEXT_ERROR_COULD_NOT_WRITE_CONFIGFILE, $outputFile);
