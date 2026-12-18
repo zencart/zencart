@@ -342,7 +342,8 @@ function zen_validate_hmac_timestamp()
 {
     $currentTime = time();
     $hmacTime = (isset($_POST['timestamp'])) ? (int)$_POST['timestamp'] : 0;
-    return (($currentTime - $hmacTime) <= 20);
+    $age = $currentTime - $hmacTime;
+    return ($age >= -5 && $age <= 20);
 }
 
 
