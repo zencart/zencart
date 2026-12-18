@@ -110,7 +110,7 @@ class storepickup extends ZenShipping
                     $possible_cost = trim(substr($val, $last_comma + 1));
                     if (is_numeric($possible_cost)) {
                         $title = substr($val, 0, $last_comma);
-                        $cost = (float)$possible_cost;
+                        $cost = zen_str_to_numeric($possible_cost);
                     }
                 }
                 $this->methodsList[] = [
