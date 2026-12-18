@@ -126,10 +126,6 @@ class AdminMessageStackTest extends zcUnitTestCase
         $this->assertSame('', $_SESSION['messageToStack']);
     }
 
-    /**
-     * add() now stores the raw message and type alongside the rendered row; tableBlock()
-     * must keep ignoring those keys.
-     */
     public function testOutputRendersOnlyTheFormattedRow(): void
     {
         $stack = new messageStack();
@@ -139,6 +135,36 @@ class AdminMessageStackTest extends zcUnitTestCase
             '<div class="row messageStackAlert alert alert-warning"><i class="fa-solid fa-2x fa-circle-xmark"></i> Careful</div>' . "\n",
             $stack->output()
         );
+    }
+
+    /**
+     * Plugins may push rows straight onto $errors, holding only 'params' and 'text'.
+     * Dedup compares the rendered row, so such a row still blocks an identical add().
+     */
+    public function testRowPushedDirectlyOntoErrorsIsTreatedAsADuplicate(): void
+    {
+        $stack = new messageStack();
+        $stack->errors[] = [
+            'params' => 'messageStackAlert alert alert-info',
+            'text' => '<i class="fa-solid fa-2x fa-circle-info"></i> Cache cleared',
+        ];
+        $stack->add('Cache cleared', 'info');
+        $stack->add('Something else', 'info');
+
+        $this->assertCount(2, $stack->errors);
+    }
+
+    /**
+     * Unrecognized types all render as the same plain danger alert, so the same text
+     * under two such types is one visible message and is stored once.
+     */
+    public function testUnrecognizedTypesRenderingIdenticallyAreDeduplicated(): void
+    {
+        $stack = new messageStack();
+        $stack->add('Odd type', 'notice');
+        $stack->add('Odd type', 'other');
+
+        $this->assertSame(1, $stack->size);
     }
 
     public function testResetAllowsAPreviouslySeenMessageAgain(): void

@@ -38,16 +38,6 @@ class messageStack extends boxTableBlock
             return;
         }
 
-        /**
-         * Check for duplicates, performing a quick return if the current request
-         * matches an existing message.
-         */
-        foreach ($this->errors as $next_message) {
-            if ($next_message['message'] === $message && $next_message['type'] === $type) {
-                return;
-            }
-        }
-
         if ($type === 'error') {
             $the_message = ['params' => 'messageStackAlert alert alert-danger', 'text' => '<i class="fa-solid fa-2x fa-circle-exclamation"></i> ' . $message];
         } elseif ($type === 'warning') {
@@ -62,8 +52,16 @@ class messageStack extends boxTableBlock
             $the_message = ['params' => 'messageStackAlert alert alert-danger', 'text' => $message];
         }
 
-        $the_message['message'] = $message;
-        $the_message['type'] = $type;
+        /**
+         * Skip a duplicate, compared as rendered (text + params), as the storefront
+         * messageStack does. Rows pushed directly onto $errors take part too.
+         */
+        foreach ($this->errors as $next_message) {
+            if ($next_message['text'] === $the_message['text'] && ($next_message['params'] ?? '') === $the_message['params']) {
+                return;
+            }
+        }
+
         $this->errors[] = $the_message;
 
         $this->size++;
