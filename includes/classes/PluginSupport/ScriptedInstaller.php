@@ -47,7 +47,7 @@ class ScriptedInstaller
      */
     protected function validateInstall(): bool
     {
-        return true;
+        return $this->zcVersionIsSupported();
     }
 
     /**
@@ -115,7 +115,7 @@ class ScriptedInstaller
      */
     protected function validateUpgrade(string $oldVersion): bool
     {
-        return true;
+        return $this->zcVersionIsSupported();
     }
 
     /**

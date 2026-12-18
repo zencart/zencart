@@ -11,6 +11,7 @@ $define = [
     'ERROR_CANT_REMOVE_DIR' => 'Unable to remove  directory: %s',
     'ERROR_INVALID_SYNTAX' => 'The table cannot be identified as syntax is invalid in: ',
     'ERROR_NOT_FOUND_IN_SQL_FUNCTIONS_MAP' => 'Check your SQL statement. A SQL function map cannot be found for : ',
+    'ERROR_PLUGIN_MINIMUM_ZC_VERSION' => 'This plugin requires Zen Cart v%1$s or later; this site is running v%2$s.',
     'ERROR_REMOVE_FILES_CANT_DELETE' => 'Unable to remove file: %s',
     'ERROR_REMOVE_FILES_CONTEXT' => 'Invalid context supplied (%s), it must be either "catalog" or "admin".',
     'ERROR_SQL_PATCH' => 'Error while processing SQL install. ',

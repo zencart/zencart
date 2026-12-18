@@ -22,6 +22,28 @@ trait ScriptedInstallHelpers
     protected queryFactory $dbConn;
 
     /**
+     * Checks the running Zen Cart version against the plugin's optional MIN_ZC_VERSION constant.
+     *
+     * @since ZC v3.0.0
+     */
+    protected function zcVersionIsSupported(): bool
+    {
+        if (!defined('static::MIN_ZC_VERSION')) {
+            return true;
+        }
+
+        $minimumVersion = constant('static::MIN_ZC_VERSION');
+        $currentVersion = PROJECT_VERSION_MAJOR . '.' . PROJECT_VERSION_MINOR;
+        if (version_compare($currentVersion, $minimumVersion, '>=')) {
+            return true;
+        }
+
+        $errorMessage = sprintf(ERROR_PLUGIN_MINIMUM_ZC_VERSION, $minimumVersion, $currentVersion);
+        $this->errorContainer->addError('error', $errorMessage, true);
+        return false;
+    }
+
+    /**
      * Get details of current configuration record entry, false if not found.
      * Optional: when $only_check_existence is true, will simply return true/false.
      * @since ZC v2.0.1
