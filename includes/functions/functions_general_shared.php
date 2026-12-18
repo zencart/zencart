@@ -265,6 +265,28 @@ function zen_post_all_get_params($exclude_array = array(), $hidden = true, $para
     return $fields;
 }
 
+/**
+ * Build the SQL condition restricting downloads to orders whose status lies within the
+ * configured Downloads Controller range (DOWNLOADS_CONTROLLER_ORDERS_STATUS to
+ * DOWNLOADS_CONTROLLER_ORDERS_STATUS_END, inclusive).
+ *
+ * Used by both the download-links list and the download delivery page, so that the
+ * two always apply the same rule.
+ *
+ * @param string $orders_table_alias Alias of the orders table in the calling query.
+ * @return string Condition beginning with " AND ", ready to append to a WHERE clause.
+ * @since ZC v2.3.0
+ */
+function zen_downloads_order_status_clause(string $orders_table_alias = 'o'): string
+{
+    if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $orders_table_alias)) {
+        $orders_table_alias = 'o';
+    }
+
+    return ' AND ' . $orders_table_alias . '.orders_status >= ' . (int)DOWNLOADS_CONTROLLER_ORDERS_STATUS
+        . ' AND ' . $orders_table_alias . '.orders_status <= ' . (int)DOWNLOADS_CONTROLLER_ORDERS_STATUS_END . ' ';
+}
+
 
 /**
  * Perform an array multisort, based on 1 or 2 columns being passed

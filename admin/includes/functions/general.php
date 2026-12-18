@@ -739,3 +739,21 @@ function zen_get_customer_email_from_id($cid) {
    if ($query->EOF) return '';
    return $query->fields['customers_email_address'];
 }
+
+/**
+ * Find installer directories under the catalog root, including a copy of zc_install that has been renamed.
+ * A directory counts as an installer if it is named zc_install, or holds the installer's configure-file writer class.
+ * @return string[] full paths of the directories found
+ * @since ZC v2.2.3
+ */
+function zen_find_installer_directories(): array
+{
+    $found = [];
+    $directories = glob(rtrim(DIR_FS_CATALOG, '/') . '/*', GLOB_ONLYDIR);
+    foreach ($directories ?: [] as $directory) {
+        if (basename($directory) === 'zc_install' || is_file($directory . '/includes/classes/class.zcConfigureFileWriter.php')) {
+            $found[] = $directory;
+        }
+    }
+    return $found;
+}

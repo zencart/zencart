@@ -105,9 +105,9 @@ if (!empty($action)) {
                                       FROM " . TABLE_MANUFACTURERS . "
                                       WHERE manufacturers_id = " . (int)$manufacturers_id);
 
-        $image_location = DIR_FS_CATALOG_IMAGES . $manufacturer->fields['manufacturers_image'];
+        $image_location = zen_get_catalog_image_file($manufacturer->fields['manufacturers_image']);
 
-        if (file_exists($image_location)) {
+        if ($image_location !== false) {
           @unlink($image_location);
         }
       }

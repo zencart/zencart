@@ -214,9 +214,10 @@ if (!empty($action)) {
                                 FROM " . TABLE_BANNERS . "
                                 WHERE banners_id = " . (int)$banners_id);
 
-        if (is_file(DIR_FS_CATALOG_IMAGES . $banner->fields['banners_image'])) {
-          if (is_writeable(DIR_FS_CATALOG_IMAGES . $banner->fields['banners_image'])) {
-            unlink(DIR_FS_CATALOG_IMAGES . $banner->fields['banners_image']);
+        $image_location = zen_get_catalog_image_file($banner->fields['banners_image']);
+        if ($image_location !== false) {
+          if (is_writeable($image_location)) {
+            unlink($image_location);
           } else {
             $messageStack->add_session(ERROR_IMAGE_IS_NOT_WRITEABLE, 'error');
           }
@@ -542,8 +543,8 @@ if (!empty($action)) {
                     }
                     ?>
                     <td class="dataTableContent">
-                      <a href="javascript:popupImageWindow('<?php echo zen_href_link(FILENAME_POPUP_IMAGE, 'banner=' . $banner['banners_id']); ?>')" title="View Banner"><i class="fa-regular fa-window-restore fa-lg txt-black" aria-hidden="true"></i></a>&nbsp;<?php echo $banner['banners_title']; ?></td>
-                    <td class="dataTableContent text-right"><?php echo $banner['banners_group']; ?></td>
+                      <a href="javascript:popupImageWindow('<?php echo zen_href_link(FILENAME_POPUP_IMAGE, 'banner=' . $banner['banners_id']); ?>')" title="View Banner"><i class="fa-regular fa-window-restore fa-lg txt-black" aria-hidden="true"></i></a>&nbsp;<?php echo zen_output_string_protected($banner['banners_title']); ?></td>
+                    <td class="dataTableContent text-right"><?php echo zen_output_string_protected($banner['banners_group']); ?></td>
                     <td class="dataTableContent text-right"><?php echo $banners_shown . ' / ' . $banners_clicked; ?></td>
                     <td class="dataTableContent text-center">
                       <?php if ($banner['status'] == '1') { ?>
@@ -597,11 +598,11 @@ if (!empty($action)) {
             switch ($action) {
               case 'delete': // deprecated
               case 'del':
-                $heading[] = ['text' => '<h4>' . $bInfo->banners_title . '</h4>'];
+                $heading[] = ['text' => '<h4>' . zen_output_string_protected($bInfo->banners_title) . '</h4>'];
 
                 $contents = ['form' => zen_draw_form('banners', FILENAME_BANNER_MANAGER, 'page=' . $_GET['page'] . '&action=deleteconfirm') . zen_draw_hidden_field('bID', $bInfo->banners_id)];
                 $contents[] = ['text' => TEXT_INFO_DELETE_INTRO];
-                $contents[] = ['text' => '<b>' . $bInfo->banners_title . '</b>'];
+                $contents[] = ['text' => '<b>' . zen_output_string_protected($bInfo->banners_title) . '</b>'];
                 if ($bInfo->banners_image) {
                   $contents[] = ['text' => '<div class="checkbox-inline"><label>' . zen_draw_checkbox_field('delete_image', 'on', true) . TEXT_INFO_DELETE_IMAGE . '</label></div>'];
                 }
@@ -609,7 +610,7 @@ if (!empty($action)) {
                 break;
               default:
                 if (is_object($bInfo)) {
-                  $heading[] = ['text' => '<h4>' . $bInfo->banners_title . '</h4>'];
+                  $heading[] = ['text' => '<h4>' . zen_output_string_protected($bInfo->banners_title) . '</h4>'];
 
                   $contents[] = ['align' => 'text-center', 'text' => '<a href="' . zen_href_link(FILENAME_BANNER_MANAGER, 'page=' . $_GET['page'] . '&bID=' . $bInfo->banners_id . '&action=new') . '" class="btn btn-primary" role="button">' . IMAGE_EDIT . '</a> <a href="' . zen_href_link(FILENAME_BANNER_MANAGER, 'page=' . $_GET['page'] . '&bID=' . $bInfo->banners_id . '&action=del') . '" class="btn btn-warning" role="button">' . IMAGE_DELETE . '</a>'];
                   $contents[] = ['text' => TEXT_BANNERS_DATE_ADDED . ' ' . zen_date_short($bInfo->date_added)];

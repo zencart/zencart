@@ -87,9 +87,9 @@ if (!empty($action)) {
                                       FROM " . TABLE_PRODUCT_TYPES . "
                                       WHERE type_id = " . (int)$type_id);
 
-        $image_location = DIR_FS_CATALOG_IMAGES . $product_type->fields['default_image'];
+        $image_location = zen_get_catalog_image_file($product_type->fields['default_image']);
 
-        if (file_exists($image_location))
+        if ($image_location !== false)
           unlink($image_location);
       }
 
