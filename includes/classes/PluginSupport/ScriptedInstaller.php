@@ -47,7 +47,7 @@ class ScriptedInstaller
      */
     protected function validateInstall(): bool
     {
-        return $this->zcVersionIsSupported();
+        return true;
     }
 
     /**
@@ -115,7 +115,7 @@ class ScriptedInstaller
      */
     protected function validateUpgrade(string $oldVersion): bool
     {
-        return $this->zcVersionIsSupported();
+        return true;
     }
 
     /**
@@ -181,6 +181,22 @@ class ScriptedInstaller
         $this->pluginDir = $versionDetails['pluginDir'];
         $this->version = $versionDetails['version'];
         $this->oldVersion = $versionDetails['oldVersion'];
+    }
+
+    /**
+     * A minimum Zen Cart version declared as a MIN_ZC_VERSION class constant, if any.
+     * Installer consults it only when the plugin's manifest has no 'minZcVersion'.
+     * Only a protected or public constant is visible here; a private one is ignored.
+     *
+     * @since ZC v3.0.0
+     */
+    public function getMinZcVersionConstant(): ?string
+    {
+        if (!defined('static::MIN_ZC_VERSION')) {
+            return null;
+        }
+        $version = constant('static::MIN_ZC_VERSION');
+        return is_scalar($version) && (string)$version !== '' ? (string)$version : null;
     }
 
     /**

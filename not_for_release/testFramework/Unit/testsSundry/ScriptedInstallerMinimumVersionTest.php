@@ -14,9 +14,11 @@ use Zencart\PluginSupport\ScriptedInstaller;
 use queryFactory;
 
 /**
- * The test class must stay the first class declared in this file:
- * run-parallel-unit-tests.sh derives its `--filter` from the first `class` line it finds,
- * so a fixture class placed above it would make PHPUnit report "No tests executed!".
+ * The installer-side pieces of the minimum-Zen-Cart-version support: how a MIN_ZC_VERSION
+ * class constant is read, and the helper an installer's own validateInstall() can call.
+ * Enforcement of the manifest's minZcVersion is covered by InstallerMinimumZcVersionTest.
+ *
+ * The test class must stay the first class in this file; see run-parallel-unit-tests.sh.
  */
 class ScriptedInstallerMinimumVersionTest extends zcUnitTestCase
 {
@@ -27,33 +29,63 @@ class ScriptedInstallerMinimumVersionTest extends zcUnitTestCase
     {
         parent::setUp();
         require_once DIR_FS_CATALOG . 'includes/version.php';
-        if (!defined('ERROR_PLUGIN_MINIMUM_ZC_VERSION')) {
-            $languageDefines = require DIR_FS_ADMIN . 'includes/languages/english/lang.plugin_manager.php';
-            define('ERROR_PLUGIN_MINIMUM_ZC_VERSION', $languageDefines['ERROR_PLUGIN_MINIMUM_ZC_VERSION']);
+        $languageDefines = require DIR_FS_ADMIN . 'includes/languages/english/lang.plugin_manager.php';
+        foreach (['ERROR_PLUGIN_MINIMUM_ZC_VERSION', 'ERROR_PLUGIN_MINIMUM_ZC_VERSION_INVALID'] as $name) {
+            if (!defined($name)) {
+                define($name, $languageDefines[$name]);
+            }
         }
         $this->errorContainer = new PluginErrorContainer();
         $this->db = $this->createStub(queryFactory::class);
     }
 
-    public function testInstallerWithoutConstraintRemainsSupported(): void
+    public function testNoConstantMeansNoDeclaredMinimum(): void
     {
-        $installer = new UnconstrainedScriptedInstaller($this->db, $this->errorContainer);
+        $installer = new UndeclaredMinimumScriptedInstaller($this->db, $this->errorContainer);
+
+        $this->assertNull($installer->getMinZcVersionConstant());
+    }
+
+    public function testProtectedConstantIsReadAsTheDeclaredMinimum(): void
+    {
+        $installer = new ProtectedMinimumScriptedInstaller($this->db, $this->errorContainer);
+
+        $this->assertSame('2.2.0', $installer->getMinZcVersionConstant());
+    }
+
+    public function testPublicConstantIsReadAsTheDeclaredMinimum(): void
+    {
+        $installer = new PublicMinimumScriptedInstaller($this->db, $this->errorContainer);
+
+        $this->assertSame('2.2.0', $installer->getMinZcVersionConstant());
+    }
+
+    public function testPrivateConstantIsNotVisibleToCore(): void
+    {
+        $installer = new PrivateMinimumScriptedInstaller($this->db, $this->errorContainer);
+
+        $this->assertNull($installer->getMinZcVersionConstant());
+    }
+
+    public function testEmptyConstantMeansNoDeclaredMinimum(): void
+    {
+        $installer = new EmptyMinimumScriptedInstaller($this->db, $this->errorContainer);
+
+        $this->assertNull($installer->getMinZcVersionConstant());
+    }
+
+    public function testDefaultValidationNeverBlocks(): void
+    {
+        $installer = new ProtectedMinimumScriptedInstaller($this->db, $this->errorContainer);
 
         $this->assertTrue($installer->doInstall());
+        $this->assertTrue($installer->upgradeIsValid());
         $this->assertFalse($this->errorContainer->hasErrors());
     }
 
-    public function testSupportedMinimumVersionAllowsInstall(): void
+    public function testInstallerCanApplyItsOwnMinimumFromAValidationOverride(): void
     {
-        $installer = new SupportedScriptedInstaller($this->db, $this->errorContainer);
-
-        $this->assertTrue($installer->doInstall());
-        $this->assertFalse($this->errorContainer->hasErrors());
-    }
-
-    public function testUnsupportedMinimumVersionRejectsInstallWithFriendlyError(): void
-    {
-        $installer = new UnsupportedScriptedInstaller($this->db, $this->errorContainer);
+        $installer = new OverridingScriptedInstaller($this->db, $this->errorContainer);
 
         $this->assertFalse($installer->doInstall());
         $this->assertSame(
@@ -62,43 +94,52 @@ class ScriptedInstallerMinimumVersionTest extends zcUnitTestCase
         );
     }
 
-    public function testUnsupportedMinimumVersionRejectsUpgrade(): void
+    public function testHelperPassesWhenTheSiteMeetsTheMinimum(): void
     {
-        $installer = new UnsupportedScriptedInstaller($this->db, $this->errorContainer);
+        $installer = new OverridingScriptedInstaller($this->db, $this->errorContainer);
+        $installer->minimum = '1.0.0';
 
-        $this->assertFalse($installer->doUpgrade('1.0.0'));
-        $this->assertTrue($this->errorContainer->hasFriendlyErrors());
-    }
-
-    public function testCustomValidationCanChainToMinimumVersionCheck(): void
-    {
-        $installer = new CustomValidationScriptedInstaller($this->db, $this->errorContainer);
-
-        $this->assertFalse($installer->doInstall());
-        $this->assertTrue($installer->customValidationRan);
-        $this->assertTrue($this->errorContainer->hasFriendlyErrors());
+        $this->assertTrue($installer->doInstall());
+        $this->assertFalse($this->errorContainer->hasErrors());
     }
 }
 
-class UnconstrainedScriptedInstaller extends ScriptedInstaller {}
+class UndeclaredMinimumScriptedInstaller extends ScriptedInstaller {}
 
-class SupportedScriptedInstaller extends ScriptedInstaller
+class ProtectedMinimumScriptedInstaller extends ScriptedInstaller
 {
-    protected const MIN_ZC_VERSION = '1.0.0';
+    protected const MIN_ZC_VERSION = '2.2.0';
+
+    public function upgradeIsValid(): bool
+    {
+        return $this->validateUpgrade('v1.0.0');
+    }
 }
 
-class UnsupportedScriptedInstaller extends ScriptedInstaller
+class PublicMinimumScriptedInstaller extends ScriptedInstaller
 {
-    protected const MIN_ZC_VERSION = '999.0.0';
+    public const MIN_ZC_VERSION = '2.2.0';
 }
 
-class CustomValidationScriptedInstaller extends UnsupportedScriptedInstaller
+/**
+ * A plugin that declares its constant private, as POSM's guard did, is not seen by core.
+ */
+class PrivateMinimumScriptedInstaller extends ScriptedInstaller
 {
-    public bool $customValidationRan = false;
+    private const MIN_ZC_VERSION = '2.2.0';
+}
+
+class EmptyMinimumScriptedInstaller extends ScriptedInstaller
+{
+    protected const MIN_ZC_VERSION = '';
+}
+
+class OverridingScriptedInstaller extends ScriptedInstaller
+{
+    public string $minimum = '999.0.0';
 
     protected function validateInstall(): bool
     {
-        $this->customValidationRan = true;
-        return parent::validateInstall();
+        return $this->meetsMinimumZcVersion($this->minimum);
     }
 }

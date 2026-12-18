@@ -22,25 +22,17 @@ trait ScriptedInstallHelpers
     protected queryFactory $dbConn;
 
     /**
-     * Checks the running Zen Cart version against the plugin's optional MIN_ZC_VERSION constant.
+     * For an installer that has its own conditions on the Zen Cart version, typically from an
+     * overridden validateInstall()/validateUpgrade(). A plain minimum belongs in the plugin
+     * manifest's 'minZcVersion' key, which core enforces without any installer code.
+     *
+     * Records a message and returns false if the running Zen Cart is older than $minVersion.
      *
      * @since ZC v3.0.0
      */
-    protected function zcVersionIsSupported(): bool
+    protected function meetsMinimumZcVersion(string $minVersion): bool
     {
-        if (!defined('static::MIN_ZC_VERSION')) {
-            return true;
-        }
-
-        $minimumVersion = constant('static::MIN_ZC_VERSION');
-        $currentVersion = PROJECT_VERSION_MAJOR . '.' . PROJECT_VERSION_MINOR;
-        if (version_compare($currentVersion, $minimumVersion, '>=')) {
-            return true;
-        }
-
-        $errorMessage = sprintf(ERROR_PLUGIN_MINIMUM_ZC_VERSION, $minimumVersion, $currentVersion);
-        $this->errorContainer->addError('error', $errorMessage, true);
-        return false;
+        return MinimumZcVersion::check($minVersion, $this->errorContainer);
     }
 
     /**
