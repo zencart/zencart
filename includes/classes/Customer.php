@@ -622,7 +622,7 @@ class Customer extends base
             }
         }
         if (!$found_default_address_id && !empty($first_address)) {
-            $this->setDefaultAddressBookId($first_address);
+            $this->setDefaultAddressBookId((int)$first_address);
             foreach ($addresses as $address) {
                 if ($address['address_book_id'] === $first_address) {
                     $this->data += $address['address'];
