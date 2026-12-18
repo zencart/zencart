@@ -420,7 +420,7 @@ if (mb_strlen($abbrev_dir_name) > 45) {
           <div class="form-group mt-4">
             <?= zen_draw_label(TEXT_BANNERS_HTML_TEXT, 'banners_html_text', 'class="col-sm-3 control-label"') ?>
             <div class="col-sm-9 col-md-6">
-              <?= '<p>' . TEXT_BANNERS_HTML_TEXT_INFO . '</p>' . zen_draw_textarea_field('banners_html_text', 'soft', '80', '10', htmlspecialchars($bInfo->banners_html_text, ENT_COMPAT, CHARSET), 'class="editorHook form-control" id="banners_html_text"') ?>
+              <?= '<p>' . TEXT_BANNERS_HTML_TEXT_INFO . '</p>' . zen_draw_textarea_field('banners_html_text', 'soft', '80', '10', htmlspecialchars($bInfo->banners_html_text ?? '', ENT_COMPAT, CHARSET), 'class="editorHook form-control" id="banners_html_text"') ?>
             </div>
           </div>
           <div class="form-group">
