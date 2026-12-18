@@ -20,7 +20,7 @@ function zen_parse_search_string($search_str = '', &$objects = [])
     $flag = '';
 
     for ($k=0, $p_count = count($pieces); $k < $p_count; $k++) {
-        while (substr($pieces[$k], 0, 1) == '(' && strpos($pieces[$k], ')', 1) == false) {
+        while (substr($pieces[$k], 0, 1) == '(' && strpos($pieces[$k], ')', 1) === false) {
             $objects[] = '(';
             if (strlen($pieces[$k]) > 1) {
                 $pieces[$k] = substr($pieces[$k], 1);
@@ -31,7 +31,7 @@ function zen_parse_search_string($search_str = '', &$objects = [])
 
         $post_objects = [];
 
-        while (substr($pieces[$k], -1) == ')' && strpos($pieces[$k], '(') == false)  {
+        while (substr($pieces[$k], -1) == ')' && strpos($pieces[$k], '(') === false)  {
             $post_objects[] = ')';
             if (strlen($pieces[$k]) > 1) {
                 $pieces[$k] = substr($pieces[$k], 0, -1);
