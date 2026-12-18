@@ -52,7 +52,7 @@ if ($action !== '') {
                         $featured_date_available = $featured_date_available_raw;
                     } else {
                         $error = true;
-                        $messageStack->add(ERROR_INVALID_AVAILABLE_DATE, 'error');
+                        $messageStack->add(ERROR_INVALID_ACTIVE_DATE, 'error');
                     }
                 }
                 $expires_date_raw = zen_db_prepare_input($_POST['expires_date']);
@@ -114,7 +114,7 @@ if ($action !== '') {
                     $featured_date_available = $featured_date_available_raw;
                 } else {
                     $error = true;
-                    $messageStack->add(ERROR_INVALID_AVAILABLE_DATE, 'error');
+                    $messageStack->add(ERROR_INVALID_ACTIVE_DATE, 'error');
                 }
             }
             $expires_date_raw = zen_db_prepare_input($_POST['expires_date']);
