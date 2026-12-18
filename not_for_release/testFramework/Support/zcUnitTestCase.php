@@ -23,7 +23,7 @@ abstract class zcUnitTestCase extends TestCase
      * This allows us to run in full isolation mode including
      * classes, functions, and defined statements
      */
-    public function run(TestResult $result = null): TestResult
+    public function run(?TestResult $result = null): TestResult
     {
         $this->setPreserveGlobalState(false);
         return parent::run($result);
@@ -87,6 +87,7 @@ abstract class zcUnitTestCase extends TestCase
         require_once DIR_FS_CATALOG . DIR_WS_CLASSES . 'traits/NotifierManager.php';
         require_once DIR_FS_CATALOG . DIR_WS_CLASSES . 'traits/ObserverManager.php';
         require_once(DIR_FS_CATALOG . '/includes/functions/zen_define_default.php');
+        require_once DIR_FS_CATALOG . 'includes/functions/php_polyfills.php';
 
         if (!array_key_exists('zco_notifier', $GLOBALS)) {
             $GLOBALS['zco_notifier'] = new notifier();

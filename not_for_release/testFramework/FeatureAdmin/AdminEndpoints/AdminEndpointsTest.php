@@ -120,7 +120,7 @@ class AdminEndpointsTest extends zcFeatureTestCaseAdmin
             $pageURI = $this->buildAdminLink($page);
             $this->browser->request('GET', $pageURI);
             $response = $this->browser->getResponse();
-            $this->assertEquals(200, $response->getStatusCode());
+            $this->assertEquals(200, $response->getStatusCode(), "Failed opening $page at [$pageURI]");
             foreach ($contentTest['strings'] as $contentString) {
                 $this->assertStringContainsString($contentString, (string)$response->getContent() );
             }

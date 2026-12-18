@@ -4,7 +4,7 @@ on: [push, pull_request]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -51,10 +51,16 @@ jobs:
         run: sudo ufw allow 'Apache Full'
 
       - name: Enable PHP Modules
-        run: sudo apt-get install libapache2-mod-php${{ matrix.php-version }} && sudo a2enmod php${{ matrix.php-version }}
+        run: sudo add-apt-repository -y ppa:ondrej/php && sudo apt-get update && sudo apt-get install -y libapache2-mod-php${{ matrix.php-version }} && sudo a2enmod php${{ matrix.php-version }}
+
+      - name: Backward Compatibility
+        if: matrix.php-version == '8.0'
+        run: |
+          rm composer.lock
+          composer require symfony/polyfill-php81
 
       - name: Install Composer Dependencies
-        run: composer install --no-progress --no-interaction --no-suggest
+        run: composer install --no-progress --no-interaction
 
       - name: Set Apache2 Environment Variables
         run: |
@@ -74,10 +80,10 @@ jobs:
         run: php vendor/bin/phpunit  --verbose --testsuite FeatureAdmin --printer 'Sempro\PHPUnitPrettyPrinter\PrettyPrinterForPhpUnit9'
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: artifacts
+          name: artifacts-${{ matrix.php-version }}
           path: not_for_release/testFramework/logs/console
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 1

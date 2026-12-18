@@ -1,8 +1,8 @@
 <?php
 /**
- * @copyright Copyright 2003-2022 Zen Cart Development Team
+ * @copyright Copyright 2003-2024 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: brittainmark 2022 Aug 27 Modified in v1.5.8-alpha2 $
+ * @version $Id: DrByte 2024 Oct 16 Modified in v2.1.0 $
  *
  * Designed for ZC >= v1.5.4
  *
@@ -13,7 +13,7 @@ class zcObserverLogWriterTextfile extends base {
   private $destinationLogFilename = '';
   private $notifier;
 
-  public function __construct(notifier $zco_notifier = null) {
+  public function __construct(?notifier $zco_notifier = null) {
     if (!$zco_notifier) $zco_notifier = new notifier;
     $this->notifier = $zco_notifier;
     $this->notifier->attach($this, array('NOTIFY_ADMIN_FIRE_LOG_WRITERS', 'NOTIFY_ADMIN_FIRE_LOG_WRITER_RESET'));
@@ -56,7 +56,7 @@ class zcObserverLogWriterTextfile extends base {
       touch($this->destinationLogFilename);
       $init_required = true;
     } else {
-      $val = file_get_contents($this->destinationLogFilename, null, null, null, 100);
+      $val = file_get_contents($this->destinationLogFilename, false, null, 0, 100);
       if ($val === false || strlen($val) < 20) {
         $init_required = true;
       }
@@ -90,7 +90,7 @@ class zcObserverLogWriterTextfile extends base {
       unlink($this->destinationLogFilename);
     }
 
-    $admname = '{' . preg_replace('/[^\w]/', '*', zen_get_admin_name()) . '[' . (int)$_SESSION['admin_id'] . ']}';
+    $admname = '{' . preg_replace('/[^\w]/', '*', zen_get_admin_name() ?? '[Unknown/NotLoggedIn]') . '[' . (int)$_SESSION['admin_id'] . ']}';
     $admin_id = (isset($_SESSION['admin_id'])) ? $_SESSION['admin_id'] : 0;
     $data = array('access_date' => date('M-d-Y H:i:s'),
             'admin_id' => (int)$admin_id,
