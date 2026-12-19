@@ -148,7 +148,7 @@ class payment extends base {
   function update_status() {
     if (empty($this->selected_module)) return;
     if (!is_array($this->modules)) return;
-    if (!is_object($GLOBALS[$this->selected_module])) return;
+    if (!is_object($GLOBALS[$this->selected_module] ?? null)) return;
     $function = __FUNCTION__;
     if (!method_exists($GLOBALS[$this->selected_module], $function)) return;
     return $GLOBALS[$this->selected_module]->$function();
