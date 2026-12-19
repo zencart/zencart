@@ -42,6 +42,8 @@ function zen_session_start(): bool
     @ini_set('session.gc_probability', 1);
     @ini_set('session.gc_divisor', 2);
 
+    @ini_set('session.use_strict_mode', 1);
+
     if (preg_replace('/[a-zA-Z0-9,-]/', '', session_id()) !== '') {
         zen_session_id(\bin2hex(\random_bytes(16)));
     }
