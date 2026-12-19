@@ -121,10 +121,31 @@ class AdminNotifications
         if (!isset($notification['start-date']) && !isset($notification['end-date'])) {
             return true;
         }
-        if (isset($notification['start-date']) && $currentDatetime > $notification['start-date']) {
+
+        /**
+         * Show the notice when start-date <= now < end-date. A null or missing date means no limit on that side.
+         */
+        $dates = [];
+        foreach (['start-date', 'end-date'] as $key) {
+            $date = $notification[$key] ?? null;
+            if ($date !== null && !($date instanceof DateTimeInterface)) {
+                // Dates from json_decode() are strings. An empty string would parse as "now", so treat it as invalid.
+                if (!is_string($date) || trim($date) === '') {
+                    return false;
+                }
+                try {
+                    $date = new DateTimeImmutable($date);
+                } catch (Exception $e) {
+                    return false;
+                }
+            }
+            $dates[$key] = $date;
+        }
+
+        if ($dates['start-date'] !== null && $currentDatetime < $dates['start-date']) {
             return false;
         }
-        if (isset($notification['end-date']) && $currentDatetime < $notification['end-date']) {
+        if ($dates['end-date'] !== null && $currentDatetime >= $dates['end-date']) {
             return false;
         }
         return true;
