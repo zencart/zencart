@@ -19,6 +19,12 @@ class zcAjaxPayment extends base
    */
   public function doesCollectsCardDataOnsite()
   {
+    if (!isset($_SESSION['cart']) || $_SESSION['cart']->count_contents() <= 0) {
+      return ([
+          'data' => false
+      ]);
+    }
+
     require_once (DIR_WS_CLASSES.'payment.php');
     $retVal = false;
     $payment = new payment ($_POST['paymentValue']);

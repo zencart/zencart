@@ -25,6 +25,10 @@ foreach ($ipn->fields as $key => $value) {
     $ipn->fields[$key] = ($value === null ? '' : stripslashes($value));
 }
 
+$esc = static function ($value): string {
+    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE);
+};
+
 if (!empty($response['RESPMSG'])) {
     // these would be payflow transactions
 
@@ -33,57 +37,57 @@ if (!empty($response['RESPMSG'])) {
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_AUTHCODE."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $response['AUTHCODE'] ."\n";
+    $outputPFmain .= $esc($response['AUTHCODE']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYMENT_STATUS."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $response['RESPMSG'] ."\n";
+    $outputPFmain .= $esc($response['RESPMSG']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
 
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_AVSADDR."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $response['AVSADDR'] ."\n";
+    $outputPFmain .= $esc($response['AVSADDR']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_AVSZIP."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $response['AVSZIP'] ."\n";
+    $outputPFmain .= $esc($response['AVSZIP']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_CVV2MATCH."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $response['CVV2MATCH'] ."\n";
+    $outputPFmain .= $esc($response['CVV2MATCH']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_TXN_ID."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $response['ORIGPNREF'] ."\n";
+    $outputPFmain .= $esc($response['ORIGPNREF']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYMENT_DATE."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $ipn->fields['payment_date'] ."\n";
+    $outputPFmain .= $esc($ipn->fields['payment_date']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
     $outputPFmain .= '<tr><td>'."\n";
     $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_TRANSSTATE."\n";
     $outputPFmain .= '</td><td>'."\n";
-    $outputPFmain .= $response['TRANSSTATE'] ."\n";
+    $outputPFmain .= $esc($response['TRANSSTATE']) ."\n";
     $outputPFmain .= '</td></tr>'."\n";
 
     if (!empty($response['DAYS_TO_SETTLE'])) {
         $outputPFmain .= '<tr><td>'."\n";
         $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_DAYSTOSETTLE."\n";
         $outputPFmain .= '</td><td>'."\n";
-        $outputPFmain .= $response['DAYS_TO_SETTLE'] ."\n";
+        $outputPFmain .= $esc($response['DAYS_TO_SETTLE']) ."\n";
         $outputPFmain .= '</td></tr>'."\n";
     }
     $outputPFmain .= '</table></td>'."\n\n";
@@ -94,35 +98,37 @@ if (!empty($response['RESPMSG'])) {
         $outputPFmain .= '<tr><td>'."\n";
         $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_CURRENCY."\n";
         $outputPFmain .= '</td><td>'."\n";
-        $outputPFmain .= $ipn->fields['mc_currency'] ."\n";
+        $outputPFmain .= $esc($ipn->fields['mc_currency']) ."\n";
         $outputPFmain .= '</td></tr>'."\n";
 
         $outputPFmain .= '<tr><td>'."\n";
         $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_GROSS_AMOUNT."\n";
         $outputPFmain .= '</td><td>'."\n";
-        $outputPFmain .= $ipn->fields['mc_gross']."\n";
+        $outputPFmain .= $esc($ipn->fields['mc_gross'])."\n";
         $outputPFmain .= '</td></tr>'."\n";
 
         $outputPFmain .= '<tr><td>'."\n";
         $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYMENT_FEE."\n";
         $outputPFmain .= '</td><td>'."\n";
-        $outputPFmain .= $ipn->fields['mc_fee']."\n";
+        $outputPFmain .= $esc($ipn->fields['mc_fee'])."\n";
         $outputPFmain .= '</td></tr>'."\n";
 
         $outputPFmain .= '<tr><td>'."\n";
         $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_EXCHANGE_RATE."\n";
         $outputPFmain .= '</td><td>'."\n";
-        $outputPFmain .= $ipn->fields['exchange_rate']."\n";
+        $outputPFmain .= $esc($ipn->fields['exchange_rate'])."\n";
         $outputPFmain .= '</td></tr>'."\n";
 
         $outputPFmain .= '<tr><td>'."\n";
         $outputPFmain .= MODULE_PAYMENT_PAYPAL_ENTRY_CART_ITEMS."\n";
         $outputPFmain .= '</td><td>'."\n";
-        $outputPFmain .= $ipn->fields['num_cart_items']."\n";
+        $outputPFmain .= $esc($ipn->fields['num_cart_items'])."\n";
         $outputPFmain .= '</td></tr>'."\n";
 
         $outputPFmain .= '</table></td>'."\n\n";
     }
+} else if ($response === false) {
+    $outputPayPal .= '<td style="vertical-align: top">n/a</td>'."\n\n";
 } else {
     // display all paypal status fields (in admin Orders page):
     $outputPayPal .= '<td style="vertical-align: top"><table id="outputPayPal_1">'."\n";
@@ -130,20 +136,20 @@ if (!empty($response['RESPMSG'])) {
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_FIRST_NAME."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['FIRSTNAME']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['FIRSTNAME'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_LAST_NAME."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['LASTNAME']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['LASTNAME'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     if (!empty($response['BUSINESS'])) {
         $outputPayPal .= '<tr><td>'."\n";
         $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_BUSINESS_NAME."\n";
         $outputPayPal .= '</td><td>'."\n";
-        $outputPayPal .= urldecode($response['BUSINESS']) ."\n";
+        $outputPayPal .= $esc(urldecode($response['BUSINESS'])) ."\n";
         $outputPayPal .= '</td></tr>'."\n";
     }
 
@@ -164,31 +170,31 @@ if (!empty($response['RESPMSG'])) {
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_ADDRESS_NAME."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['SHIPTONAME']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['SHIPTONAME'])) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_ADDRESS_STREET."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['SHIPTOSTREET']) . ' ' . (!empty($response['SHIPTOSTREET2']) ? urldecode($response['SHIPTOSTREET2']) : '') ."\n";
+    $outputPayPal .= $esc(urldecode($response['SHIPTOSTREET'])) . ' ' . (!empty($response['SHIPTOSTREET2']) ? $esc(urldecode($response['SHIPTOSTREET2'])) : '') ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_ADDRESS_CITY."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['SHIPTOCITY']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['SHIPTOCITY'])) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_ADDRESS_STATE."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['SHIPTOSTATE']) . ' ' . urldecode($response['SHIPTOZIP']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['SHIPTOSTATE'])) . ' ' . $esc(urldecode($response['SHIPTOZIP'])) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_ADDRESS_COUNTRY."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['SHIPTOCOUNTRYNAME']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['SHIPTOCOUNTRYNAME'])) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '</table></td>'."\n\n";
@@ -198,57 +204,61 @@ if (!empty($response['RESPMSG'])) {
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_EMAIL_ADDRESS."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['EMAIL']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['EMAIL'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_EBAY_ID."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= (!empty($response['BUYERID']) ? urldecode($response['BUYERID']) : '') ."\n";
+    $outputPayPal .= (!empty($response['BUYERID']) ? $esc(urldecode($response['BUYERID'])) : '') ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYER_ID."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['PAYERID']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['PAYERID'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYER_STATUS."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['PAYERSTATUS']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['PAYERSTATUS'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_ADDRESS_STATUS."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['ADDRESSSTATUS']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['ADDRESSSTATUS'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_TXN_ID."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= '<a href="https://www.paypal.com/us/cgi-bin/webscr?cmd=_view-a-trans&amp;id=' . urldecode($response['TRANSACTIONID']) . '" rel="noopener" target="_blank">' . urldecode($response['TRANSACTIONID']) . '</a>' ."\n";
+    if (isset($response['TRANSACTIONID'])) {
+       $outputPayPal .= '<a href="https://www.paypal.com/us/cgi-bin/webscr?cmd=_view-a-trans&amp;id=' . $esc(urldecode($response['TRANSACTIONID'])) . '" rel="noopener" target="_blank">' . $esc(urldecode($response['TRANSACTIONID'])) . '</a>' ."\n";
+    } else {
+       $outputPayPal .= 'n/a';
+    }
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PARENT_TXN_ID."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= (!empty($response['PARENTTRANSACTIONID']) ? urldecode($response['PARENTTRANSACTIONID']) : '') ."\n";
+    $outputPayPal .= (!empty($response['PARENTTRANSACTIONID']) ? $esc(urldecode($response['PARENTTRANSACTIONID'])) : '') ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     if (defined('MODULE_PAYMENT_PAYPALWPP_ENTRY_PROTECTIONELIG') && !empty($response['PROTECTIONELIGIBILITY'])) {
         $outputPayPal .= '<tr><td>'."\n";
         $outputPayPal .= MODULE_PAYMENT_PAYPALWPP_ENTRY_PROTECTIONELIG."\n";
         $outputPayPal .= '</td><td>'."\n";
-        $outputPayPal .= $response['PROTECTIONELIGIBILITY']."\n";
+        $outputPayPal .= $esc($response['PROTECTIONELIGIBILITY'])."\n";
         $outputPayPal .= '</td></tr>'."\n";
     }
-    if (defined('MODULE_PAYMENT_PAYPAL_ENTRY_COMMENTS') && $ipn->fields['memo'] != '') {
+    if (defined('MODULE_PAYMENT_PAYPAL_ENTRY_COMMENTS') && !empty($ipn->fields['memo'])) {
         $outputPayPal .= '<tr><td>'."\n";
         $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_COMMENTS."\n";
         $outputPayPal .= '</td><td>'."\n";
-        $outputPayPal .= $ipn->fields['memo']."\n";
+        $outputPayPal .= $esc($ipn->fields['memo'])."\n";
         $outputPayPal .= '</td></tr>'."\n";
     }
 
@@ -259,37 +269,45 @@ if (!empty($response['RESPMSG'])) {
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_TXN_TYPE."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['TRANSACTIONTYPE']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['TRANSACTIONTYPE'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYMENT_TYPE."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['PAYMENTTYPE']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['PAYMENTTYPE'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYMENT_STATUS."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['PAYMENTSTATUS']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['PAYMENTSTATUS'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PENDING_REASON."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['PENDINGREASON']) . ($response['REASONCODE'] == 'None' ? '' : urldecode($response['PENDINGREASON'])) ."\n";
+    if (isset($response['PENDINGREASON'])) {
+       $outputPayPal .= $esc(urldecode($response['PENDINGREASON'])) . (empty($response['REASONCODE']) || $response['REASONCODE'] == 'None' ? '' : $esc(urldecode($response['PENDINGREASON']))) ."\n";
+    } else {
+       $outputPayPal .= 'n/a';
+    }
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_INVOICE."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($ipn->fields['invoice']) . (urldecode($ipn->fields['invoice']) != urldecode($response['INVNUM']) ? '<br>' . urldecode($response['INVNUM']) : '') ."\n";
+    if (!empty($ipn->fields['invoice'])) {
+       $outputPayPal .= $esc(urldecode($ipn->fields['invoice'])) . (urldecode($ipn->fields['invoice']) != urldecode($response['INVNUM'] ?? '') ? '<br>' . $esc(urldecode($response['INVNUM'] ?? '')) : '') ."\n";
+    } else {
+       $outputPayPal .= 'n/a';
+    }
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYMENT_DATE."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['ORDERTIME']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['ORDERTIME'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '</table></td>'."\n\n";
@@ -299,9 +317,13 @@ if (!empty($response['RESPMSG'])) {
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_CURRENCY."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= $ipn->fields['mc_currency']."\n";
-    if ($ipn->fields['mc_currency'] !== urldecode($response['CURRENCYCODE'])) {
-        $outputPayPal .= ' ' . urldecode($response['CURRENCYCODE']);
+    if (!empty($ipn->fields['mc_currency']) && !empty($response['CURRENCYCODE'])) {
+       $outputPayPal .= $esc($ipn->fields['mc_currency']) ."\n";
+       if ($ipn->fields['mc_currency'] !== urldecode($response['CURRENCYCODE'])) {
+           $outputPayPal .= ' ' . $esc(urldecode($response['CURRENCYCODE']));
+       }
+    } else {
+           $outputPayPal .= 'n/a';
     }
     $outputPayPal .= "\n";
     $outputPayPal .= '</td></tr>'."\n";
@@ -309,25 +331,25 @@ if (!empty($response['RESPMSG'])) {
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_GROSS_AMOUNT."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['AMT']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['AMT'] ?? '')) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_PAYMENT_FEE."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= urldecode($response['FEEAMT']) ."\n";
+    $outputPayPal .= $esc(urldecode($response['FEEAMT'])) ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_EXCHANGE_RATE."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= (!empty($response['EXCHANGERATE']) ? urldecode($response['EXCHANGERATE']) : '') ."\n";
+    $outputPayPal .= (!empty($response['EXCHANGERATE']) ? $esc(urldecode($response['EXCHANGERATE'])) : '') ."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '<tr><td>'."\n";
     $outputPayPal .= MODULE_PAYMENT_PAYPAL_ENTRY_CART_ITEMS."\n";
     $outputPayPal .= '</td><td>'."\n";
-    $outputPayPal .= $ipn->fields['num_cart_items']."\n";
+    $outputPayPal .= $esc($ipn->fields['num_cart_items'] ?? '')."\n";
     $outputPayPal .= '</td></tr>'."\n";
 
     $outputPayPal .= '</table></td>'."\n\n";
@@ -341,18 +363,19 @@ if (method_exists($this, '_doRefund')) {
     if (!isset($response['RESPMSG'])) {
         // full refund (only for PayPal transactions, not Payflow)
         $outputRefund .= MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_FULL;
-        $outputRefund .= '<br><input type="submit" name="fullrefund" value="' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_BUTTON_TEXT_FULL . '" title="' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_BUTTON_TEXT_FULL . '">' . ' ' . MODULE_PAYMENT_PAYPALWPP_TEXT_REFUND_FULL_CONFIRM_CHECK . zen_draw_checkbox_field('reffullconfirm', '', false) . '<br>';
+        $outputRefund .= '<br>' . MODULE_PAYMENT_PAYPALWPP_TEXT_REFUND_FULL_CONFIRM_CHECK . zen_draw_checkbox_field('reffullconfirm', '', false, '', 'id="reffullconfirm"') . ' <input type="submit" id="fullrefund" name="fullrefund" value="' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_BUTTON_TEXT_FULL . '" title="' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_BUTTON_TEXT_FULL . '">';
+        $outputRefund .= '<script>$("#reffullconfirm").change(function () {$("#fullrefund").prop("disabled", !this.checked);}).change()</script>';
         $outputRefund .= MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_TEXT_FULL_OR;
     } else {
         $outputRefund .= MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_PAYFLOW_TEXT;
     }
     //partial refund - input field
-    $outputRefund .= MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_PARTIAL_TEXT . ' ' . zen_draw_input_field('refamt', 'enter amount', 'size="8"');
+    $outputRefund .= MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_PARTIAL_TEXT . ' ' . zen_draw_input_field('refamt', '', 'size="8"');
     $outputRefund .= '<input type="submit" name="partialrefund" value="' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_BUTTON_TEXT_PARTIAL . '" title="' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_BUTTON_TEXT_PARTIAL . '"><br>';
     //comment field
     $counterParams = 'onkeydown="characterCount(this.form[\'refnote\'],this.form.remainingRefund,255);" onkeyup="characterCount(this.form[\'refnote\'],this.form.remainingRefund,255);"';
     $outputRefund .= '<br>' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_TEXT_COMMENTS;
-    $outputRefund .= '<div style="text-align:right;margin-top:-1.2em"><input disabled="disabled" type="text" name="remainingRefund" size="1" maxlength="3" value="255"> ' . TEXT_MAXIMUM_CHARACTERS_ALLOWED . '</div>';
+    $outputRefund .= '<div style="text-align:right;margin-top:-1.2em"><input disabled="disabled" type="text" name="remainingRefund" size="2" maxlength="3" value="255"> ' . TEXT_MAXIMUM_CHARACTERS_ALLOWED . '</div>';
     $outputRefund .= zen_draw_textarea_field('refnote', 'soft', '50', '3', MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_DEFAULT_MESSAGE, $counterParams);
     //message text
     $outputRefund .= '<br>' . MODULE_PAYMENT_PAYPAL_ENTRY_REFUND_SUFFIX;
@@ -396,8 +419,9 @@ if (method_exists($this, '_doVoid')) {
     $outputVoid .= '<tr style="background-color: #eeeeee;border: solid thin black;">'."\n";
     $outputVoid .= '<td>' . MODULE_PAYMENT_PAYPAL_ENTRY_VOID_TITLE . '<br>'. "\n";
     $outputVoid .= zen_draw_form('ppvoid', FILENAME_ORDERS, zen_get_all_get_params(['action']) . 'action=doVoid', 'post', '', true) . zen_hide_session_id();
-    $outputVoid .= MODULE_PAYMENT_PAYPAL_ENTRY_VOID . '<br>' . zen_draw_input_field('voidauthid', 'enter auth ID', 'size="8"');
-    $outputVoid .= '<input type="submit" name="ordervoid" value="' . MODULE_PAYMENT_PAYPAL_ENTRY_VOID_BUTTON_TEXT_FULL . '" title="' . MODULE_PAYMENT_PAYPAL_ENTRY_VOID_BUTTON_TEXT_FULL . '">' . ' ' . MODULE_PAYMENT_PAYPALWPP_TEXT_VOID_CONFIRM_CHECK . zen_draw_checkbox_field('voidconfirm', '', false);
+    $outputVoid .= MODULE_PAYMENT_PAYPAL_ENTRY_VOID . '<br>' . zen_draw_input_field('voidauthid', '', 'size="16"');
+    $outputVoid .= MODULE_PAYMENT_PAYPALWPP_TEXT_VOID_CONFIRM_CHECK . zen_draw_checkbox_field('voidconfirm', '', false, '', 'id="voidconfirm"') . ' ' . '<input type="submit" id="ordervoid" name="ordervoid" value="' . MODULE_PAYMENT_PAYPAL_ENTRY_VOID_BUTTON_TEXT_FULL . '" title="' . MODULE_PAYMENT_PAYPAL_ENTRY_VOID_BUTTON_TEXT_FULL . '">';
+    $outputVoid .= '<script>$("#voidconfirm").change(function () {$("#ordervoid").prop("disabled", !this.checked);}).change()</script>';
     //comment field
     $outputVoid .= '<br>' . MODULE_PAYMENT_PAYPAL_ENTRY_VOID_TEXT_COMMENTS . '<br>' . zen_draw_textarea_field('voidnote', 'soft', '50', '3', MODULE_PAYMENT_PAYPAL_ENTRY_VOID_DEFAULT_MESSAGE);
     //message text
@@ -448,12 +472,14 @@ if (isset($response['RESPMSG']) /*|| defined('MODULE_PAYMENT_PAYFLOW_STATUS')*/)
         $output .= $outputStartBlock; //start second table
 
         $transaction_type_authorization = (isset($response['TRANSACTION_TYPE']) && $response['TRANSACTION_TYPE'] == 'Authorization');
-        $transactiontype_payment = in_array($response['TRANSACTIONTYPE'], ['cart', 'expresscheckout', 'webaccept']);
+        $transactiontype_payment = (isset($response['TRANSACTIONTYPE']) && in_array($response['TRANSACTIONTYPE'], ['cart', 'expresscheckout', 'webaccept']));
         if ($transaction_type_authorization || ($transactiontype_payment && $response['PAYMENTTYPE'] == 'instant' && $response['PENDINGREASON'] == 'authorization') || $authcapt_on) {
             if (method_exists($this, '_doRefund') && ($response['PAYMENTTYPE'] != 'instant' || $module == 'paypaldp')) {
                 $output .= $outputRefund;
             }
-            if (MODULE_PAYMENT_PAYPALWPP_TRANSACTION_MODE == 'Auth Only' || MODULE_PAYMENT_PAYPALDP_TRANSACTION_MODE == 'Auth Only') {
+            zen_define_default('MODULE_PAYMENT_PAYPALWPP_TRANSACTION_MODE', '');
+            zen_define_default('MODULE_PAYMENT_PAYPALDP_TRANSACTION_MODE', '');
+            if (MODULE_PAYMENT_PAYPALWPP_TRANSACTION_MODE === 'Auth Only' || MODULE_PAYMENT_PAYPALDP_TRANSACTION_MODE === 'Auth Only') {
                 if (method_exists($this, '_doAuth')) {
                     $output .= $outputAuth;
                 }
@@ -468,7 +494,7 @@ if (isset($response['RESPMSG']) /*|| defined('MODULE_PAYMENT_PAYFLOW_STATUS')*/)
             if (method_exists($this, '_doRefund') /* && ($response['PAYMENTTYPE'] != 'instant' || $module == 'paypaldp') */) {
                 $output .= $outputRefund;
             }
-            if (method_exists($this, '_doVoid') && $response['PAYMENTTYPE'] == 'instant' && $response['PAYMENTSTATUS'] != 'Voided' && $module != 'paypaldp') {
+            if (method_exists($this, '_doVoid') && isset($response['PAYMENTTYPE']) && $response['PAYMENTTYPE'] == 'instant' && $response['PAYMENTSTATUS'] != 'Voided' && $module != 'paypaldp') {
                 $output .= $outputVoid;
             }
         }
