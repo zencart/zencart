@@ -15,7 +15,14 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
 <form id="db_setup" name="db_setup" method="post" action="index.php?main_page=admin_setup" class="needs-validation">
     <input type="hidden" name="action" value="process">
     <input type="hidden" name="lng" value="<?= $installer_lng ?>">
-    <?= zc_install_render_hidden_post_fields($_POST, ['action', 'lng']) ?>
+    <?php
+    foreach ($_POST as $key => $value) {
+        if ($key !== 'action') { ?>
+            <input type="hidden" name="<?= $key ?>" value="<?= $value ?>">
+        <?php
+        }
+    }
+    ?>
     <fieldset class="border rounded p-3 mt-2">
         <legend><?= TEXT_DATABASE_SETUP_SETTINGS ?></legend>
         <div class="row mb-2">
@@ -164,12 +171,6 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
                 .then((data) => {
                     if (data.error === true) {
                         let html = "<p><?= TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS1 ?>" + data.file + "<?= TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS2 ?></p>";
-                        if (data.errorList) {
-                            html = '';
-                            for (let i in data.errorList) {
-                                html += '<p>' + data.errorList[i] + '</p>';
-                            }
-                        }
                         document.getElementById('install-errors-content').innerHTML = html;
                         (new bootstrap.Modal('#install-errors')).show();
                     } else {
@@ -179,20 +180,11 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
                                 'Accept': 'application/json',
                                 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
                             },
-	                            body: str
-	                        }).then((response) => response.json())
-	                        .then((data) => {
-                                if (data.error === true) {
-                                    let errorString = '';
-                                    for (let i in data.errorList) {
-                                        errorString += '<li>' + data.errorList[i] + '</li>';
-                                    }
-                                    document.getElementById('install-errors-content').innerHTML = '<ul>' + errorString + '</ul>';
-                                    (new bootstrap.Modal('#install-errors')).show();
-                                    return;
-                                }
-	                            const i1 = document.createElement("input");
-	                            i1.type = 'hidden';
+                            body: str
+                        }).then((response) => response.json())
+                        .then((data) => {
+                            const i1 = document.createElement("input");
+                            i1.type = 'hidden';
                             i1.name = 'adminDir';
                             i1.value = data.adminDir;
                             myform.appendChild(i1);

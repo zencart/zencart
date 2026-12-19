@@ -135,24 +135,6 @@ class zcConfigureFileReader
         return $this->fileContent !== null;
     }
 
-    /**
-     * The value a quoted literal stands for, so it can be escaped again when written back. Anything else
-     * (true, false, an expression) is returned as before, with any surrounding single quotes removed.
-     *
-     * @since ZC v2.2.3
-     */
-    protected function literalValue(string $source): string
-    {
-        if (preg_match('/^\'((?:[^\'\\\\]|\\\\.)*)\'$/s', $source, $matches)) {
-            return strtr($matches[1], ['\\\\' => '\\', "\\'" => "'"]);
-        }
-        if (preg_match('/^"((?:[^"\\\\$]|\\\\.)*)"$/s', $source, $matches)) {
-            return stripcslashes($matches[1]);
-        }
-
-        return trim($source, "'");
-    }
-
     public function getStoreInputsFromLegacy(): array
     {
         $mapper = [
@@ -178,7 +160,9 @@ class zcConfigureFileReader
     {
         $inputs = [];
         foreach ($mapper as $defineKey => $inputsKey) {
-            $inputs[$inputsKey] = $this->literalValue((string)$this->getRawDefine($defineKey));
+            $value = $this->getRawDefine($defineKey);
+            $value = trim($value, "'");
+            $inputs[$inputsKey] = $value;
         }
         return $inputs;
     }

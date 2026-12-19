@@ -25,7 +25,7 @@ if (isset($_POST['upgrade_mode']) && $_POST['upgrade_mode'] === 'yes') {
 } elseif (isset($_POST['http_server_catalog'])) {
     $isUpgrade = false;
     require DIR_FS_INSTALL . 'includes/classes/class.zcConfigureFileWriter.php';
-    $result = new zcConfigureFileWriter($_POST, true);
+    $result = new zcConfigureFileWriter($_POST);
 
     $errors = $result->errors;
 }
