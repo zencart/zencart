@@ -73,7 +73,6 @@
 </form>
 
 <script>
-var upgradeAuthNonce = '';
 $().ready(function() {
   $("#db_upgrade").on('valid.fndtn.abide', function(){
     var errorElement = 'span';
@@ -93,7 +92,6 @@ $().ready(function() {
           $('#admin-validation-errors').foundation('reveal', 'open');
         } else
         {
-          upgradeAuthNonce = data.upgradeAuthNonce;
           $('#admin_password').val('');
           $('#upgradeHeaderMessage').val('<?php echo TEXT_UPGRADE_IN_PROGRESS;?>');
           $('#upgradeHeaderMessage').addClass('secondary');
@@ -176,7 +174,7 @@ function doAjaxUpdateSql(form)
     return $.ajax({
       type: "post",
       url: "ajaxLoadUpdatesSql.php",
-      data: {version: version, upgradeAuthNonce: upgradeAuthNonce},
+      data: {version:version},
       dataType: "JSON"
     });
   }

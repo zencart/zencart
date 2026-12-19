@@ -379,16 +379,6 @@ class systemChecker
         return false;
     }
 
-    public function dbVersionCheckProjectVersionInTable($db, $dbPrefix, $parameters): bool
-    {
-        $sql = "SELECT project_version_major, project_version_minor FROM " . $dbPrefix . "project_version WHERE project_version_key = 'Zen-Cart Database' LIMIT 1";
-        $result = $db->Execute($sql);
-        if ($result && isset($result->fields['project_version_major']) && isset($result->fields['project_version_minor'])) {
-            return ($result->fields['project_version_major'] . '.' . $result->fields['project_version_minor']) == $parameters['expectedResult'];
-        }
-        return false;
-    }
-
     public function checkFileExists($parameters): bool
     {
         return file_exists($parameters['fileDir']);
@@ -538,10 +528,6 @@ class systemChecker
         $dbPasswordVal = $this->getServerConfig()->getDefine('DB_SERVER_PASSWORD');
         $dbUserVal = $this->getServerConfig()->getDefine('DB_SERVER_USERNAME');
         require_once(DIR_FS_ROOT . 'includes/classes/db/mysql/query_factory.php');
-        if (($dbServerVal ?? '') === '' || ($dbNameVal ?? '') === '' || ($dbUserVal ?? '') === '') {
-            return false;
-        }
-
         $db = new queryFactory();
         $result = $db->simpleConnect($dbServerVal, $dbUserVal, $dbPasswordVal, $dbNameVal);
         if (!$result) {
@@ -566,10 +552,6 @@ class systemChecker
         $dbPasswordVal = $this->getServerConfig()->getDefine('DB_SERVER_PASSWORD');
         $dbUserVal = $this->getServerConfig()->getDefine('DB_SERVER_USERNAME');
         require_once(DIR_FS_ROOT . 'includes/classes/db/mysql/query_factory.php');
-        if (($dbServerVal ?? '') === '' || ($dbNameVal ?? '') === '' || ($dbUserVal ?? '') === '') {
-            return false;
-        }
-
         $db = new queryFactory();
         $result = @$db->simpleConnect($dbServerVal, $dbUserVal, $dbPasswordVal, $dbNameVal);
         if ((int)$db->error_number !== 2002) {
@@ -671,7 +653,7 @@ class systemChecker
                 'fieldName' => 'admin_profile',
                 'fieldCheck' => 'Type',
                 'expectedResult' => 'INT(11)',
-            ],
+            ]
         ];
         $hasAdminProfiles = $this->dbVersionChecker($parameters);
         $dbServerVal = $this->getServerConfig()->getDefine('DB_SERVER');
@@ -680,10 +662,6 @@ class systemChecker
         $dbUserVal = $this->getServerConfig()->getDefine('DB_SERVER_USERNAME');
         $dbPrefixVal = $this->getServerConfig()->getDefine('DB_PREFIX');
         require_once(DIR_FS_ROOT . 'includes/classes/db/mysql/query_factory.php');
-        if (($dbServerVal ?? '') === '' || ($dbNameVal ?? '') === '' || ($dbUserVal ?? '') === '') {
-            return false;
-        }
-
         $db = new queryFactory();
         $result = $db->simpleConnect($dbServerVal, $dbUserVal, $dbPasswordVal, $dbNameVal);
         if (!$result) {
@@ -711,7 +689,7 @@ class systemChecker
             return (int)$result->fields['admin_id'];
         }
 
-        // first check if the table has any superusers; if not, verify the user's password and assign them as a superuser
+// first check if the table has any superusers; if not, verify the user's password and assign them as a superuser
         $sql = "SELECT DISTINCT(admin_profile)
                 FROM " . $dbPrefixVal . "admin
                 ORDER BY admin_profile";
@@ -743,12 +721,12 @@ class systemChecker
         return false;
     }
 
-    public function backupConfigureFiles($parameters): bool
+    function backupConfigureFiles($parameters): bool
     {
         return true;
     }
 
-    public function checkIsZCVersionCurrent(): bool
+    function checkIsZCVersionCurrent(): bool
     {
         $new_version = TEXT_VERSION_CHECK_CURRENT; //set to "current" by default
 
@@ -818,10 +796,6 @@ class systemChecker
             $dbUserVal = $this->getServerConfig()->getDefine('DB_SERVER_USERNAME');
             $dbPrefixVal = $this->getServerConfig()->getDefine('DB_PREFIX');
             require_once(DIR_FS_ROOT . 'includes/classes/db/mysql/query_factory.php');
-            if (($dbServerVal ?? '') === '' || ($dbNameVal ?? '') === '' || ($dbUserVal ?? '') === '') {
-                return;
-            }
-
             $db = new queryFactory();
             $db->simpleConnect($dbServerVal, $dbUserVal, $dbPasswordVal, $dbNameVal);
             $db->selectdb($dbNameVal);
@@ -853,10 +827,6 @@ class systemChecker
         $dbPasswordVal = $this->getServerConfig()->getDefine('DB_SERVER_PASSWORD');
         $dbUserVal = $this->getServerConfig()->getDefine('DB_SERVER_USERNAME');
         require_once(DIR_FS_ROOT . 'includes/classes/db/mysql/query_factory.php');
-        if (($dbServerVal ?? '') === '' || ($dbNameVal ?? '') === '' || ($dbUserVal ?? '') === '') {
-            return true;
-        }
-
         $db = new queryFactory();
         $result = $db->simpleConnect($dbServerVal, $dbUserVal, $dbPasswordVal, $dbNameVal);
         if ((int)$db->error_number === 2002) {

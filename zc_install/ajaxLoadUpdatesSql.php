@@ -11,34 +11,35 @@ define('DIR_FS_ROOT', realpath(__DIR__ . '/../') . '/');
 
 require(DIR_FS_INSTALL . 'includes/application_top.php');
 
-// load $versionArray details:
-$versionArray = require DIR_FS_INSTALL . 'includes/version_upgrades.php';
-
 $error = false;
 $errorList = [];
 $db_type = 'mysql';
-$postedVersion = sanitize_version($_POST['version'] ?? '');
-$updateVersion = str_replace(['version-', '_'], ['', '.'], $postedVersion);
-$versionInfo = $versionArray[$updateVersion] ?? null;
-$upgradeAuthNonce = $_POST['upgradeAuthNonce'] ?? '';
-
-if (
-    !is_string($upgradeAuthNonce)
-    || !zc_install_start_installer_session()
-    || !zc_install_is_upgrade_request_authorized($upgradeAuthNonce, $updateVersion)
-    || !is_array($versionInfo)
-) {
-    $error = true;
-    $errorList[] = TEXT_ERROR_UPGRADE_NOT_AUTHORIZED;
-}
-
-if ($error) {
-    echo json_encode(['error' => $error, 'version' => $updateVersion, 'errorList' => $errorList]);
-    die();
-}
+$updateList = [
+    '1.2.7' => ['required' => '1.2.6'],
+    '1.3.0' => ['required' => '1.2.7'],
+    '1.3.5' => ['required' => '1.3.0'],
+    '1.3.6' => ['required' => '1.3.5'],
+    '1.3.7' => ['required' => '1.3.6'],
+    '1.3.8' => ['required' => '1.3.7'],
+    '1.3.9' => ['required' => '1.3.8'],
+    '1.5.0' => ['required' => '1.3.9'],
+    '1.5.1' => ['required' => '1.5.0'],
+    '1.5.2' => ['required' => '1.5.1'],
+    '1.5.3' => ['required' => '1.5.2'],
+    '1.5.4' => ['required' => '1.5.3'],
+    '1.5.5' => ['required' => '1.5.4'],
+    '1.5.6' => ['required' => '1.5.5'],
+    '1.5.7' => ['required' => '1.5.6'],
+    '1.5.8' => ['required' => '1.5.7'],
+    '2.0.0' => ['required' => '1.5.8'],
+];
 
 $systemChecker = new systemChecker();
 $dbVersion = $systemChecker->findCurrentDbVersion();
+$postedVersion = sanitize_version($_POST['version']);
+$updateVersion = str_replace('version-', '', $postedVersion);
+$updateVersion = str_replace('_', '.', $updateVersion);
+$versionInfo = $updateList[$updateVersion];
 
 if ($versionInfo['required'] !== $dbVersion) {
     $error = true;
@@ -90,11 +91,7 @@ if ($sql_files !== false) {
 
 echo json_encode(['error' => $error, 'version' => $updateVersion, 'errorList' => $errorList]);
 
-function sanitize_version($version): string
-{
-    if (!is_scalar($version)) {
-        return '';
-    }
-
-    return preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$version);
+function sanitize_version($version) {
+    $sanitizedString = preg_replace('/[^a-zA-Z0-9_-]/', '', $version);
+    return $sanitizedString;
 }

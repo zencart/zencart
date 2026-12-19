@@ -10,7 +10,6 @@ define('DIR_FS_INSTALL', __DIR__ . '/');
 define('DIR_FS_ROOT', realpath(__DIR__ . '/../') . '/');
 
 require(DIR_FS_INSTALL . 'includes/application_top.php');
-require_once(DIR_FS_INSTALL . 'includes/classes/class.zcConfigureFileWriter.php');
 
 $error = false;
 
@@ -34,17 +33,6 @@ foreach ($options as $key => $val) {
 }
 $dbInstaller = new zcDatabaseInstaller($options);
 $result = $dbInstaller->getConnection();
-
-/**
- * Anyone can reach this step while zc_install is present, and it drops and recreates every Zen Cart table.
- * A database that already holds a store is rebuilt only with the settings its own configure.php names.
- */
-if ($result && $dbInstaller->tableExists('configuration') && !zcConfigureFileWriter::postedDatabaseMatchesStore($options, DIR_FS_ROOT)) {
-    logDetails('Refused: the database already holds a store and the settings differ from its configure.php.', 'ajaxLoadMainSql');
-    echo json_encode(['error' => true, 'file' => '', 'errorList' => [TEXT_ERROR_DATABASE_HOLDS_STORE]]);
-    die();
-}
-
 $extendedOptions = [
     'doJsonProgressLogging' => true,
     'doJsonProgressLoggingFileName' => DEBUG_LOG_FOLDER . '/progress.json',
@@ -59,7 +47,7 @@ if ($error) {
     die();
 }
 // localization file
-$charset = $_POST['db_charset'] ?? 'utf8';
+$charset = $_POST['db_charset'];
 if (!in_array($charset, ['utf8', 'latin1'])) {
     $charset = 'utf8';
 }

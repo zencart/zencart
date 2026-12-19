@@ -16,7 +16,11 @@
 <form id="db_setup" name="db_setup" method="post" action="index.php?main_page=admin_setup" data-abide="ajax">
   <input type="hidden" name="action" value="process">
   <input type="hidden" name="lng" value="<?php echo $installer_lng; ?>">
-  <?php echo zc_install_render_hidden_post_fields($_POST, ['action', 'lng']); ?>
+  <?php foreach ($_POST as $key=>$value) {  ?>
+  <?php if ($key !== 'action') { ?>
+    <input type="hidden" name="<?php echo $key; ?>" value="<?php echo $value; ?>">
+  <?php }?>
+  <?php }?>
   <fieldset>
     <legend><?php echo TEXT_DATABASE_SETUP_SETTINGS; ?></legend>
     <div class="row">
@@ -130,12 +134,6 @@ function ajaxTestDBConnection(form) {
             if (data.error == true)
             {
               var html = "<p><?php echo TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS1; ?>" + data.file + "<?php echo TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS2; ?></p>";
-              if (data.errorList) {
-                html = '';
-                for (var i in data.errorList) {
-                  html += '<p>' + data.errorList[i] + '</p>';
-                }
-              }
               $("#install-errors-content").html(html);
               $("#install-errors").foundation('reveal', 'open');
             } else
@@ -147,15 +145,6 @@ function ajaxTestDBConnection(form) {
                 data: str,
                 url: '<?php echo "ajaxAdminSetup.php"; ?>',
                 success: function(data) {
-                  if (data.error === true) {
-                    var errorString = '';
-                    for (var i in data.errorList) {
-                      errorString += '<li>' + data.errorList[i] + '</li>';
-                    }
-                    $("#install-errors-content").html('<ul>' + errorString + '</ul>');
-                    $("#install-errors").foundation('reveal', 'open');
-                    return;
-                  }
                   $('#db_setup').append(
                       $('<input/>')
                           .attr('type', 'hidden')

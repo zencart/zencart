@@ -134,8 +134,6 @@ foreach (glob(DIR_FS_INSTALL . 'includes/extra_configures/*.php') ?? [] as $file
 
 require DIR_FS_ROOT . 'includes/classes/traits/ObserverManager.php';
 require DIR_FS_ROOT . 'includes/classes/traits/NotifierManager.php';
-require DIR_FS_ROOT . 'includes/classes/traits/Singleton.php';
-require DIR_FS_ROOT . 'includes/classes/EventDto.php';
 require DIR_FS_ROOT . 'includes/classes/class.base.php';
 require DIR_FS_ROOT . 'includes/classes/class.notifier.php';
 require DIR_FS_INSTALL . 'includes/functions/general.php';
@@ -182,10 +180,8 @@ $page_directory = 'includes/modules/pages/' . $current_page;
 
 $languagesInstalled = $languageManager->getLanguagesInstalled();
 $installer_lng = 'en_us';
-$requested_lng = $_GET['lng'] ?? $_POST['lng'] ?? null;
-if (is_string($requested_lng) && isset($languagesInstalled[$requested_lng])) {
-    $installer_lng = $requested_lng;
-}
+if (isset($_POST['lng'])) $installer_lng = $_POST['lng'];
+if (isset($_GET['lng'])) $installer_lng = $_GET['lng'];
 
 $languageManager->loadLanguageDefines($installer_lng, $current_page, 'en_us');
 $lng_short = substr($installer_lng, 0, strpos($installer_lng, '_'));
