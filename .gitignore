@@ -231,6 +231,14 @@ images/medium/dvd/blade_runner_01_MED.gif
 images/dvd/blade_runner_01.gif
 
 #testing
+not_for_release/testFramework/Support/configs/test-runner.env
+not_for_release/testFramework/Support/configs/test-runner.local.env
+not_for_release/testFramework/test-framework.env
+not_for_release/testFramework/test-framework.local.env
+testsLocal/*
+localconfig_*.php
+!localconfig_github.php
+!localconfig_EXAMPLE.php
 includes/*.config.save
 admin/includes/*.config.save
 **/security_test.php
