@@ -51,7 +51,7 @@ done < <(
     find "$ROOT_DIR/not_for_release/testFramework/FeatureStore" "$ROOT_DIR/not_for_release/testFramework/FeatureAdmin" \
         -type f -name '*Test.php' | sort
     if [ -d "$ROOT_DIR/zc_plugins" ]; then
-        find "$ROOT_DIR/zc_plugins" \( -path '*/tests/FeatureStore/*Test.php' -o -path '*/tests/FeatureAdmin/*Test.php' \) -type f | sort
+        { bash "$ROOT_DIR/not_for_release/testFramework/run-plugin-tests.sh" --list --suite FeatureStore; bash "$ROOT_DIR/not_for_release/testFramework/run-plugin-tests.sh" --list --suite FeatureAdmin; } | sort
     fi
 )
 
@@ -138,7 +138,7 @@ for file in "${TEST_FILES[@]}"; do
         store_total_count=$((store_total_count + 1))
     fi
 
-    if [[ "$relative" == zc_plugins/*/*/tests/FeatureStore/* ]]; then
+    if [[ "$relative" == zc_plugins/*/*/tests/3.x/Feature/* ]] && ! grep -Eq 'extends[[:space:]]+[A-Za-z0-9_\\]*TestCaseAdmin' "$file"; then
         is_store_test=1
         plugin_local_count=$((plugin_local_count + 1))
         store_total_count=$((store_total_count + 1))
@@ -149,7 +149,7 @@ for file in "${TEST_FILES[@]}"; do
         admin_total_count=$((admin_total_count + 1))
     fi
 
-    if [[ "$relative" == zc_plugins/*/*/tests/FeatureAdmin/* ]]; then
+    if [[ "$relative" == zc_plugins/*/*/tests/3.x/Feature/* ]] && grep -Eq 'extends[[:space:]]+[A-Za-z0-9_\\]*TestCaseAdmin' "$file"; then
         is_admin_test=1
         plugin_local_count=$((plugin_local_count + 1))
         admin_total_count=$((admin_total_count + 1))

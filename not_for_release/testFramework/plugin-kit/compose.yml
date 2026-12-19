@@ -1,0 +1,43 @@
+# Used by run-plugin-kit.sh, which sets every ZCKIT_* variable.
+services:
+  db:
+    image: mysql:5.7
+    # There is no arm64 build.
+    platform: linux/amd64
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    pids_limit: 1024
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "-uroot", "-proot"]
+      interval: 2s
+      retries: 90
+
+  runner:
+    image: zencart-plugin-kit:php-${ZCKIT_PHP}
+    # Shares the database's network so 127.0.0.1 reaches both MySQL and Apache, as the test configs expect.
+    network_mode: "service:db"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APACHE_RUN_USER: "#${ZCKIT_UID}"
+      APACHE_RUN_GROUP: "#${ZCKIT_GID}"
+    volumes:
+      - ${ZCKIT_CORE_DIR}:/var/www/html
+    # Plugin code runs here.
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${ZCKIT_MEMORY:-4g}
+    pids_limit: 1024
+
+networks:
+  default:
+    # Plugin code can reach neither the internet nor the host; --allow-network lifts this.
+    # "internal" alone still leaves host services reachable through the network's gateway.
+    internal: ${ZCKIT_INTERNAL_NETWORK:-true}
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: ${ZCKIT_GATEWAY_MODE:-isolated}
