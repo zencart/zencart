@@ -6,6 +6,7 @@
 
 use Tests\Support\zcDiscountCouponTest;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Unit Tests for discount coupons
@@ -391,7 +392,7 @@ class DiscountCouponsTest extends zcDiscountCouponTest
         $this->coupon->include_shipping = 'true';
         $this->coupon->process();
         $result = $this->coupon->output;
-        $this->assertEquals(39.00, $result[0]['value']);
+        $this->assertEquals(33.25, $result[0]['value']);
         $this->assertEquals(0, $GLOBALS['order']->info['total']);
         $this->assertEquals(0, $GLOBALS['order']->info['shipping_cost']);
     }
@@ -549,5 +550,178 @@ class DiscountCouponsTest extends zcDiscountCouponTest
         $this->assertEquals(14.50, $result[0]['value']);
         $this->assertEquals(0, round($GLOBALS['order']->info['total'], 4));
         $this->assertEquals(0, $GLOBALS['order']->info['shipping_cost']);
+    }
+
+    /**
+     * Run a free-shipping coupon ('E' or 'O') with include shipping = true and return the coupon amount deducted
+     */
+    protected function processFreeShippingCoupon(array $coupon, string $displayPriceWithTax = 'false'): float
+    {
+        define('DISPLAY_PRICE_WITH_TAX', $displayPriceWithTax);
+        $this->instantiateQfr($coupon + [
+            'coupon_id' => '1',
+            'coupon_code' => 'test',
+            'coupon_total' => 0,
+            'coupon_minimum_order' => 0,
+            'coupon_product_count' => 0,
+            'coupon_calc_base' => 0,
+        ]);
+        $this->coupon = new ot_coupon();
+        $this->coupon->include_shipping = 'true';
+        $this->coupon->process();
+        $this->assertEquals(0, $GLOBALS['order']->info['shipping_cost']);
+        return $this->coupon->output[0]['value'];
+    }
+
+    /**
+     * Same as testFixedOffFreeShippingPerProductCappedAtQualifyingTotal, but with include shipping = true:
+     * shipping is still deducted only once
+     */
+    public function testFixedOffFreeShippingPerProductWithShippingIncluded(): void
+    {
+        $this->setCartProducts([[27, 4.00, 3]]);
+        $GLOBALS['order']->info = [
+            'tax_groups' => [],
+            'tax' => 0,
+            'total' => 14.50,
+            'shipping_cost' => 2.50,
+            'shipping_tax' => 0,
+        ];
+        $deducted = $this->processFreeShippingCoupon(['coupon_type' => 'O', 'coupon_amount' => 5, 'coupon_product_count' => 1]);
+        $this->assertEquals(14.50, $deducted);
+        $this->assertEquals(0, $GLOBALS['order']->info['total']);
+    }
+
+    /**
+     * 10% coupon + Free Shipping: 10% of the $27.50 of goods, plus the $5.75 shipping
+     */
+    public function testPercentageOffFreeShippingExcludesShippingFromPercentage(): void
+    {
+        $GLOBALS['order']->info = [
+            'tax_groups' => [],
+            'tax' => 0,
+            'total' => 33.25,
+            'shipping_cost' => 5.75,
+            'shipping_tax' => 0,
+        ];
+        $deducted = $this->processFreeShippingCoupon(['coupon_type' => 'E', 'coupon_amount' => 10]);
+        $this->assertEquals(8.50, $deducted);
+        $this->assertEquals(24.75, round($GLOBALS['order']->info['total'], 4));
+    }
+
+    /**
+     * The coupon minimum is still compared to the order value including shipping ($33.25, of which $27.50 is goods)
+     */
+    public function testFreeShippingCouponMinimumStillIncludesShipping(): void
+    {
+        $GLOBALS['order']->info = [
+            'tax_groups' => [],
+            'tax' => 0,
+            'total' => 33.25,
+            'shipping_cost' => 5.75,
+            'shipping_tax' => 0,
+        ];
+        $deducted = $this->processFreeShippingCoupon(['coupon_type' => 'O', 'coupon_amount' => 10, 'coupon_minimum_order' => 30]);
+        $this->assertEquals(15.75, $deducted);
+    }
+
+    /**
+     * $5 off $100 of goods taxed at 10%, with $10 untaxed shipping:
+     * the tax is reduced in proportion to the goods only (5% of 10.00)
+     */
+    public function testFixedOffFreeShippingReducesTaxInProportionToGoods(): void
+    {
+        $GLOBALS['order']->info = [
+            'tax_groups' => ['TAX 10%' => 10.00],
+            'tax' => 10.00,
+            'total' => 120.00,
+            'shipping_cost' => 10.00,
+            'shipping_tax' => 0,
+        ];
+        $deducted = $this->processFreeShippingCoupon(['coupon_type' => 'O', 'coupon_amount' => 5]);
+        $this->assertEquals(15.00, $deducted);
+        $this->assertEquals(9.50, $GLOBALS['order']->info['tax']);
+        $this->assertEquals(9.50, $GLOBALS['order']->info['tax_groups']['TAX 10%']);
+        $this->assertEquals(104.50, $GLOBALS['order']->info['total']);
+    }
+
+    /**
+     * $100 of goods and $10 shipping, both taxed at 10%, coupon amount larger than the order:
+     * the deduction is the pre-tax order value, and no tax remains
+     */
+    public function testFixedOffFreeShippingCappedWithTaxedShipping(): void
+    {
+        $_SESSION['shipping_tax_description'] = 'TAX 10%';
+        $GLOBALS['order']->info = [
+            'tax_groups' => ['TAX 10%' => 11.00],
+            'tax' => 11.00,
+            'total' => 121.00,
+            'shipping_cost' => 10.00,
+            'shipping_tax' => 1.00,
+        ];
+        $deducted = $this->processFreeShippingCoupon(['coupon_type' => 'O', 'coupon_amount' => 500]);
+        $this->assertEquals(110.00, $deducted);
+        $this->assertEquals(0, $GLOBALS['order']->info['tax']);
+        $this->assertEquals(0, $GLOBALS['order']->info['total']);
+    }
+
+    /**
+     * Prices displayed with tax: ot_shipping has already added the tax to shipping_cost,
+     * so 10% of the $110 of goods plus $11 shipping is deducted
+     */
+    public function testPercentageOffFreeShippingWhenPricesIncludeTax(): void
+    {
+        $_SESSION['shipping_tax_description'] = 'TAX 10%';
+        $GLOBALS['order']->info = [
+            'tax_groups' => ['TAX 10%' => 11.00],
+            'tax' => 11.00,
+            'total' => 121.00,
+            'shipping_cost' => 11.00,
+            'shipping_tax' => 1.00,
+        ];
+        $deducted = $this->processFreeShippingCoupon(['coupon_type' => 'E', 'coupon_amount' => 10], 'true');
+        $this->assertEquals(22.00, $deducted);
+        $this->assertEquals(99.00, $GLOBALS['order']->info['total']);
+    }
+
+    /**
+     * Shipping is the only charge on the order: only shipping (and its tax) is deducted
+     */
+    #[TestWith(['O'])]
+    #[TestWith(['E'])]
+    public function testFreeShippingCouponWhenGoodsHaveNoValue(string $couponType): void
+    {
+        $_SESSION['shipping_tax_description'] = 'TAX 10%';
+        $GLOBALS['order']->info = [
+            'tax_groups' => ['TAX 10%' => 1.00],
+            'tax' => 1.00,
+            'total' => 11.00,
+            'shipping_cost' => 10.00,
+            'shipping_tax' => 1.00,
+        ];
+        $deducted = $this->processFreeShippingCoupon(['coupon_type' => $couponType, 'coupon_amount' => 10]);
+        $this->assertEquals(10.00, $deducted);
+        $this->assertEquals(0, $GLOBALS['order']->info['tax']);
+        $this->assertEquals(0, $GLOBALS['order']->info['total']);
+    }
+
+    /**
+     * As above, with amounts whose subtraction leaves a tiny remainder (about 1e-16) instead of exactly 0
+     */
+    #[TestWith(['O'])]
+    #[TestWith(['E'])]
+    public function testFreeShippingCouponIgnoresFloatRemainderWhenGoodsHaveNoValue(string $couponType): void
+    {
+        $_SESSION['shipping_tax_description'] = 'TAX 7%';
+        $GLOBALS['order']->info = [
+            'tax_groups' => ['TAX 7%' => 0.0791],
+            'tax' => 0.0791,
+            'total' => 1.2091,
+            'shipping_cost' => 1.13,
+            'shipping_tax' => 0.0791,
+        ];
+        $this->processFreeShippingCoupon(['coupon_type' => $couponType, 'coupon_amount' => 10]);
+        $this->assertLessThan(0.01, $GLOBALS['order']->info['tax']);
+        $this->assertLessThan(0.01, $GLOBALS['order']->info['total']);
     }
 }

@@ -895,6 +895,14 @@ class ot_coupon extends base
                 $coupon_includes_free_shipping = false;
                 $od_amount['type'] = $coupon_details['coupon_type'];
 
+                /**
+                 * Types 'E' and 'O' get the whole shipping cost added to their deduction below, so the
+                 * amount they are applied against must not contain it as well.
+                 */
+                if ($this->include_shipping === 'true' && in_array($coupon_details['coupon_type'], ['E', 'O'])) {
+                    $orderAmountTotal = (string)max(0, round($orderTotalDetails['orderTotal'] - $orderTotalDetails['shipping'], 8));
+                }
+
                 switch ($coupon_details['coupon_type']) {
                     case 'S': // Free Shipping
                         $od_amount['total'] = $orderTotalDetails['shipping'];
@@ -917,7 +925,7 @@ class ot_coupon extends base
                         // add in Free Shipping
                         $coupon_includes_free_shipping = true;
                         $od_amount['tax'] = ($this->calculate_tax == 'Standard') ? $orderTotalDetails['shippingTax'] : 0;
-                        $ratio = $od_amount['total'] / $orderAmountTotal;
+                        $ratio = ($orderAmountTotal > 0) ? $od_amount['total'] / $orderAmountTotal : 1; // 1 = only shipping was left to deduct
                         if (isset($_SESSION['shipping_tax_description']) && $_SESSION['shipping_tax_description'] != '') {
                             $od_amount['tax_groups'][$_SESSION['shipping_tax_description']] = $od_amount['tax'];
                         }
@@ -930,12 +938,12 @@ class ot_coupon extends base
                         break;
                     case 'O': // Both Fixed amount off & Free Shipping
 //                        $od_amount['total'] = zen_round($coupon_details['coupon_amount'] * ($orderTotalDetails['orderTotal']>0), $currencyDecimalPlaces);
-                        $od_amount['total'] = zen_round(min($coupon_details['coupon_amount'] * $coupon_product_count, $orderTotalDetails['orderTotal']), $currencyDecimalPlaces);
+                        $od_amount['total'] = zen_round(min($coupon_details['coupon_amount'] * $coupon_product_count, $orderAmountTotal), $currencyDecimalPlaces);
                         //$od_amount['total'] = zen_round($coupon_details['coupon_amount'] * ($orderAmountTotal>0), $currencyDecimalPlaces);
                         // add in Free Shipping
                         $coupon_includes_free_shipping = true;
                         $od_amount['tax'] = ($this->calculate_tax == 'Standard') ? $orderTotalDetails['shippingTax'] : 0;
-                        $ratio = $od_amount['total'] / $orderAmountTotal;
+                        $ratio = ($orderAmountTotal > 0) ? $od_amount['total'] / $orderAmountTotal : 1; // 1 = only shipping was left to deduct
                         if (isset($_SESSION['shipping_tax_description']) && $_SESSION['shipping_tax_description'] != '') {
                             $od_amount['tax_groups'][$_SESSION['shipping_tax_description']] = $od_amount['tax'];
                         }
@@ -948,7 +956,7 @@ class ot_coupon extends base
                 // adjust for tax
                 switch ($this->calculate_tax) {
                     case 'Standard':
-                        if ($od_amount['total'] >= $orderTotalDetails['orderTotal']) $ratio = 1;
+                        if ($od_amount['total'] >= $orderAmountTotal) $ratio = 1;
                         foreach ($orderTotalDetails['orderTaxGroups'] as $key => $value) {
                             $this_tax = $orderTotalDetails['orderTaxGroups'][$key];
                             if ($this->include_shipping != 'true') {
