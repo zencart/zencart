@@ -1031,11 +1031,11 @@ if (!empty($action)) {
                           <?php
                           if (zen_config('DISPLAY_PRICE_WITH_TAX_ADMIN') === 'true') {
                             ?>
-                            <td class="main text-right"><?php echo $currencies->display_price($discounted_price, '', 1) . ' ' . $currencies->display_price($discounted_price, zen_get_tax_rate(1), 1); ?></td>
-                            <td class="main text-right"><?php echo ' x ' . number_format($discount_name[$i]['discount_qty']) . ' = ' . $currencies->display_price($discounted_price, '', $discount_name[$i]['discount_qty']) . ' ' . $currencies->display_price($discounted_price, zen_get_tax_rate(1), $discount_name[$i]['discount_qty']); ?></td>
+                            <td class="main text-right"><?php echo $currencies->display_price($discounted_price, 0, 1) . ' ' . $currencies->display_price($discounted_price, zen_get_tax_rate(1), 1); ?></td>
+                            <td class="main text-right"><?php echo ' x ' . number_format($discount_name[$i]['discount_qty']) . ' = ' . $currencies->display_price($discounted_price, 0, $discount_name[$i]['discount_qty']) . ' ' . $currencies->display_price($discounted_price, zen_get_tax_rate(1), $discount_name[$i]['discount_qty']); ?></td>
                           <?php } else { ?>
-                            <td class="main text-right"><?php echo $currencies->display_price($discounted_price, '', 1); ?></td>
-                            <td class="main text-right"><?php echo ' x ' . number_format($discount_name[$i]['discount_qty']) . ' = ' . $currencies->display_price($discounted_price, '', $discount_name[$i]['discount_qty']); ?></td>
+                            <td class="main text-right"><?php echo $currencies->display_price($discounted_price, 0, 1); ?></td>
+                            <td class="main text-right"><?php echo ' x ' . number_format($discount_name[$i]['discount_qty']) . ' = ' . $currencies->display_price($discounted_price, 0, $discount_name[$i]['discount_qty']); ?></td>
                           <?php } ?>
                         </tr>
                       <?php } ?>
