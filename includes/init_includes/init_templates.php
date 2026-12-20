@@ -39,18 +39,27 @@ $template_path = $templateRecord['template_catalog_path'];
  * Allow admins to switch templates using &t= URL parameter
  */
 if (zen_is_whitelisted_admin_ip()) {
-    // check if a template override was requested and that the template is selectable
-    $template_info = $templateSelect->getSelectableTemplates();
-    if (isset($_GET['t']) && in_array((string)$_GET['t'], array_keys($template_info))) {
-        $_SESSION['tpl_override'] = (string)$_GET['t'];
-    }
-    if (isset($_GET['t']) && $_GET['t'] === 'off') {
-        unset($_SESSION['tpl_override']);
+    /**
+     * If a template-override has been requested, see if the
+     * requested template is selectable and, if so, switch
+     * the template.
+     */
+    if (isset($_GET['t'])) {
+        if ($_GET['t'] === 'off') {
+            unset($_SESSION['tpl_override']);
+        } else {
+            $template_info = $templateSelect->getSelectableTemplates();
+            if (in_array((string)$_GET['t'], array_keys($template_info))) {
+                $_SESSION['tpl_override'] = (string)$_GET['t'];
+            }
+        }
     }
     if (isset($_SESSION['tpl_override'])) {
         $template_dir = $_SESSION['tpl_override'];
+        $template_info ??= $templateSelect->getSelectableTemplates();
         $template_path = $template_info[$template_dir]['template_catalog_path'];
     }
+    unset($template_info);
 }
 
 $template = new template_func($template_dir);
