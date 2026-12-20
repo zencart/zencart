@@ -750,8 +750,8 @@ function zen_get_discount_calc($product_id, $attribute_id = 0, $attributes_amoun
 {
     global $discount_type_id, $sale_maker_discount;
 
-    // no charge
-    if (!empty($attribute_id) && empty($attributes_amount)) {
+    // no charge; compared numerically, since prices can arrive as a string like '0.0000'
+    if (!empty($attribute_id) && (float)$attributes_amount == 0) {
         return 0;
     }
 
