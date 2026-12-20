@@ -77,6 +77,15 @@ class TemplateSelectStorefrontAccessTest extends zcUnitTestCase
         );
     }
 
+    public function testGetUnregisteredTemplateLanguagesIsEmptyAndQueryFreeOutsideTheAdmin(): void
+    {
+        $templateSelect = new TemplateSelect();
+        $queriesAfterConstruction = $this->executeCallCount;
+
+        $this->assertSame([], $templateSelect->getUnregisteredTemplateLanguages());
+        $this->assertSame($queriesAfterConstruction, $this->executeCallCount);
+    }
+
     private function makeMockDb(): \queryFactory
     {
         $db = $this->getMockBuilder(\queryFactory::class)
