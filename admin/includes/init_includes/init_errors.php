@@ -69,9 +69,9 @@ if (!defined('WARN_DOWNLOAD_DIRECTORY_NOT_READABLE')) define('WARN_DOWNLOAD_DIRE
 if (!defined('WARN_DATABASE_VERSION_PROBLEM')) define('WARN_DATABASE_VERSION_PROBLEM','true');
 // check if the installer directory exists, and warn of its existence
 if (WARN_INSTALL_EXISTENCE == 'true') {
-  $check_path = realpath(DIR_FS_CATALOG . '/zc_install');
-  if (is_dir($check_path)) {
-    $messageStack->add(sprintf(WARNING_INSTALL_DIRECTORY_EXISTS, ($check_path == '' ? '..../zc_install' : $check_path)), 'warning');
+  // includes a renamed copy of zc_install
+  foreach (zen_find_installer_directories() as $check_path) {
+    $messageStack->add(sprintf(WARNING_INSTALL_DIRECTORY_EXISTS, $check_path), 'warning');
   }
 }
 
@@ -81,6 +81,17 @@ if (WARN_CONFIG_WRITEABLE == 'true') {
   if (file_exists($check_path) && is__writeable($check_path)) {
     $messageStack->add(sprintf(WARNING_CONFIG_FILE_WRITEABLE, ($check_path == '' ? '..../includes/configure.php' : $check_path)), 'warning');
   }
+}
+
+// check for a store behind a proxy or CDN whose configure.php has no TRUSTED_PROXIES setting (added in v2.2.3)
+if (!defined('TRUSTED_PROXIES')) {
+    foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED_PROTO', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP'] as $forwarded_header) {
+        if (!empty($_SERVER[$forwarded_header])) {
+            $messageStack->add(WARNING_TRUSTED_PROXIES_NOT_DEFINED, 'warning');
+            break;
+        }
+    }
+    unset($forwarded_header);
 }
 
 // check if the sql cache folder is writeable
@@ -185,8 +196,8 @@ if (WARN_DATABASE_VERSION_PROBLEM != 'false') {
     $messageStack->add(ERROR_EDITORS_FOLDER_NOT_FOUND, 'caution');
   }
 
-// check activity log size
-  if (basename($PHP_SELF) == FILENAME_DEFAULT . '.php') {
+// check activity log size, for admins who may open the activity log
+  if (basename($PHP_SELF) == FILENAME_DEFAULT . '.php' && (zen_is_superuser() || check_page(FILENAME_ADMIN_ACTIVITY, ''))) {
     $show_admin_activity_log_link = false;
 
     $chk_admin_log = $db->Execute("SELECT count(log_id) AS counter FROM " . TABLE_ADMIN_ACTIVITY_LOG);
