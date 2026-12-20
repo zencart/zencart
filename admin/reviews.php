@@ -191,7 +191,7 @@ if (!empty($action)) {
                 <p class="control-label"><?php echo ENTRY_FROM; ?></p>
               </div>
               <div class="col-sm-9 col-md-6">
-                <span class="form-control" style="border:none; -webkit-box-shadow: none"><?php echo $rInfo->customers_name; ?></span>
+                <span class="form-control" style="border:none; -webkit-box-shadow: none"><?php echo zen_output_string_protected($rInfo->customers_name); ?></span>
               </div>
             </div>
             <div class="form-group">

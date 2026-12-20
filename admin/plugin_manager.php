@@ -119,6 +119,24 @@ $tableController = new PluginManagerController($sanitizedRequest, $messageStack,
 $tableController->init($pluginManager, $installerFactory);
 $tableController->processRequest();
 
+// caution about any enabled plugin that has a newer version directory under zc_plugins/<unique_key>/
+foreach ($pluginManager->getInstalledPlugins() as $plugin) {
+    $newerVersions = $pluginManager->getVersionsForUpgrade($plugin['unique_key'], $plugin['version']);
+    if ($newerVersions === []) {
+        continue;
+    }
+    usort($newerVersions, 'version_compare');
+    $messageStack->add(
+        sprintf(
+            TEXT_CAUTION_PLUGIN_UPGRADE_AVAILABLE,
+            zen_output_string_protected((string)zen_lookup_admin_menu_language_override('plugin_name', $plugin['unique_key'], $plugin['name'])),
+            zen_output_string_protected((string)$plugin['version']),
+            zen_output_string_protected((string)end($newerVersions))
+        ),
+        'caution'
+    );
+}
+
 ?>
 <!doctype html>
 <html <?= HTML_PARAMS ?>>

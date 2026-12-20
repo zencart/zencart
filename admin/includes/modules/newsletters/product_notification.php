@@ -150,9 +150,8 @@ function selectAll(FormName, SelectBox) {
         $audience[$customer['customers_info_id']] = '1';
       }
     } else {
-      $chosen = $_POST['chosen'];
-
-      $ids = zen_db_input(implode(',', $chosen));
+      $chosen = array_values(array_filter(array_map('intval', (array)($_POST['chosen'] ?? []))));
+      $ids = implode(',', $chosen ?: [0]);
 
       $products = $db->Execute("SELECT DISTINCT customers_id
                                 FROM " . TABLE_PRODUCTS_NOTIFICATIONS . "
@@ -249,9 +248,8 @@ function selectAll(FormName, SelectBox) {
           'email_address' => $customer['customers_email_address']);
       }
     } else {  //not global==true; instead, process all selected products
-      $chosen = $_POST['chosen'];
-
-      $ids = zen_db_input(implode(',', $chosen));
+      $chosen = array_values(array_filter(array_map('intval', (array)($_POST['chosen'] ?? []))));
+      $ids = implode(',', $chosen ?: [0]);
 
       $products = $db->Execute("SELECT DISTINCT pn.customers_id, c.customers_firstname,
                                                 c.customers_lastname, c.customers_email_address
