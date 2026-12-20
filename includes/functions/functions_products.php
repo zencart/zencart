@@ -850,14 +850,11 @@ function zen_remove_product($product_id, $ptc = 'true'): void
             $filename_medium = 'medium/' . $products_image_base . IMAGE_SUFFIX_MEDIUM . $products_image_extension;
             $filename_large = 'large/' . $products_image_base . IMAGE_SUFFIX_LARGE . $products_image_extension;
 
-            if (file_exists(DIR_FS_CATALOG_IMAGES . $products_image)) {
-                @unlink(DIR_FS_CATALOG_IMAGES . $products_image);
-            }
-            if (file_exists(DIR_FS_CATALOG_IMAGES . $filename_medium)) {
-                @unlink(DIR_FS_CATALOG_IMAGES . $filename_medium);
-            }
-            if (file_exists(DIR_FS_CATALOG_IMAGES . $filename_large)) {
-                @unlink(DIR_FS_CATALOG_IMAGES . $filename_large);
+            foreach ([$products_image, $filename_medium, $filename_large] as $image_name) {
+                $image_file = zen_get_catalog_image_file($image_name);
+                if ($image_file !== false) {
+                    @unlink($image_file);
+                }
             }
         }
     }
@@ -876,8 +873,8 @@ function zen_remove_product($product_id, $ptc = 'true'): void
 
             // If not used elsewhere, delete the file
             if ($check_query->fields['total'] == 0 && !empty($image_name)) {
-                $file_path = DIR_FS_CATALOG_IMAGES . $image_name;
-                if (file_exists($file_path)) {
+                $file_path = zen_get_catalog_image_file($image_name);
+                if ($file_path !== false) {
                     @unlink($file_path);
                 }
             }

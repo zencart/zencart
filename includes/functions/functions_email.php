@@ -158,7 +158,24 @@
                 );
                 $email_text = ($module !== 'xml_record') ? zen_output_string_protected(stripslashes(strip_tags($email_text))) : $email_text;
             } elseif ($module !== 'xml_record') {
-                $email_text = preg_replace('~</?([^(strong>|br ?\/?>|a href=|p |span|script|li|ol|ul|em|b>|i>|u>)])~', '@lt@\\1', $email_text);
+                /**
+                 * Remove HTML markup from the text/plain part, while keeping a literal '<' that is part
+                 * of the content -- a product name such as "Widget <Large>" would otherwise be truncated
+                 * by strip_tags() (CHANGE-417, 2013).
+                 *
+                 * This must be an alternation, not a character class. The previous form
+                 * '[^(strong>|br ?\/?>|...)]' is read by PCRE as a set of single characters, so whether
+                 * a tag was stripped depended on its first letter and its letter case.
+                 *
+                 * The tag must also be seen to CLOSE before it is trusted as markup, and the two branches
+                 * after the tag name are not interchangeable: whitespace may be followed by anything
+                 * (attributes), but a slash may be followed only by optional whitespace and then '>', i.e.
+                 * a genuine self-closing tag. A looser form eats ordinary labels such as "<A/V>", "<I/O>"
+                 * and "<P/N 123>", and a bare word boundary eats "<BR-2032" and "<UL-94" -- deleting from
+                 * that '<' to the next '>', or to the end of the message when there is none.
+                 */
+                $tags_to_strip = 'strong|br|a|p|span|script|iframe|object|embed|style|img|li|ol|ul|em|b|i|u';
+                $email_text = preg_replace('~<(?!/?(?:' . $tags_to_strip . ')(?:\s[^<>]*|/\s*)?>)~i', '@lt@', $email_text);
                 $email_text = strip_tags($email_text);
                 $email_text = str_replace('@lt@', '<', $email_text);
             }
@@ -190,9 +207,8 @@
                     $zen_fix_current = $zen_fix_currencies[$i];
                     $zen_fix_replace = $zen_fix_currencies[$i + 1];
                     if (strlen($zen_fix_current) !== 0) {
-                        while (strpos($email_text, $zen_fix_current)) {
-                            $email_text = str_replace($zen_fix_current, $zen_fix_replace, $email_text);
-                        }
+                        // Single pass: str_replace() replaces every occurrence (was previously an over-aggressive while() loop)
+                        $email_text = str_replace($zen_fix_current, $zen_fix_replace, $email_text);
                     }
                 }
             }
@@ -898,12 +914,10 @@
         $valid_ip4_form = '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}';
         $valid_email_pattern = '^([\w\!\#$\%\&\'\*\+\-\/\=\?\^\`{\|\}\~]+\.)*[\w\!\#$\%\&\'\*\+\-\/\=\?\^\`{\|\}\~]+@((((([a-z0-9]{1}[a-z0-9\-]{0,62}[a-z0-9]{1})|[a-z])\.)+(XN\-\-[a-z0-9]{2,20}|[a-z]{2,20}))|(\d{1,3}\.){3}\d{1,3}(\:\d{1,5})?)$';
 
-        // strip beginning and ending quotes, if and only if both present
-        if (strpos($user, '"') === 0 && substr($user, -1) === '"') {
-            $user = trim($user, '"');
-            $user = str_replace(' ', '', $user); //spaces in quoted addresses OK per RFC (?)
-            $email = $user . '@' . $domain; // contine with stripped quotes for remainder
-        }
+        // Quoted local parts (RFC 5321 quoted-string) are not accepted: they permit
+        // quotes, whitespace and other characters that are unsafe when the address
+        // is later rendered, and are not used by real-world customer mailboxes.
+        // The pattern below rejects any '"' or whitespace in the address.
 
         // fail if contains spaces in domain name
         if (strpos($domain, ' ') !== false) {

@@ -61,7 +61,7 @@ if (($_GET['action'] ?? '') === 'process') {
     */
 
     $customer = new Customer();
-    $login_attempt = $customer->doLoginLookupByEmail($email_address);
+    $login_attempt = zen_validate_email($email_address) ? $customer->doLoginLookupByEmail($email_address) : false;
 
     if ($login_attempt === false) {
         $error = true;

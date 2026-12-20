@@ -277,6 +277,33 @@ function zen_check_url_get_terms()
     return false;
 }
 
+/**
+ * Check whether the specified page may build its category path and breadcrumb from catalog-filter GET
+ * params (eg: products_id, manufacturers_id, cPath, and other registered "get terms").
+ * Used to skip the associated database lookups on the pages that never use them: the shopping cart,
+ * checkout and account pages. A bot spoofing catalog params on those pages then triggers no wasted lookups.
+ *
+ * This is a skip-list, not an allow-list. Every other page keeps the lookups, as before: product-type
+ * info pages, core pages such as ask_a_question, and plugin pages, which need no registration. An
+ * allow-list could not be extended by a plugin's auto-loaded observer, since this runs from
+ * init_category_path.php, before observers are loaded.
+ *
+ * @since ZC v2.3.0
+ */
+function zen_page_uses_catalog_breadcrumb_lookups(string $current_page): bool
+{
+    if (in_array($current_page, ['shopping_cart', 'login', 'logoff', 'password_forgotten'], true)) {
+        return false;
+    }
+    foreach (['checkout', 'account', 'address_book', 'create_account'] as $prefix) {
+        if (str_starts_with($current_page, $prefix)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 
 /**
  * Returns the status id number of an order-status, based on the name
