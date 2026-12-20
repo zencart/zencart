@@ -58,11 +58,14 @@ function zen_parse_search_string($search_str = '', &$objects = [])
             $tmpstring = trim(preg_replace('/"/', ' ', $pieces[$k]));
 
 // Check for one possible exception to the rule. That there is a single quoted word.
-            if (substr($pieces[$k], -1 ) == '"') {
+            if (strlen($pieces[$k]) > 1 && substr($pieces[$k], -1) == '"') {
 // Turn the flag off for future iterations
                 $flag = 'off';
 
-                $objects[] = trim($pieces[$k]);
+// Push the word with its quotes stripped; an empty "" adds nothing
+                if ($tmpstring !== '') {
+                    $objects[] = $tmpstring;
+                }
 
                 for ($j=0, $n=count($post_objects); $j<$n; $j++) {
                     $objects[] = $post_objects[$j];
