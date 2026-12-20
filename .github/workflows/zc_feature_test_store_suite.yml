@@ -1,13 +1,28 @@
 name: Zen Cart Store Feature Tests
 
-on: [push, pull_request]
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'not_for_release/manual_tests/**'
+  push:
+    branches: [master, 2.2, 2.2-security, 2.3]
+    paths-ignore:
+      - '**.md'
+      - 'not_for_release/manual_tests/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     permissions:
       contents: read
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ZC_RUNNER_LABELS && fromJSON(vars.ZC_RUNNER_LABELS) || 'ubuntu-latest' }}
+    timeout-minutes: 20
 
     strategy:
       matrix:
@@ -33,9 +48,12 @@ jobs:
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
+        env:
+          runner: ${{ vars.ZC_RUNNER_LABELS && 'self-hosted' || '' }}
         with:
           php-version: ${{ matrix.php-version }}
           ini-values: log_errors=On
+          extensions: gd, curl, mbstring, intl, zip, xml, mysqli, pdo_mysql, fileinfo, iconv, openssl
           tools: composer, phpunit
 
       - name: Install Composer Dependencies
@@ -112,4 +130,4 @@ jobs:
             /tmp/store_smoke_headers.txt
             /tmp/store_smoke_body.html
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 1

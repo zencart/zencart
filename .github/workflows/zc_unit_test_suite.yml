@@ -1,12 +1,27 @@
 name: Zen Cart Unit Tests
 
-on: [push, pull_request]
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'not_for_release/manual_tests/**'
+  push:
+    branches: [master, 2.2, 2.2-security, 2.3]
+    paths-ignore:
+      - '**.md'
+      - 'not_for_release/manual_tests/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   unit-tests:
     permissions:
       contents: read
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ZC_RUNNER_LABELS && fromJSON(vars.ZC_RUNNER_LABELS) || 'ubuntu-latest' }}
+    timeout-minutes: 20
     strategy:
       matrix:
         php-version: ['8.2', '8.3', '8.4', '8.5']
@@ -20,6 +35,8 @@ jobs:
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
+        env:
+          runner: ${{ vars.ZC_RUNNER_LABELS && 'self-hosted' || '' }}
         with:
           php-version: ${{ matrix.php-version }}
           tools: composer, phpunit
@@ -44,4 +61,4 @@ jobs:
           name: artifacts-${{ matrix.php-version }}
           path: not_for_release/testFramework/logs/console
           if-no-files-found: ignore
-          retention-days: 90
+          retention-days: 1
