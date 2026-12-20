@@ -520,7 +520,7 @@ class products_options_stock_observer extends base
             $category_id = zen_get_products_category_id($product['products_id']);
         } else {
             $categories = explode('_', $_GET['cPath']);
-            $category_id = end($categories);
+            $category_id = (int)end($categories);
         }
         $additional_icons .=
             '<a href="' . zen_href_link(FILENAME_PRODUCTS_OPTIONS_STOCK, 'pID=' . $product['products_id']) . '&category_id=' . $category_id . '">' .

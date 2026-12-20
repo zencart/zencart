@@ -34,11 +34,12 @@ switch ($action) {
         //
         $max_name_length = zen_field_length(TABLE_PRODUCTS_OPTIONS_STOCK_NAMES, 'pos_name');
 
-        foreach ($pos_names as $current_name) {
+        foreach ($pos_names as $name_language_id => $current_name) {
             // -----
             // The names entered are cleaned of any HTML tags prior to checking/storage.
             //
             $current_name = zen_clean_html($current_name);
+            $pos_names[$name_language_id] = $current_name;
 
             if ($posObserver->stringPos($current_name, '[date]') !== false) {
                 $num_date_inserts++;

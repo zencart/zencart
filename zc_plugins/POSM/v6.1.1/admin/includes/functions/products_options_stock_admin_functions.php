@@ -182,6 +182,8 @@ function insert_stock_option($pID, $quantity, $pos_name_id, $options_values_arra
         );
         $pos_id = $db->insert_ID();
         foreach ($options_values_array as $options_id => $options_values_id) {
+            $options_id = (int)$options_id;
+            $options_values_id = (int)$options_values_id;
             $db->Execute(
                 "INSERT INTO " . TABLE_PRODUCTS_OPTIONS_STOCK_ATTRIBUTES . "
                     (pos_id, products_id, options_id, options_values_id)

@@ -1,9 +1,9 @@
 <?php
 // -----
 // Part of the "Product Options Stock Manager" plugin by Cindy Merkin (cindy@vinosdefrutastropicales.com)
-// Copyright (c) 2014-2024 Vinos de Frutas Tropicales
+// Copyright (c) 2014-2026 Vinos de Frutas Tropicales
 //
-// Last updated: POSM 5.0.0
+// Last updated: POSM 6.1.1
 //
 // Loaded by the plugin's observer **only if** the plugin's operation is enabled for the storefront!
 //
@@ -54,7 +54,7 @@ $oos_messages = $db->Execute(
       WHERE language_id = " . (int)$_SESSION['languages_id']
 );
 foreach ($oos_messages as $oos_message) {
-    echo 'oosMessages[' . $oos_message['pos_name_id'] . "] = '" . addslashes($oos_message['pos_name']) . "';\n";
+    echo 'oosMessages[' . (int)$oos_message['pos_name_id'] . '] = ' . json_encode($oos_message['pos_name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) . ";\n";
 }
 
 $check_select = false;
@@ -133,15 +133,23 @@ $in_stock_message = '';
 if (POSM_SHOW_IN_STOCK_MESSAGE === 'true' && POSM_DEPENDENT_ATTRS_STOCK_STATUS === 'true') {
     $in_stock_message = (POSM_DEPENDENT_ATTRS_STOCK_STATUS_QTY === 'true') ? PRODUCTS_OPTIONS_STOCK_IN_STOCK_QTY : PRODUCTS_OPTIONS_STOCK_IN_STOCK;
 }
+
+$json_encode_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+$posm_attribute_selector = json_encode((string)POSM_ATTRIBUTE_SELECTOR, $json_encode_flags);
+if (POSM_ATTRIBUTE_WRAPPER_SELECTOR !== '') {
+    $attributeWrapper = json_encode((string)POSM_ATTRIBUTE_WRAPPER_SELECTOR, $json_encode_flags);
+} else {
+    $attributeWrapper = $posm_attribute_selector;
+}
 ?>
 let inStockMessage = '<?= addslashes($in_stock_message) ?>';
 let lastSelection = false;
 let outOfStockClass = '';
 let outOfStockMessage = '';
-let wrapperAttribsOptions = '<?= POSM_ATTRIBUTE_SELECTOR ?>';
-let optionNameSelector = '<?= POSM_OPTION_NAME_SELECTOR ?>';
-let attributeWrapper = '<?= (POSM_ATTRIBUTE_WRAPPER_SELECTOR !== '') ? POSM_ATTRIBUTE_WRAPPER_SELECTOR : POSM_ATTRIBUTE_SELECTOR ?>';
-let attribImgSelector = '<?= POSM_ATTRIBUTE_IMAGE_SELECTOR ?>';
+let wrapperAttribsOptions = <?= $posm_attribute_selector ?>;
+let optionNameSelector = <?= json_encode((string)POSM_OPTION_NAME_SELECTOR, $json_encode_flags) ?>;
+let attributeWrapper = <?= $attributeWrapper ?>;
+let attribImgSelector = <?= json_encode((string)POSM_ATTRIBUTE_IMAGE_SELECTOR, $json_encode_flags) ?>;
 let ignoreOptionsList = [<?= POSM_OPTIONAL_OPTION_NAMES_LIST ?>];
 let checkSelect = <?= ($check_select === true) ? 'true' : 'false' ?>;
 let inputTypes = '<?= $input_types ?>';

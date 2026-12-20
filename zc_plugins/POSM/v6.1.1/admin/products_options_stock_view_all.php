@@ -40,6 +40,7 @@ if (isset($_GET['action'], $_POST['quantity'], $_POST['update_x']) && $_GET['act
             $messageStack->add(ERROR_INVALID_QUANTITY, 'error');
             $error = true;
             $onload = " document.modify_form['quantity[$pos_id]'].focus();";
+            break;
         }
 
         $posm_sql_data = [

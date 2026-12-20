@@ -54,7 +54,7 @@ $oos_messages = $db->Execute(
       WHERE language_id = " . (int)$_SESSION['languages_id']
 );
 foreach ($oos_messages as $oos_message) {
-    echo 'oosMessages[' . $oos_message['pos_name_id'] . "] = '" . addslashes($oos_message['pos_name']) . "';\n";
+    echo 'oosMessages[' . (int)$oos_message['pos_name_id'] . '] = ' . json_encode($oos_message['pos_name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) . ";\n";
 }
 
 $check_select = false;

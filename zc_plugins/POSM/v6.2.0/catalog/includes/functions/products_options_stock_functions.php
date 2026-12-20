@@ -89,10 +89,14 @@ function generate_pos_option_hash($pID, $options_array): string
             $key = str_replace([zen_config('TEXT_PREFIX', ''), 'file_'], '', $key);
         }
         if (!in_array($key, $optional_options_ids)) {
+            // -----
+            // For the query, cast $key to an integer.
+            // The hash input below still uses the original value, so existing pos_hash values match.
+            //
             $check = $db->Execute(
                 "SELECT products_options_id
                    FROM " . TABLE_PRODUCTS_OPTIONS . "
-                  WHERE products_options_id = $key $and_clause
+                  WHERE products_options_id = " . (int)$key . " $and_clause
                   LIMIT 1"
             );
             if (!$check->EOF) {

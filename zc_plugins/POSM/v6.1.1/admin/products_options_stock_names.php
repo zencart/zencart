@@ -34,7 +34,13 @@ switch ($action) {
         //
         $max_name_length = zen_field_length(TABLE_PRODUCTS_OPTIONS_STOCK_NAMES, 'pos_name');
 
-        foreach ($pos_names as $current_name) {
+        foreach ($pos_names as $name_language_id => $current_name) {
+            // -----
+            // The names entered are cleaned of any HTML tags prior to checking/storage.
+            //
+            $current_name = zen_clean_html($current_name);
+            $pos_names[$name_language_id] = $current_name;
+
             if ($posObserver->stringPos($current_name, '[date]') !== false) {
                 $num_date_inserts++;
             }
@@ -164,7 +170,7 @@ foreach ($names_list as $name) {
 ?>
                     <tr class="dataTableRow">
                         <td class="dataTableContent"><?= $names_list->fields['pos_name_id'] ?></td>
-                        <td class="dataTableContent"><?= $names_list->fields['pos_name'] ?></td>
+                        <td class="dataTableContent"><?= zen_output_string_protected($names_list->fields['pos_name']) ?></td>
                         <td class="dataTableContent text-right"><?= $action_link ?>&nbsp;</td>
                     </tr>
 <?php
@@ -237,20 +243,20 @@ switch ($action) {
 
         $contents = ['form' => zen_draw_form('status', FILENAME_PRODUCTS_OPTIONS_STOCK_NAMES, 'action=deleteconfirm', 'post', 'class="form-horizontal"') . zen_draw_hidden_field('nID', $nInfo->pos_name_id)];
         $contents[] = ['text' => TEXT_INFO_DELETE_INTRO];
-        $contents[] = ['text' => '<br><b>' . $nInfo->pos_name . '</b>'];
+        $contents[] = ['text' => '<br><b>' . zen_output_string_protected($nInfo->pos_name) . '</b>'];
         $contents[] = ['align' => 'text-center', 'text' => '<br><button type="submit" class="btn btn-danger">' . IMAGE_DELETE . '</button> <a href="' . zen_href_link(FILENAME_PRODUCTS_OPTIONS_STOCK_NAMES, 'nID=' . $nInfo->pos_name_id) . '" class="btn btn-default" role="button">' . IMAGE_CANCEL . '</a>'];
         break;
 
     default:
         if (isset($nInfo) && is_object($nInfo)) {
-          $heading[] = ['text' => '<h4>' . $nInfo->pos_name . '</h4>'];
+          $heading[] = ['text' => '<h4>' . zen_output_string_protected($nInfo->pos_name) . '</h4>'];
 
           $contents[] = ['align' => 'text-center', 'text' => '<a href="' . zen_href_link(FILENAME_PRODUCTS_OPTIONS_STOCK_NAMES, 'nID=' . $nInfo->pos_name_id . '&action=edit') . '" class="btn btn-primary" role="button">' . IMAGE_EDIT . '</a> <a href="' . zen_href_link(FILENAME_PRODUCTS_OPTIONS_STOCK_NAMES, 'nID=' . $nInfo->pos_name_id . '&action=delete') . '" class="btn btn-warning" role="button">' . IMAGE_DELETE . '</a>'];
 
           $inputs_string = '';
           $languages = zen_get_languages();
           foreach ($languages as $current_language) {
-                $inputs_string .= '<br>' . zen_image(DIR_WS_CATALOG_LANGUAGES . $current_language['directory'] . '/images/' . $current_language['image'], $current_language['name']) . '&nbsp;' . get_pos_oos_name($nInfo->pos_name_id, $current_language['id']);
+                $inputs_string .= '<br>' . zen_image(DIR_WS_CATALOG_LANGUAGES . $current_language['directory'] . '/images/' . $current_language['image'], $current_language['name']) . '&nbsp;' . zen_output_string_protected(get_pos_oos_name($nInfo->pos_name_id, $current_language['id']));
           }
           $contents[] = ['text' => $inputs_string];
         }

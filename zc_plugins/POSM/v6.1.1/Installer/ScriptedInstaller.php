@@ -3,10 +3,15 @@ use Zencart\PluginSupport\ScriptedInstaller as ScriptedInstallBase;
 
 class ScriptedInstaller extends ScriptedInstallBase
 {
+    private const MIN_ZC_VERSION = '2.2.0';
+
     private string $configGroupTitle = 'Products\\\' Options\\\' Stock Manager';
 
     protected function executeInstall()
     {
+        if ($this->zcVersionIsSupported() === false) {
+            return false;
+        }
         if (defined('POSMPW_MODULE_VERSION')) {
             $posmpw_module_version = explode(',', POSMPW_MODULE_VERSION);
             if (version_compare($posmpw_module_version[0], '2.3.1', '<')) {
@@ -28,7 +33,7 @@ class ScriptedInstaller extends ScriptedInstallBase
         );
 
         $sql =
-            "INSERT IGNORE INTO " . TABLE_CONFIGURATION . " 
+            "INSERT IGNORE INTO " . TABLE_CONFIGURATION . "
                 (configuration_title, configuration_key, configuration_value, configuration_description, configuration_group_id, sort_order, date_added, use_function, set_function)
              VALUES
                 ('General: Enable Products\' Options\' Stock Manager?', 'POSM_ENABLE', 'true', 'Enable the <em>Products\' Options\' Stock</em> processing for the storefront?', $cgi, 20, now(), NULL, 'zen_cfg_select_option([\'true\', \'false\'],'),
@@ -189,6 +194,9 @@ class ScriptedInstaller extends ScriptedInstallBase
     //
     protected function executeUpgrade($oldVersion)
     {
+        if ($this->zcVersionIsSupported() === false) {
+            return false;
+        }
         parent::executeUpgrade($oldVersion);
     }
 
@@ -256,10 +264,23 @@ class ScriptedInstaller extends ScriptedInstallBase
         $this->executeInstallerSql($sql);
         $sql = "SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP . " WHERE configuration_group_title = '$config_group_title' LIMIT 1";
         $config_group = $this->executeInstallerSelectSql($sql);
-        $cgi = (int)$config_group->fields['configuration_group_id']; 
+        $cgi = (int)$config_group->fields['configuration_group_id'];
         $sql = "UPDATE " . TABLE_CONFIGURATION_GROUP . " SET sort_order = $cgi WHERE configuration_group_id = $cgi LIMIT 1";
         $this->executeInstallerSql($sql);
         return $cgi;
+    }
+
+    // -----
+    // This version of POSM requires Zen Cart 2.2.0 or later.
+    //
+    protected function zcVersionIsSupported(): bool
+    {
+        $zc_version = PROJECT_VERSION_MAJOR . '.' . PROJECT_VERSION_MINOR;
+        if (version_compare($zc_version, self::MIN_ZC_VERSION, '<')) {
+            $this->errorContainer->addError('error', sprintf(ZC_PLUGIN_POSM_INSTALL_ZC_VERSION, self::MIN_ZC_VERSION, $zc_version), true);
+            return false;
+        }
+        return true;
     }
 
     protected function nonEncapsulatedVersionPresent(): bool
@@ -283,7 +304,7 @@ class ScriptedInstaller extends ScriptedInstallBase
         }
         return false;
     }
-    
+
     protected function updateFromNonEncapsulatedVersion()
     {
         switch (true) {
@@ -506,8 +527,8 @@ class ScriptedInstaller extends ScriptedInstallBase
                     }
                     $this->executeInstallerSql(
                         "UPDATE " . TABLE_PRODUCTS . "
-                            SET products_quantity = " . $products_quantity . "
-                          WHERE products_id = $pID
+                            SET products_quantity = " . $quantity_sum->fields['quantity'] . "
+                          WHERE products_id = " . (int)$posm_product['products_id'] . "
                           LIMIT 1"
                     );
                 }

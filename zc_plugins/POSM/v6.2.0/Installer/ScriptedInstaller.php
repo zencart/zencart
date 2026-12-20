@@ -3,10 +3,15 @@ use Zencart\PluginSupport\ScriptedInstaller as ScriptedInstallBase;
 
 class ScriptedInstaller extends ScriptedInstallBase
 {
+    private const MIN_ZC_VERSION = '2.2.0';
+
     private string $configGroupTitle = 'Products\\\' Options\\\' Stock Manager';
 
     protected function executeInstall()
     {
+        if ($this->zcVersionIsSupported() === false) {
+            return false;
+        }
         if (defined('POSMPW_MODULE_VERSION')) {
             $posmpw_module_version = explode(',', POSMPW_MODULE_VERSION);
             if (version_compare($posmpw_module_version[0], '2.3.1', '<')) {
@@ -189,6 +194,9 @@ class ScriptedInstaller extends ScriptedInstallBase
     //
     protected function executeUpgrade($oldVersion)
     {
+        if ($this->zcVersionIsSupported() === false) {
+            return false;
+        }
         parent::executeUpgrade($oldVersion);
     }
 
@@ -260,6 +268,19 @@ class ScriptedInstaller extends ScriptedInstallBase
         $sql = "UPDATE " . TABLE_CONFIGURATION_GROUP . " SET sort_order = $cgi WHERE configuration_group_id = $cgi LIMIT 1";
         $this->executeInstallerSql($sql);
         return $cgi;
+    }
+
+    // -----
+    // This version of POSM requires Zen Cart 2.2.0 or later.
+    //
+    protected function zcVersionIsSupported(): bool
+    {
+        $zc_version = PROJECT_VERSION_MAJOR . '.' . PROJECT_VERSION_MINOR;
+        if (version_compare($zc_version, self::MIN_ZC_VERSION, '<')) {
+            $this->errorContainer->addError('error', sprintf(ZC_PLUGIN_POSM_INSTALL_ZC_VERSION, self::MIN_ZC_VERSION, $zc_version), true);
+            return false;
+        }
+        return true;
     }
 
     protected function nonEncapsulatedVersionPresent(): bool

@@ -721,6 +721,7 @@ class products_options_stock_observer extends base
     public function get_product_in_stock_message($pid, $attributes): string
     {
         global $db;
+        $pid = (int)$pid;
         $msg = '';
         if ($this->enabled === true) {
             if (is_pos_product($pid)) {
@@ -754,6 +755,7 @@ class products_options_stock_observer extends base
     {
         global $db;
 
+        $pid = (int)$pid;
         $quantity = false;
         if ($this->enabled === true) {
             if (is_pos_product($pid)) {
