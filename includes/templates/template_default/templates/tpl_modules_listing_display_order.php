@@ -31,12 +31,6 @@ echo zen_hide_session_id();
 <label for="disp-order-sorter" class="inputLabel"><?= TEXT_INFO_SORT_BY; ?></label>
 <select name="disp_order" onchange="this.form.submit();" aria-label="<?= TEXT_INFO_SORT_BY;?>" id="disp-order-sorter">
 <?php
-if (false && $disp_order > 0) { // reset to store default
-?>
-    <option value="<?= $disp_order_default;?>" <?= ($disp_order === $disp_order_default ? 'selected="selected"' : '') ?>><?= PULL_DOWN_ALL_RESET ?></option>
-<?php
-}
-
 // NOTE: to remove a sort order option add an HTML comment around the option to be removed
 ?>
     <option value="8" <?= ($disp_order === 8 ? 'selected="selected"' : ''); ?>><?= TEXT_INFO_SORT_BY_RECOMMENDED;?></option>
