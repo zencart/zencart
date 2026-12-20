@@ -44,8 +44,8 @@ $sql = "SELECT date_format(o.date_purchased, '%Y-%m-%d')
           AND opd.orders_products_download_id = :downloadID
           AND opd.orders_products_filename != ''";
 
-$sql = $db->bindVars($sql, ':downloadID', $_GET['id'], 'integer');
-$sql = $db->bindVars($sql, ':ordersID', $_GET['order'], 'integer');
+$sql = $db->bindVars($sql, ':downloadID', (int)($_GET['id'] ?? 0), 'integer');
+$sql = $db->bindVars($sql, ':ordersID', (int)($_GET['order'] ?? 0), 'integer');
 if (isset($_SESSION['email_address'])) {
     $sql = $db->bindVars($sql, ':emailAddress', $_SESSION['email_address'], 'string');
 } else {
@@ -105,7 +105,7 @@ if (!isset($downloadsShouldDecrement) || $downloadsShouldDecrement === true) {
                SET download_count = download_count-1
              WHERE orders_products_download_id = :downloadID
              LIMIT 1";
-    $sql = $db->bindVars($sql, ':downloadID', $_GET['id'], 'integer');
+    $sql = $db->bindVars($sql, ':downloadID', (int)($_GET['id'] ?? 0), 'integer');
     $db->Execute($sql);
 }
 
@@ -130,16 +130,18 @@ if ($downloadFilesize < 1 && $service == 'local') {
  * Presently only checks for IE-specific cases.
  */
 $detectedBrowser = '';
-preg_match('/msie (.*?)/i', $_SERVER['HTTP_USER_AGENT'], $matches);
+$version = 0;
+$user_agent = is_string($_SERVER['HTTP_USER_AGENT'] ?? null) ? $_SERVER['HTTP_USER_AGENT'] : '';
+preg_match('/msie (.*?)/i', $user_agent, $matches);
 if (count($matches) < 2) {
-    preg_match('/Trident\/\d{1,2}.\d{1,2}; rv:([0-9]*)/', $_SERVER['HTTP_USER_AGENT'], $matches);
+    preg_match('/Trident\/\d{1,2}.\d{1,2}; rv:([0-9]*)/', $user_agent, $matches);
     $version = (count($matches) > 1) ? $matches[1] : 0;
     if ($version > 5) {
         $detectedBrowser = 'IE' . (int)$version;
     }
 }
 
-$zco_notifier->notify('NOTIFY_DOWNLOAD_BROWSER_DETECTION', array(), $detectedBrowser, $_SERVER['HTTP_USER_AGENT'], $version, $browser_headers_override, $browser_extra_headers);
+$zco_notifier->notify('NOTIFY_DOWNLOAD_BROWSER_DETECTION', array(), $detectedBrowser, $user_agent, $version, $browser_headers_override, $browser_extra_headers);
 
 /**
  * Do we need to transform something?

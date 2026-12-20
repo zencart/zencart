@@ -299,14 +299,17 @@ class authorizenet_aim extends base {
    */
   function confirmation() {
     global $zcDate;
+    $cc_owner_display = is_scalar($_POST['authorizenet_aim_cc_owner'] ?? null) ? (string)$_POST['authorizenet_aim_cc_owner'] : '';
+    $cc_exp_month = is_scalar($_POST['authorizenet_aim_cc_expires_month'] ?? null) ? (int)$_POST['authorizenet_aim_cc_expires_month'] : 0;
+    $cc_exp_year = is_scalar($_POST['authorizenet_aim_cc_expires_year'] ?? null) ? (int)$_POST['authorizenet_aim_cc_expires_year'] : 0;
     $confirmation = array('fields' => array(array('title' => MODULE_PAYMENT_AUTHORIZENET_AIM_TEXT_CREDIT_CARD_TYPE,
                                                   'field' => $this->cc_card_type),
                                             array('title' => MODULE_PAYMENT_AUTHORIZENET_AIM_TEXT_CREDIT_CARD_OWNER,
-                                                  'field' => $_POST['authorizenet_aim_cc_owner']),
+                                                  'field' => $cc_owner_display),
                                             array('title' => MODULE_PAYMENT_AUTHORIZENET_AIM_TEXT_CREDIT_CARD_NUMBER,
                                                   'field' => substr($this->cc_card_number, 0, 4) . str_repeat('X', (strlen($this->cc_card_number) - 8)) . substr($this->cc_card_number, -4)),
                                             array('title' => MODULE_PAYMENT_AUTHORIZENET_AIM_TEXT_CREDIT_CARD_EXPIRES,
-                                                  'field' => $zcDate->output('%B, %Y', mktime(0,0,0,$_POST['authorizenet_aim_cc_expires_month'], 1, '20' . $_POST['authorizenet_aim_cc_expires_year']))) ));
+                                                  'field' => $zcDate->output('%B, %Y', mktime(0,0,0,$cc_exp_month, 1, '20' . $cc_exp_year))) ));
     return $confirmation;
   }
   /**
@@ -318,12 +321,14 @@ class authorizenet_aim extends base {
    * @since ZC v1.2.0d
    */
   function process_button() {
-    $process_button_string = zen_draw_hidden_field('cc_owner', $_POST['authorizenet_aim_cc_owner']) .
+    $cc_owner_field = is_scalar($_POST['authorizenet_aim_cc_owner'] ?? null) ? (string)$_POST['authorizenet_aim_cc_owner'] : '';
+    $process_button_string = zen_draw_hidden_field('cc_owner', $cc_owner_field) .
                              zen_draw_hidden_field('cc_expires', $this->cc_expiry_month . substr($this->cc_expiry_year, -2)) .
                              zen_draw_hidden_field('cc_type', $this->cc_card_type) .
                              zen_draw_hidden_field('cc_number', $this->cc_card_number);
     if (zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_USE_CVV') === 'True') {
-      $process_button_string .= zen_draw_hidden_field('cc_cvv', $_POST['authorizenet_aim_cc_cvv']);
+      $cc_cvv_field = is_scalar($_POST['authorizenet_aim_cc_cvv'] ?? null) ? (string)$_POST['authorizenet_aim_cc_cvv'] : '';
+      $process_button_string .= zen_draw_hidden_field('cc_cvv', $cc_cvv_field);
     }
     $process_button_string .= zen_draw_hidden_field(zen_session_name(), zen_session_id());
 
@@ -342,8 +347,16 @@ class authorizenet_aim extends base {
    */
   function before_process() {
     global $response, $db, $order, $messageStack;
-    $order->info['cc_owner']   = $_POST['cc_owner'];
-    $order->info['cc_number']  = str_pad(substr($_POST['cc_number'], -4), strlen($_POST['cc_number']), "X", STR_PAD_LEFT);
+    $cc_owner_posted = $_POST['cc_owner'] ?? '';
+    $cc_number_posted = $_POST['cc_number'] ?? '';
+    $cc_expires_posted = $_POST['cc_expires'] ?? '';
+    $cc_cvv_posted = $_POST['cc_cvv'] ?? '';
+    $cc_owner_posted = is_scalar($cc_owner_posted) ? (string)$cc_owner_posted : '';
+    $cc_number_posted = is_scalar($cc_number_posted) ? (string)$cc_number_posted : '';
+    $cc_expires_posted = is_scalar($cc_expires_posted) ? (string)$cc_expires_posted : '';
+    $cc_cvv_posted = is_scalar($cc_cvv_posted) ? (string)$cc_cvv_posted : '';
+    $order->info['cc_owner']   = $cc_owner_posted;
+    $order->info['cc_number']  = str_pad(substr($cc_number_posted, -4), strlen($cc_number_posted), "X", STR_PAD_LEFT);
     $order->info['cc_expires'] = '';  // $_POST['cc_expires'];
     $order->info['cc_cvv']     = '***';
     $sessID = zen_session_id();
@@ -384,9 +397,9 @@ class authorizenet_aim extends base {
                          'x_amount' => round($order->info['total'], 2),
                          'x_currency_code' => $order->info['currency'],
                          'x_market_type' => 0,
-                         'x_card_num' => $_POST['cc_number'],
-                         'x_exp_date' => $_POST['cc_expires'],
-                         'x_card_code' => $_POST['cc_cvv'],
+                         'x_card_num' => $cc_number_posted,
+                         'x_exp_date' => $cc_expires_posted,
+                         'x_card_code' => $cc_cvv_posted,
                          'x_email_customer' => zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_EMAIL_CUSTOMER') === 'True' ? 'TRUE': 'FALSE',
                          'x_email_merchant' => zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_EMAIL_MERCHANT') === 'True' ? 'TRUE': 'FALSE',
                          'x_cust_id' => $_SESSION['customer_id'],
@@ -785,10 +798,13 @@ class authorizenet_aim extends base {
     array_unshift($resp_output, 'Response from gateway' . (isset($response['ErrorDetails']) ? ': ' . $response['ErrorDetails'] : ''));
 
     // DEBUG LOGGING
+      $response_code = $response[0] ?? 'Unknown';
+      $response_transaction_id = $response[6] ?? '';
+      $response_order_id = $response[7] ?? '';
       $errorMessage = date('M-d-Y h:i:s') .
                       "\n=================================\n\n" .
                       ($this->commError !='' ? 'Comm results: ' . $this->commErrNo . ' ' . $this->commError . "\n\n" : '') .
-                      'Response Code: ' . ($response[0] ?? "Unknown") . ".\nResponse Text: " . ($response[3] ?? '') . "\n\n" .
+                      'Response Code: ' . $response_code . ".\nResponse Text: " . ($response[3] ?? '') . "\n\n" .
                       'Sending to Authorizenet: ' . print_r($this->reportable_submit_data, true) . "\n\n" .
                       'Results Received back from Authorizenet: ' . print_r($resp_output, true) . "\n\n" .
                       'CURL communication info: ' . print_r($this->commInfo, true) . "\n";
@@ -796,32 +812,31 @@ class authorizenet_aim extends base {
       $errorMessage .= "\nRAW data received: \n" . $this->authorize . "\n\n";
 
       if (strstr(zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_DEBUGGING', ''), 'Log') || strstr(zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_DEBUGGING', ''), 'All') || zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_TESTMODE') === 'Sandbox' || (defined('AUTHORIZENET_DEVELOPER_MODE') && AUTHORIZENET_DEVELOPER_MODE == 'certify')) {
-        $key = $response[6] . '_' . time() . '_' . zen_create_random_value(4);
+        $key = $response_transaction_id . '_' . time() . '_' . zen_create_random_value(4);
         $file = $this->_logDir . '/' . 'AIM_Debug_' . $key . '.log';
         if ($fp = @fopen($file, 'a')) {
           fwrite($fp, $errorMessage);
           fclose($fp);
         }
       }
-      if (($response[0] != '1' && stristr(zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_DEBUGGING', ''), 'Alerts')) || strstr(zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_DEBUGGING', ''), 'Email')) {
-        zen_mail(zen_config('STORE_NAME'), zen_config('STORE_OWNER_EMAIL_ADDRESS'), 'AuthorizenetAIM Alert ' . $response[7] . ' ' . date('M-d-Y h:i:s') . ' ' . $response[6], $errorMessage, zen_config('STORE_OWNER'), zen_config('STORE_OWNER_EMAIL_ADDRESS'), array('EMAIL_MESSAGE_HTML'=>nl2br($errorMessage)), 'debug');
+      if (($response_code != '1' && stristr(zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_DEBUGGING', ''), 'Alerts')) || strstr(zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_DEBUGGING', ''), 'Email')) {
+        zen_mail(zen_config('STORE_NAME'), zen_config('STORE_OWNER_EMAIL_ADDRESS'), 'AuthorizenetAIM Alert ' . $response_order_id . ' ' . date('M-d-Y h:i:s') . ' ' . $response_transaction_id, $errorMessage, zen_config('STORE_OWNER'), zen_config('STORE_OWNER_EMAIL_ADDRESS'), array('EMAIL_MESSAGE_HTML'=>nl2br($errorMessage)), 'debug');
       }
 
     // DATABASE SECTION
     // Insert the send and receive response data into the database.
     // This can be used for testing or for implementation in other applications
     // This can be turned on and off if the Admin Section
-    $response_order_id = ($response[7] ?? '');
     if (zen_config('MODULE_PAYMENT_AUTHORIZENET_AIM_STORE_DATA') === 'True' && !empty($response_order_id)){
       $db_response_text = ($response[3] ?? "Unknown") . ($this->commError !='' ? ' - Comm results: ' . $this->commErrNo . ' ' . $this->commError : '');
-      $db_response_text .= ($response[0] == 2 && $response[2] == 4) ? ' NOTICE: Card should be picked up - possibly stolen ' : '';
-      $db_response_text .= ($response[0] == 3 && $response[2] == 11) ? ' DUPLICATE TRANSACTION ATTEMPT ' : '';
+      $db_response_text .= ($response_code == 2 && ($response[2] ?? '') == 4) ? ' NOTICE: Card should be picked up - possibly stolen ' : '';
+      $db_response_text .= ($response_code == 3 && ($response[2] ?? '') == 11) ? ' DUPLICATE TRANSACTION ATTEMPT ' : '';
 
       // Insert the data into the database
       $sql = "INSERT INTO " . TABLE_AUTHORIZENET . "  (id, customer_id, order_id, response_code, response_text, authorization_type, transaction_id, sent, received, time, session_id) VALUES (NULL, :custID, :orderID, :respCode, :respText, :authType, :transID, :sentData, :recvData, :orderTime, :sessID )";
       $sql = $db->bindVars($sql, ':custID', ($_SESSION['customer_id'] ?? '-1'), 'integer');
       $sql = $db->bindVars($sql, ':orderID', preg_replace('/[^0-9]/', '', $response_order_id), 'integer');
-      $sql = $db->bindVars($sql, ':respCode', $response[0], 'integer');
+      $sql = $db->bindVars($sql, ':respCode', $response_code, 'integer');
       $sql = $db->bindVars($sql, ':respText', $db_response_text, 'string');
       $sql = $db->bindVars($sql, ':authType', ($response[11] ?? ''), 'string');
       if (!empty($this->transaction_id)) {

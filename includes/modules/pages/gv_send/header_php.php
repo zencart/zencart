@@ -13,8 +13,12 @@
 
 // This should be first line of the script:
 $zco_notifier->notify('NOTIFY_HEADER_START_GV_SEND');
-if (isset($_POST['message'])) $_POST['message'] = zen_output_string_protected($_POST['message']);
-if (isset($_POST['to_name'])) $_POST['to_name'] = zen_output_string_protected($_POST['to_name']);
+if (isset($_POST['message'])) {
+    $_POST['message'] = is_string($_POST['message']) ? zen_output_string_protected($_POST['message']) : '';
+}
+if (isset($_POST['to_name'])) {
+    $_POST['to_name'] = is_string($_POST['to_name']) ? zen_output_string_protected($_POST['to_name']) : '';
+}
 
 if (!isset($_GET['action'])) $_GET['action'] = '';
 // verify no timeout has occurred on the send or process
@@ -68,18 +72,22 @@ if ($_GET['action'] == 'send') {
   if (isset($_POST['edit_x']) || isset($_POST['edit_y'])) {
     $error = true;
   }
-  if (!isset($_POST['to_name']) || trim($_POST['to_name']=='')) {
+  $gv_to_name = is_scalar($_POST['to_name'] ?? null) ? (string)$_POST['to_name'] : '';
+  $gv_email_input = is_scalar($_POST['email'] ?? null) ? (string)$_POST['email'] : '';
+  $gv_amount_posted = is_scalar($_POST['amount'] ?? null) ? (string)$_POST['amount'] : '';
+
+  if ($gv_to_name === '') {
     $error = true;
     $messageStack->add('gv_send', ERROR_ENTRY_TO_NAME_CHECK, 'error');
   }
-  if (!zen_validate_email(trim($_POST['email']))) {
+  if (!zen_validate_email(trim($gv_email_input))) {
     $error = true;
     $messageStack->add('gv_send', ERROR_ENTRY_EMAIL_ADDRESS_CHECK, 'error');
   }
 
-  $customer_amount = $gv_result->fields['amount'];
+  $customer_amount = $gv_result->fields['amount'] ?? 0;
 
-  $_POST['amount'] = str_replace('$', '', $_POST['amount']);
+  $_POST['amount'] = str_replace('$', '', $gv_amount_posted);
 
   $gv_amount = trim($_POST['amount']);
   if (preg_match('/[^0-9\.,]/', $gv_amount)) {
@@ -98,7 +106,11 @@ if ($_GET['action'] == 'process') {
   if (!isset($_POST['back'])) { // customer didn't click the back button
     $id1 = Coupon::generateRandomCouponCode($account->fields['customers_email_address']);
     // sanitize and remove non-numeric characters
-    $_POST['amount'] = preg_replace('/[^0-9.,%]/', '', $_POST['amount']);
+    $gv_amount_posted = is_scalar($_POST['amount'] ?? null) ? (string)$_POST['amount'] : '';
+    $_POST['amount'] = preg_replace('/[^0-9.,%]/', '', $gv_amount_posted);
+    $gv_to_name = is_scalar($_POST['to_name'] ?? null) ? (string)$_POST['to_name'] : '';
+    $gv_email_input = is_scalar($_POST['email'] ?? null) ? (string)$_POST['email'] : '';
+    $gv_message = is_string($_POST['message'] ?? null) ? $_POST['message'] : '';
 
     $new_amount = $gv_result->fields['amount'] - $currencies->value($_POST['amount'], true, zen_config('DEFAULT_CURRENCY'));
     $new_db_amount = $gv_result->fields['amount'] - $currencies->value($_POST['amount'], true, zen_config('DEFAULT_CURRENCY'));
@@ -131,7 +143,7 @@ if ($_GET['action'] == 'process') {
       $gv_query = $db->bindVars($gv_query, ':customersID', $_SESSION['customer_id'], 'integer');
       $gv_query = $db->bindVars($gv_query, ':firstname', $account->fields['customers_firstname'], 'string');
       $gv_query = $db->bindVars($gv_query, ':lastname', $account->fields['customers_lastname'], 'string');
-      $gv_query = $db->bindVars($gv_query, ':email', $_POST['email'], 'string');
+      $gv_query = $db->bindVars($gv_query, ':email', $gv_email_input, 'string');
       $db->Execute($gv_query);
 
       // build email content:
@@ -145,17 +157,17 @@ if ($_GET['action'] == 'process') {
       $html_msg['EMAIL_GV_AMOUNT'] =  $currencies->format($_POST['amount'], false);
       $html_msg['EMAIL_GV_FROM'] =  sprintf(EMAIL_GV_FROM, $send_name) ;
 
-      if (isset($_POST['message'])) {
+      if ($gv_message !== '') {
         $gv_email .= EMAIL_GV_MESSAGE . "\n\n";
         $html_msg['EMAIL_GV_MESSAGE'] = EMAIL_GV_MESSAGE . '<br>';
 
-        if (isset($_POST['to_name'])) {
-          $gv_email .= sprintf(EMAIL_GV_SEND_TO, $_POST['to_name']) . "\n\n";
-          $html_msg['EMAIL_GV_SEND_TO'] = '<tt>'.sprintf(EMAIL_GV_SEND_TO, $_POST['to_name']). '</tt><br>';
+        if ($gv_to_name !== '') {
+          $gv_email .= sprintf(EMAIL_GV_SEND_TO, $gv_to_name) . "\n\n";
+          $html_msg['EMAIL_GV_SEND_TO'] = '<tt>'.sprintf(EMAIL_GV_SEND_TO, $gv_to_name). '</tt><br>';
         }
-        $gv_email .= stripslashes($_POST['message']) . "\n\n";
+        $gv_email .= stripslashes($gv_message) . "\n\n";
         $gv_email .= EMAIL_SEPARATOR . "\n\n";
-        $html_msg['EMAIL_MESSAGE_HTML'] = stripslashes($_POST['message']);
+        $html_msg['EMAIL_MESSAGE_HTML'] = stripslashes($gv_message);
       }
 
       $html_msg['GV_REDEEM_HOW'] = sprintf(EMAIL_GV_REDEEM, '<strong>' . $id1 . '</strong>');
@@ -177,11 +189,11 @@ if ($_GET['action'] == 'process') {
       $html_msg['EMAIL_GV_SHOP_FOOTER'] =    EMAIL_GV_SHOP_FOOTER;
 
       // send the email
-      zen_mail($_POST['to_name'], $_POST['email'], $gv_email_subject, nl2br($gv_email), zen_config('STORE_NAME'), zen_config('EMAIL_FROM'), $html_msg, 'gv_send');
+      zen_mail($gv_to_name, $gv_email_input, $gv_email_subject, nl2br($gv_email), zen_config('STORE_NAME'), zen_config('EMAIL_FROM'), $html_msg, 'gv_send');
 
       // send additional emails
       if (zen_config('SEND_EXTRA_GV_CUSTOMER_EMAILS_TO_STATUS') === '1' and zen_config('SEND_EXTRA_GV_CUSTOMER_EMAILS_TO') !== '') {
-        $extra_info = email_collect_extra_info(ENTRY_NAME . $_POST['to_name'], ENTRY_EMAIL . $_POST['email'], $send_name , $account->fields['customers_email_address']);
+        $extra_info = email_collect_extra_info(ENTRY_NAME . $gv_to_name, ENTRY_EMAIL . $gv_email_input, $send_name , $account->fields['customers_email_address']);
         $html_msg['EXTRA_INFO'] = $extra_info['HTML'];
         zen_mail('', zen_config('SEND_EXTRA_GV_CUSTOMER_EMAILS_TO'), SEND_EXTRA_GV_CUSTOMER_EMAILS_TO_SUBJECT . ' ' . $gv_email_subject,
         $gv_email . $extra_info['TEXT'], zen_config('STORE_NAME'), zen_config('EMAIL_FROM'), $html_msg,'gv_send_extra');
@@ -200,7 +212,7 @@ if ($_GET['action'] == 'process') {
   }
 }
 
-$gv_current_balance = $currencies->format($gv_result->fields['amount']);
+$gv_current_balance = $currencies->format($gv_result->fields['amount'] ?? 0);
 
 if ($_GET['action'] == 'complete') zen_redirect(zen_href_link(FILENAME_GV_SEND, 'action=doneprocess'));
 

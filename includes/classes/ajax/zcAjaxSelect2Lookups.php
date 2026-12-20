@@ -61,7 +61,7 @@ class zcAjaxSelect2Lookups extends base
         }
 
         $query = "SELECT p.products_id, pd.products_name, p.products_price, p.products_model
-            FROM " . TABLE_PRODUCTS . " p, " . TABLE_PRODUCTS_DESCRIPTION . " pd
+            FROM " . TABLE_PRODUCTS . " p, " . TABLE_PRODUCTS_DESCRIPTION . " pd"
             WHERE p.products_id = pd.products_id
             AND pd.language_id = :languageID";
 

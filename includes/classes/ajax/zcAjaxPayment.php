@@ -136,15 +136,17 @@ class zcAjaxPayment extends base
             $_SESSION['payment'] = '';
             $payment_title = PAYMENT_METHOD_GV;
         } else {
-            if (!empty($_SESSION['payment'])) {
+            if (!empty($_SESSION['payment']) && is_string($_SESSION['payment'])) {
                 $payment_modules = new payment($_SESSION['payment']);
                 $payment_modules->update_status();
                 if (is_array($payment_modules->modules)) {
                     $payment_modules->pre_confirmation_check();
                 }
             }
-            if (!empty($_SESSION['payment']) && is_object(${$_SESSION['payment']})) {
-                $payment_title = ${$_SESSION['payment']}->title;
+            $payment_module_name = (isset($_SESSION['payment']) && is_string($_SESSION['payment'])) ? $_SESSION['payment'] : '';
+            $payment_module_object = ($payment_module_name !== '') ? ($GLOBALS[$payment_module_name] ?? null) : null;
+            if (is_object($payment_module_object) && isset($payment_module_object->title)) {
+                $payment_title = $payment_module_object->title;
             } else {
                 $messageStack->add_session('checkout_payment', ERROR_NO_PAYMENT_MODULE_SELECTED, 'error');
             }
@@ -198,24 +200,27 @@ class zcAjaxPayment extends base
             }
         }
 
-        if (isset(${$_SESSION['payment']}->form_action_url)) {
-            $form_action_url = ${$_SESSION['payment']}->form_action_url;
+        $payment_module_name = (isset($_SESSION['payment']) && is_string($_SESSION['payment'])) ? $_SESSION['payment'] : '';
+        $payment_module_object = ($payment_module_name !== '') ? ($GLOBALS[$payment_module_name] ?? null) : null;
+
+        if (is_object($payment_module_object) && isset($payment_module_object->form_action_url)) {
+            $form_action_url = $payment_module_object->form_action_url;
         } else {
             $form_action_url = zen_href_link(FILENAME_CHECKOUT_PROCESS, '', 'SSL');
         }
 
         // if shipping-edit button should be overridden, do so
         $editShippingButtonLink = zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL');
-        if (!empty($_SESSION['payment']) && !empty(${$_SESSION['payment']}) && is_object(${$_SESSION['payment']}) && method_exists(${$_SESSION['payment']}, 'alterShippingEditButton')) {
-            $theLink = ${$_SESSION['payment']}->alterShippingEditButton();
+        if (is_object($payment_module_object) && method_exists($payment_module_object, 'alterShippingEditButton')) {
+            $theLink = $payment_module_object->alterShippingEditButton();
             if ($theLink) {
                 $editShippingButtonLink = $theLink;
             }
         }
         // deal with billing address edit button
         $flagDisablePaymentAddressChange = false;
-        if ($credit_covers === false && isset(${$_SESSION['payment']}->flagDisablePaymentAddressChange)) {
-            $flagDisablePaymentAddressChange = ${$_SESSION['payment']}->flagDisablePaymentAddressChange;
+        if ($credit_covers === false && is_object($payment_module_object) && isset($payment_module_object->flagDisablePaymentAddressChange)) {
+            $flagDisablePaymentAddressChange = $payment_module_object->flagDisablePaymentAddressChange;
         }
 
         $current_page_base = FILENAME_CHECKOUT_CONFIRMATION;

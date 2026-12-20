@@ -24,7 +24,7 @@ $show_onetime= 'false';
       $sql = "select distinct popt.products_options_id, popt.products_options_name, popt.products_options_sort_order,
                               popt.products_options_type, popt.products_options_length, popt.products_options_comment, popt.products_options_size
               from        " . TABLE_PRODUCTS_OPTIONS . " popt, " . TABLE_PRODUCTS_ATTRIBUTES . " patrib
-              where           patrib.products_id='" . (int)$_GET['products_id'] . "'
+              where           patrib.products_id='" . (int)($_GET['products_id'] ?? 0) . "'
               and             patrib.options_id = popt.products_options_id
               and             popt.language_id = '" . (int)$_SESSION['languages_id'] . "' " .
               $options_order_by;
@@ -43,7 +43,7 @@ $show_onetime= 'false';
                           pov.products_options_values_name,
                           pa.*
                 from      " . TABLE_PRODUCTS_ATTRIBUTES . " pa, " . TABLE_PRODUCTS_OPTIONS_VALUES . " pov
-                where     pa.products_id = '" . (int)$_GET['products_id'] . "'
+                where     pa.products_id = '" . (int)($_GET['products_id'] ?? 0) . "'
                 and       pa.options_id = '" . (int)$products_options_names_lookup->fields['products_options_id'] . "'
                 and       pa.options_values_id = pov.products_options_values_id
                 and       pov.language_id = '" . (int)$_SESSION['languages_id'] . "' " .
@@ -86,7 +86,7 @@ $show_onetime= 'false';
                 }
 //                $attribute_quantity .= '<td class="alignCenter">' . (($i <= 1 and $attribute_table_cost[$i] != 1) ? '1-' . $attribute_table_cost[$i] : $attribute_table_cost[$i-2]+1 . '-' . $attribute_table_cost[$i]) . '</td>';
                 $attribute_quantity .= '<td class="alignCenter">' . $zc_disp_qty . '</td>';
-                $attribute_quantity_price .= '<td class="alignRight">' . $currencies->display_price($attribute_table_cost[$i+1], zen_get_tax_rate($_GET['products_tax_class_id'])) . '</td>';
+                $attribute_quantity_price .= '<td class="alignRight">' . $currencies->display_price($attribute_table_cost[$i+1], zen_get_tax_rate((int)($_GET['products_tax_class_id'] ?? 0))) . '</td>';
                 $cnt_qty_prices++;
             }
             echo '<table class="tableBorder1">';
@@ -124,7 +124,7 @@ $show_onetime= 'false';
       $sql = "select distinct popt.products_options_id, popt.products_options_name, popt.products_options_sort_order,
                               popt.products_options_type, popt.products_options_length, popt.products_options_comment, popt.products_options_size
               from        " . TABLE_PRODUCTS_OPTIONS . " popt, " . TABLE_PRODUCTS_ATTRIBUTES . " patrib
-              where           patrib.products_id='" . (int)$_GET['products_id'] . "'
+              where           patrib.products_id='" . (int)($_GET['products_id'] ?? 0) . "'
               and             patrib.options_id = popt.products_options_id
               and             popt.language_id = '" . (int)$_SESSION['languages_id'] . "' " .
               $options_order_by;
@@ -143,7 +143,7 @@ $show_onetime= 'false';
                           pov.products_options_values_name,
                           pa.*
                 from      " . TABLE_PRODUCTS_ATTRIBUTES . " pa, " . TABLE_PRODUCTS_OPTIONS_VALUES . " pov
-                where     pa.products_id = '" . (int)$_GET['products_id'] . "'
+                where     pa.products_id = '" . (int)($_GET['products_id'] ?? 0) . "'
                 and       pa.options_id = '" . (int)$products_options_names_lookup->fields['products_options_id'] . "'
                 and       pa.options_values_id = pov.products_options_values_id
                 and       pov.language_id = '" . (int)$_SESSION['languages_id'] . "' " .
@@ -161,7 +161,7 @@ $show_onetime= 'false';
             for ($i=0, $n=$size; $i<$n; $i+=2) {
                 $attribute_quantity .= '<td class="alignCenter">' . $attribute_table_cost[$i] . '</td>';
 //                $attribute_quantity_price .= '<td class="alignRight">' . $attribute_table_cost[$i+1] . '</td>';
-                $attribute_quantity_price .= '<td class="alignRight">' . $currencies->display_price($attribute_table_cost[$i+1], zen_get_tax_rate($_GET['products_tax_class_id'])) . '</td>';
+                $attribute_quantity_price .= '<td class="alignRight">' . $currencies->display_price($attribute_table_cost[$i+1], zen_get_tax_rate((int)($_GET['products_tax_class_id'] ?? 0))) . '</td>';
                 $cnt_qty_prices++;
             }
             echo '<table class="tableBorder1">';

@@ -308,7 +308,7 @@ class payment
         $result = false;
         foreach ($this->modules as $value) {
             $class = pathinfo($value, \PATHINFO_FILENAME);
-            if (isset($GLOBALS[$class]) && is_object($GLOBALS[$class]) && $GLOBALS[$class]->enabled && method_exists($GLOBALS[$class], 'in_special_checkout')) {
+            if (isset($GLOBALS[$class]) && is_object($GLOBALS[$class]) && !empty($GLOBALS[$class]->enabled) && method_exists($GLOBALS[$class], 'in_special_checkout')) {
                 $module_result = $GLOBALS[$class]->in_special_checkout();
                 if ($module_result === true) {
                     $result = true;
@@ -329,16 +329,17 @@ class payment
         if (empty($this->selected_module) || !is_array($this->modules)) {
             return;
         }
-        if (!is_object($GLOBALS[$this->selected_module] ?? null) || $GLOBALS[$this->selected_module]->enabled != true) {
+        $selected_payment_object = $GLOBALS[$this->selected_module] ?? null;
+        if (!is_object($selected_payment_object) || empty($selected_payment_object->enabled)) {
             return;
         }
 
-        if ($credit_covers) {
-            $GLOBALS[$this->selected_module]->enabled = false;
+        if (!empty($credit_covers)) {
+            $selected_payment_object->enabled = false;
             $GLOBALS[$this->selected_module] = null;
             $payment_modules = '';
         } else {
-            $GLOBALS[$this->selected_module]->pre_confirmation_check();
+            $selected_payment_object->pre_confirmation_check();
         }
     }
 
