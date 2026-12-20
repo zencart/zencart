@@ -52,7 +52,13 @@ elseif (isset($_POST['http_server_admin']) && $_POST['http_server_admin'] !== ''
     $dbInstaller = new zcDatabaseInstaller($options);
     $result = $dbInstaller->getConnection();
     $extendedOptions = [];
-    $dbInstaller->doCompletion($options);
+    // a store's database is completed only with the settings its own configure.php names
+    require_once DIR_FS_INSTALL . 'includes/classes/class.zcConfigureFileWriter.php';
+    if (!$result || !$dbInstaller->tableExists('configuration') || zcConfigureFileWriter::postedDatabaseMatchesStore($options, DIR_FS_ROOT)) {
+        $dbInstaller->doCompletion($options);
+    } else {
+        logDetails('Refused: the database already holds a store and the settings differ from its configure.php.', 'completion');
+    }
 }
 
 // Update Nginx Conf Template

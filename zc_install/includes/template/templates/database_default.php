@@ -15,14 +15,7 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
 <form id="db_setup" name="db_setup" method="post" action="index.php?main_page=admin_setup" class="needs-validation">
     <input type="hidden" name="action" value="process">
     <input type="hidden" name="lng" value="<?= $installer_lng ?>">
-    <?php
-    foreach ($_POST as $key => $value) {
-        if ($key !== 'action') { ?>
-            <input type="hidden" name="<?= $key ?>" value="<?= $value ?>">
-        <?php
-        }
-    }
-    ?>
+    <?= zc_install_render_hidden_post_fields($_POST, ['action', 'lng']) ?>
     <fieldset class="border rounded p-3 mt-2">
         <legend><?= TEXT_DATABASE_SETUP_SETTINGS ?></legend>
         <div class="row mb-2">
@@ -171,6 +164,12 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
                 .then((data) => {
                     if (data.error === true) {
                         let html = "<p><?= TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS1 ?>" + data.file + "<?= TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS2 ?></p>";
+                        if (data.errorList) {
+                            html = '';
+                            for (let i in data.errorList) {
+                                html += '<p>' + data.errorList[i] + '</p>';
+                            }
+                        }
                         document.getElementById('install-errors-content').innerHTML = html;
                         (new bootstrap.Modal('#install-errors')).show();
                     } else {

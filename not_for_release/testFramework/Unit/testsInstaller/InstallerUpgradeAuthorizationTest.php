@@ -73,6 +73,28 @@ class InstallerUpgradeAuthorizationTest extends zcUnitTestCase
         $this->assertArrayNotHasKey(ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY, $_SESSION);
     }
 
+    public function testAnAuthorizedStepSlidesTheExpiry(): void
+    {
+        $nonce = zc_install_create_upgrade_authorization(1, '1.5.8', $this->versionArray);
+        $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = time() + 5;
+
+        $this->assertTrue(zc_install_is_upgrade_request_authorized($nonce, '2.0.0'));
+
+        $this->assertGreaterThan(time() + ZC_INSTALL_UPGRADE_AUTH_TTL - 5, $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at']);
+    }
+
+    public function testARejectedStepDoesNotSlideTheExpiry(): void
+    {
+        $nonce = zc_install_create_upgrade_authorization(1, '1.5.8', $this->versionArray);
+        $expiresAt = time() + 5;
+        $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = $expiresAt;
+
+        $this->assertFalse(zc_install_is_upgrade_request_authorized('invalid', '2.0.0'));
+        $this->assertFalse(zc_install_is_upgrade_request_authorized($nonce, '1.5.8'));
+
+        $this->assertSame($expiresAt, $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at']);
+    }
+
     public function testAuthorizationDoesNotConsumeVersionsSoFailedStepsCanBeRetried(): void
     {
         $nonce = zc_install_create_upgrade_authorization(1, '1.5.8', $this->versionArray);
