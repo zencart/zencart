@@ -4,7 +4,7 @@
 # * @copyright Copyright 2003-2026 Zen Cart Development Team
 # * @copyright Portions Copyright 2003 osCommerce
 # * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
-# * @version $Id: Scott Wilson 2026 Apr 04 Modified in v2.2.2 $
+# * @version $Id: Ian Wilson 2026 Dec 06 Modified in v2.2.3 $
 #
 
 ############ IMPORTANT INSTRUCTIONS ###############
@@ -3548,7 +3548,7 @@ INSERT INTO get_terms_to_filter VALUES ('record_company_id', 'TABLE_RECORD_COMPA
 
 
 SET @VERSION_MAJOR = '2';
-SET @VERSION_MINOR = '2.2';
+SET @VERSION_MINOR = '2.3';
 SET @DB_MAJOR = '2';
 SET @DB_MINOR = '2.0';
 

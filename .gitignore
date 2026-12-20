@@ -233,6 +233,7 @@ images/dvd/blade_runner_01.gif
 #testing
 includes/*.config.save
 admin/includes/*.config.save
+testsLocal/*
 **/security_test.php
 
 #release process
