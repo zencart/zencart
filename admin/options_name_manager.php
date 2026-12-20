@@ -107,10 +107,11 @@ if (!empty($action)) {
                 $products_options_sort_order = (int)$products_options_sort_order_array[$languages[$i]['id']];
 
 
-                $products_options_length = zen_db_prepare_input($products_options_length_array[$languages[$i]['id']]);
+                // A blank box gets the database default; a maximum length of 0 would stop customers typing anything.
+                $products_options_length = (int)$products_options_length_array[$languages[$i]['id']] ?: 32;
                 $products_options_comment = zen_db_prepare_input($products_options_comment_array[$languages[$i]['id']]);
                 $products_options_comment_position = zen_db_prepare_input($products_options_comment_position_array[$languages[$i]['id']]);
-                $products_options_size = zen_db_prepare_input($products_options_size_array[$languages[$i]['id']]);
+                $products_options_size = (int)$products_options_size_array[$languages[$i]['id']] ?: 32;
 
                 $products_options_images_per_row = (int)$products_options_images_per_row_array[$languages[$i]['id']];
                 $products_options_images_style = (int)$products_options_images_style_array[$languages[$i]['id']];
@@ -119,10 +120,10 @@ if (!empty($action)) {
                 $db->Execute("UPDATE " . TABLE_PRODUCTS_OPTIONS . "
                       SET products_options_name = '" . zen_db_input($option_name) . "',
                           products_options_type = '" . $option_type . "',
-                          products_options_length = '" . zen_db_input($products_options_length) . "',
+                          products_options_length = " . $products_options_length . ",
                           products_options_comment = '" . zen_db_input($products_options_comment) . "',
                           products_options_comment_position = '" . zen_db_input($products_options_comment_position) . "',
-                          products_options_size = '" . zen_db_input($products_options_size) . "',
+                          products_options_size = " . $products_options_size . ",
                           products_options_sort_order = " . $products_options_sort_order . ",
                           products_options_images_per_row = " . $products_options_images_per_row . ",
                           products_options_images_style = " . $products_options_images_style . ",
