@@ -35,7 +35,11 @@ class AdminCountriesLifecycleTest extends zcInProcessFeatureTestCaseAdmin
 
         $createPage = $createResponse->isRedirect() ? $this->followAdminRedirect($createResponse) : $createResponse;
 
-        $createPage->assertOk()
+        $createPage->assertOk();
+
+        // The insert returns to the first letter's page, so go to the new country's own page to see it.
+        $this->getAdmin('/admin/index.php?cmd=countries&page=L')
+            ->assertOk()
             ->assertHeader('X-ZC-InProcess-Runner', 'admin')
             ->assertSee('Lifecycleland')
             ->assertSee('LCL');
