@@ -16,7 +16,7 @@ Zen Cart&reg; v2.2.3
 Compatibility
 -------------
 Zen Cart v2.2.3 is designed for:
- * PHP 8.2 to PHP 8.5
+ * PHP 8.2 to PHP 8.6
  * MySQL 5.7.8+ or MariaDB 10.2.7+
  * Apache 2.4
  
@@ -38,7 +38,7 @@ Installation is simple:
 7. Also make the `/cache` and `/logs` folders writable. (You will be prompted about making other folders writable during installation)
 8. Follow the instructions that appear in your browser for installation. 
 
-If some of the terms used in these brief instructions are things you don't understand, there is a much more detailed set of instructions in the [/docs/Implementation-Guide](https://www.zen-cart.com/docs/) PDF.
+If some of the terms used in these brief instructions are things you don't understand, there is a much more detailed set of instructions in the `/docs/implementation-guide-v200` PDF.
 
 Upgrading
 ---------
@@ -47,12 +47,12 @@ Recommended reading related to upgrading: https://docs.zen-cart.com/user/upgradi
 
 Guidance for Secure Installations
 ---------------------------------
-__The [Implementation Guide](https://www.zen-cart.com/docs/implementation-guide-v200.pdf) document is provided to give detailed instructions on how to install and secure your site in accordance with PCI Compliance requirements.__ Whether your site "needs" PCI Compliance or not is up to you to decide, but you should still follow the documented principles to maximize your site's resilience against troublesome access attempted by any undesired/unauthorized visitors.
+__The Implementation Guide at `docs/implementation-guide-v200.pdf` document is provided to give detailed instructions on how to install and secure your site in accordance with PCI Compliance requirements.__ Whether your site "needs" PCI Compliance or not is up to you to decide, but you should still follow the documented principles to maximize your site's resilience against troublesome access attempted by any undesired/unauthorized visitors.
 
 
 Documentation
 -------------
-Use your browser to open the [/docs/index.html](https://www.zen-cart.com/docs/index.html) page for links to release documentation and the [Implementation Guide](https://www.zen-cart.com/docs/).  A storeowner documentation repository also exists at [docs.zen-cart.com/user/](https://docs.zen-cart.com/user/). 
+Use your browser to open the [/docs/index.html] page for links to release documentation and the Implementation Guide.  Storeowner documentation also exists online at [docs.zen-cart.com/user/](https://docs.zen-cart.com/user/). 
 
 Developer Documentation
 -----------------------
