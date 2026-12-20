@@ -44,7 +44,9 @@ if (isset($_SESSION['shipping']['id']) && $_SESSION['shipping']['id'] == 'free_f
   zen_redirect(zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'));
 }
 
-if (isset($_POST['payment'])) $_SESSION['payment'] = $_POST['payment'];
+if (isset($_POST['payment']) && is_string($_POST['payment']) && $_POST['payment'] !== 'freecharger') {
+    $_SESSION['payment'] = $_POST['payment'];
+}
 
 $_SESSION['comments'] = !empty($_POST['comments']) ? $_POST['comments'] : '';
 
@@ -92,7 +94,7 @@ if ($credit_covers === true) {
             $payment_modules->pre_confirmation_check();
         }
     }
-    if (!empty($_SESSION['payment']) && is_object(${$_SESSION['payment']})) {
+    if (!empty($_SESSION['payment']) && is_object((${$_SESSION['payment']} ?? null))) {
         $payment_title = ${$_SESSION['payment']}->title;
     } else {
         $messageStack->add_session('checkout_payment', ERROR_NO_PAYMENT_MODULE_SELECTED, 'error');
