@@ -140,6 +140,38 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
 
     require 'includes/application_top.php';
 
+    /**
+     * Is an enabled PayPal payment module configured to talk to PayPal's sandbox?
+     * The answer comes from store configuration alone, not an incoming notification.
+     * A module's configuration keys must be checked rather than a bare lookup of the server setting.
+     */
+    if (!function_exists('ipn_sandbox_is_configured')) {
+        function ipn_sandbox_is_configured(): bool
+        {
+            $paypal_modules = [
+                'MODULE_PAYMENT_PAYPAL_STATUS' => 'MODULE_PAYMENT_PAYPAL_HANDLER',
+                'MODULE_PAYMENT_PAYPALWPP_STATUS' => 'MODULE_PAYMENT_PAYPALWPP_SERVER',
+                'MODULE_PAYMENT_PAYPALDP_STATUS' => 'MODULE_PAYMENT_PAYPALDP_SERVER',
+            ];
+            foreach ($paypal_modules as $status_key => $server_key) {
+                if (!defined($status_key) || constant($status_key) !== 'True') {
+                    continue;
+                }
+                if (defined($server_key) && strtolower(trim((string)constant($server_key))) === 'sandbox') {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // Reject sandbox IPNs unless a PayPal module is actually configured for sandbox.
+    if (isset($_POST['test_ipn']) && (int)$_POST['test_ipn'] === 1 && ipn_sandbox_is_configured() === false) {
+        error_log('PayPal IPN rejected: test_ipn=1 received while PayPal is not in sandbox mode. IP: ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        http_response_code(403);
+        exit();
+    }
+
     $extraDebug = (defined('IPN_EXTRA_DEBUG_DETAILS') && IPN_EXTRA_DEBUG_DETAILS === 'All');
 
     if ((defined('MODULE_PAYMENT_PAYPALWPP_DEBUGGING') && str_contains(MODULE_PAYMENT_PAYPALWPP_DEBUGGING, 'Log'))
@@ -260,6 +292,15 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
      * Catch undefined constants
      */
     zen_define_default('MODULE_PAYMENT_PAYPAL_ORDER_STATUS_ID', 2);
+    // -----
+    // Status IDs below are only installed by the module that owns them, but the
+    // status-update switch reads them for whichever module family the notification
+    // belongs to. A value of 0 falls through to the "empty($new_status)" default below.
+    //
+    zen_define_default('MODULE_PAYMENT_PAYPAL_PROCESSING_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPAL_REFUND_ORDER_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPALWPP_REFUNDED_STATUS_ID', 0);
+    zen_define_default('MODULE_PAYMENT_PAYPALWPP_ORDER_PENDING_STATUS_ID', 0);
 
     // this is used to determine whether a record needs insertion. ie: original echeck notice failed, but now we have cleared, so need parent record established:
     $new_record_needed = ($txn_type === 'unique');
@@ -346,6 +387,16 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
              * delete IPN session from PayPal table -- housekeeping
              */
             $db->Execute("DELETE FROM " . TABLE_PAYPAL_SESSION . " WHERE session_id = '" . zen_db_input(str_replace($zenSessionId . '=', '', $posted_custom)) . "'");
+            // -----
+            // New orders are only created here for an enabled Website Payments Standard module;
+            // EC/DP orders are created by their module at checkout. Updates to existing orders
+            // (handled below) are deliberately not gated, so that refunds and clears still post
+            // for orders placed via a module that is now Retired or removed.
+            //
+            if (ipn_module_may_create_order($isECtransaction || $isDPtransaction) === false) {
+                ipn_debug_email('IPN NOTICE :: New orders cannot be created from this notification (Express Checkout/Payments Pro, or Website Payments Standard not enabled). IPN handler aborted.');
+                die();
+            }
             /**
              * require shipping class
              */
@@ -370,7 +421,7 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
             $order_totals = $order_total_modules->process();
             $zco_notifier->notify('NOTIFY_CHECKOUT_PROCESS_AFTER_ORDER_TOTALS_PROCESS');
 
-            if (valid_payment($order->info['total'], $_SESSION['currency']) === false && !$isECtransaction && !$isDPtransaction) {
+            if (valid_payment($order->info['total'], $_SESSION['currency']) === false) {
                 ipn_debug_email('IPN NOTICE :: Failed because of currency mismatch.');
                 die();
             }
@@ -404,7 +455,7 @@ if (isset($_GET['type']) && $_GET['type'] === 'ec') {
                 zen_update_orders_history($insert_id, $comments, null, $new_status, 0);
                 ipn_debug_email("Breakpoint: 5j - order stat hist update: order-id: $insert_id, status-id: $new_status, comments: $comments");
 
-                if (MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE === '1') {
+                if (defined('MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE') && MODULE_PAYMENT_PAYPAL_ADDRESS_OVERRIDE === '1') {
                     $comments = '**** ADDRESS OVERRIDE ALERT!!! **** CHECK PAYPAL ORDER DETAILS FOR ACTUAL ADDRESS SELECTED BY CUSTOMER!!';
                     zen_update_orders_history($insert_id, $comments, null, -1, -1);
                 }
