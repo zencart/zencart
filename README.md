@@ -23,7 +23,7 @@ YOU ARE CURRENTLY VIEWING CODE FOR THE UNRELEASED IN-DEVELOPMENT "NEXT VERSION",
 Compatibility
 -------------
 Zen Cart v3.0.0 is being designed for:
- * PHP 8.3 to PHP 8.5
+ * PHP 8.3 to PHP 8.6
  * MySQL 5.7.8+ or MariaDB 10.2.7+
  * Apache 2.4
  
@@ -111,5 +111,5 @@ Subscribe to [Critical News Updates And Release Announcements](https://www.zen-c
 
 &nbsp;  
 
-*&copy;Copyright 2003-2026, Zen Cart&reg;. All rights reserved.*
+*&copy;Copyright 2003-2027, Zen Cart&reg;. All rights reserved.*
 
