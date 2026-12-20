@@ -85,6 +85,13 @@ class shoppingCart extends base
     protected const MAX_UPLOAD_COUNT = 50;
 
     /**
+     * Hard ceiling on the number of distinct line items (uprids) which a single
+     * cart may hold. Guards against traffic floods that add many distinct items
+     * which balloon the session record and per-item queries.
+     */
+    protected const MAX_CART_DISTINCT_LINE_ITEMS = 200;
+
+    /**
      * Instantiate a new shopping cart object
      */
     public function __construct()
@@ -108,11 +115,18 @@ class shoppingCart extends base
      */
     public function restore_contents()
     {
-        global $db;
+        global $db, $messageStack;
         if (!zen_is_logged_in() || zen_in_guest_checkout()) {
             return false;
         }
         $this->notify('NOTIFIER_CART_RESTORE_CONTENTS_START');
+
+        // merging the session cart into the stored basket must not take it past the distinct-item limit
+        $basket_count = (int)$db->Execute(
+            "SELECT COUNT(*) AS total FROM " . TABLE_CUSTOMERS_BASKET . " WHERE customers_id = " . (int)$_SESSION['customer_id']
+        )->fields['total'];
+        $limit_reached = false;
+
         // insert current cart contents in database
         if (is_array($this->contents)) {
             foreach ($this->contents as $uprid => $data) {
@@ -126,6 +140,12 @@ class shoppingCart extends base
                 $product = $db->Execute($sql);
 
                 if ($product->EOF) {
+                    if ($basket_count >= self::MAX_CART_DISTINCT_LINE_ITEMS) {
+                        $limit_reached = true;
+                        continue;
+                    }
+                    $basket_count++;
+
                     $sql =
                         "INSERT INTO " . TABLE_CUSTOMERS_BASKET . "
                             (customers_id, products_id, customers_basket_quantity, customers_basket_date_added)
@@ -164,6 +184,9 @@ class shoppingCart extends base
 
                 }
             }
+        }
+        if ($limit_reached && is_object($messageStack)) {
+            $messageStack->add_session('header', WARNING_CART_ITEM_LIMIT_REACHED, 'caution');
         }
 
         // reset per-session cart contents, but not the database contents
@@ -293,15 +316,22 @@ class shoppingCart extends base
         }
         $this->notify('NOTIFIER_CART_ADD_CART_START', null, $product_id, $qty, $attributes, $notify);
         $uprid = zen_get_uprid($product_id, $attributes);
-        if ($notify) {
-            $_SESSION['new_products_id_in_cart'] = $uprid;
-        }
 
         $qty = $this->adjust_quantity($qty, $uprid, 'shopping_cart');
 
         if ($this->in_cart($uprid)) {
             $this->update_quantity($uprid, $qty, $attributes);
+            if ($notify) {
+                $_SESSION['new_products_id_in_cart'] = $uprid;
+            }
+        } elseif (count($this->contents) >= self::MAX_CART_DISTINCT_LINE_ITEMS) {
+            $messageStack->add_session('header', WARNING_CART_ITEM_LIMIT_REACHED, 'caution');
+            $this->notify('NOTIFIER_CART_ADD_CART_END', null, $product_id, $qty, $attributes, $notify);
+            return;
         } else {
+            if ($notify) {
+                $_SESSION['new_products_id_in_cart'] = $uprid;
+            }
             $this->contents[] = [$uprid];  // @TODO - why is this line here? Appears to be removed in the call to cleanup(), so doesn't really serve any purpose here.
             $this->contents[$uprid] = ['qty' => (float)$qty];
 

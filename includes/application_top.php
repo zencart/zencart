@@ -124,94 +124,36 @@ if (!$contaminated) {
 }
 
 /**
- * reject suspicious non-ASCII characters
- * allows standard printable ASCII but flags common exploit symbols
+ * Reject excessive or malformed query strings and HTTP parameter pollution of
+ * keys Zen Cart expects to be scalar. Both checks inspect the query string as the
+ * client sent it, not the post-rewrite QUERY_STRING, so duplicates synthesized by
+ * a mod_rewrite SEO-URL ruleset are not mistaken for an attack.
+ * See includes/query_string_checks.php.
  */
-if (!empty($_SERVER['QUERY_STRING'])) {
-
-    // check for the specific '¤' (%C2%A4) or characters outside standard range
-    // allow basic printable ASCII but specifically target high-bit "junk"
-    if (preg_match('/[\x00-\x1F\x7F-\xFF]/', $_SERVER['QUERY_STRING'])) {
-        $contaminated = true;
-    }
-
-    // cap query string length (prevents buffer overflow/fuzzing)
-    if (strlen($_SERVER['QUERY_STRING']) > 256) {
-        $contaminated = true;
-    }
+if (!$contaminated) {
+    require_once __DIR__ . '/query_string_checks.php';
+    $clientQueryString = zen_get_client_query_string($_SERVER);
+    $contaminated = zen_query_string_exceeds_limits($clientQueryString, (string)($_GET['main_page'] ?? ''))
+        || zen_query_string_has_polluted_keys($clientQueryString, $paramsToCheck, (string)ini_get('arg_separator.input'));
 }
+unset($len, $paramsToCheck, $paramsToAvoid, $key, $clientQueryString);
 
 /**
- * reject parameter pollution (any repeated keys)
- * scans the raw query string for any key appearing more than twice.
+ * reject catalog-filter params (manufacturers_id, sort, etc.) when supplied for
+ * a page confirmed to never legitimately read them, such as bots stuffing
+ * shopping_cart or checkout with spoofed query strings. cPath and products_id are
+ * deliberately NOT covered here -- see includes/routing_map.php.
  */
-if (!empty($_SERVER['QUERY_STRING'])) {
-    // break the query string into individual "key=value" pairs
-    $pairs = explode('&', $_SERVER['QUERY_STRING']);
-    $keys = [];
-
-    foreach ($pairs as $pair) {
-        // get just the part before the "="
-        $parts = explode('=', $pair, 2);
-
-        // skip if the pair is empty (e.g., &&) or the key is missing
-        if (empty($parts[0])) {
-            continue;
-        }
-
-        $key = strtolower($parts[0]);
-        $keys[] = $key;
-    }
-
-    // count occurrences of each key
-    $counts = array_count_values($keys);
-    foreach ($counts as $key => $count) {
-        // allow one duplication (possibly accidental), more than 2 is not accidental
-        if ($count > 2) {
-            $contaminated = true;
-            break;
-        }
-    }
-}
-unset($len, $paramsToCheck, $paramsToAvoid, $pairs, $pair, $parts, $keys, $key, $counts, $count);
-
-/**
- * reject crawler 'BUY NOW' attempts
- * crawlers should never be adding items to the cart.
- */
-if (!$contaminated && isset($_GET['action']) && $_GET['action'] === 'buy_now') {
-    $isCrawlerUA = (
-        empty($_SERVER['HTTP_USER_AGENT']) ||
-        preg_match('/bot|crawl|spider|facebook|meta|externalagent/i', $_SERVER['HTTP_USER_AGENT'])
-    );
-
-    $refHost = !empty($_SERVER['HTTP_REFERER'])
-        ? parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST)
-        : null;
-
-    // Prefer X-Forwarded-Host when present (proxy/CDN); else fall back to HTTP_HOST.
-    // X-Forwarded-Host can be a comma-separated list; take the first.
-    $hostHeader = !empty($_SERVER['HTTP_X_FORWARDED_HOST'])
-        ? trim(strtok($_SERVER['HTTP_X_FORWARDED_HOST'], ','))
-        : ($_SERVER['HTTP_HOST'] ?? '');
-
-    // Strip :port (IPv4/hostname) or ]:port (IPv6-in-brackets), and strip brackets for IPv6.
-    $hostOnly = strtolower($hostHeader);
-    $hostOnly = preg_replace('/^\[(.*)\](?::\d+)?$/', '$1', $hostOnly); // [::1]:8443 -> ::1
-    $hostOnly = preg_replace('/:\d+$/', '', $hostOnly);                // example.com:8443 -> example.com
-
-    $hasInternalReferer = (!empty($refHost) && strtolower($refHost) === $hostOnly);
-
-    if ($isCrawlerUA || !$hasInternalReferer) {
-        $contaminated = true;
-    }
+if (!$contaminated) {
+    require_once __DIR__ . '/routing_map.php';
+    $contaminated = zen_request_has_disallowed_catalog_param($_GET);
 }
 
 if ($contaminated) {
     header('HTTP/1.1 406 Not Acceptable');
     exit(0);
 }
-unset($contaminated, $isCrawlerUA, $refHost, $hostHeader, $hostOnly, $hasInternalReferer);
+unset($contaminated);
 
 /* *** END OF INOCULATION *** */
 
@@ -241,6 +183,19 @@ if (PHP_VERSION_ID < 80200) {
     require 'includes/templates/template_default/templates/tpl_zc_phpupgrade_default.php';
     exit(0);
 }
+
+/**
+ * Capture the genuine TCP peer address before any other code runs.
+ *
+ * This must happen before init_sessions.php overwrites $_SERVER['REMOTE_ADDR'] with the resolved
+ * client IP, so that trust decisions about forwarded headers (zen_get_ip_address()) always see the
+ * real proxy/peer address. Request is not autoloadable this early (the psr-4 autoloader is
+ * registered further down), so the class and its trait are required explicitly here via
+ * __DIR__-relative paths. Nothing above this point reads $_SERVER['REMOTE_ADDR'].
+ */
+require_once __DIR__ . '/classes/traits/Singleton.php';
+require_once __DIR__ . '/classes/Request.php';
+\Zencart\Request\Request::captureOriginalRemoteAddr();
 
 /**
  * Set the local configuration parameters - mainly for developers
@@ -308,6 +263,22 @@ if (!defined('DIR_FS_CATALOG') || !is_dir(DIR_FS_CATALOG.'/includes/classes')) {
     $problemString = 'includes/configure.php file contents invalid.  ie: DIR_FS_CATALOG not valid or not set';
     require 'includes/templates/template_default/templates/tpl_zc_install_suggested_default.php';
     exit;
+}
+
+/*
+ * Reject automated or cross-site Buy Now requests before initializing the application.
+ * Forwarded hosts are considered only when the connection came from a configured trusted proxy.
+ */
+if (isset($_GET['action']) && $_GET['action'] === 'buy_now') {
+    $isCrawlerUserAgent = empty($_SERVER['HTTP_USER_AGENT'])
+        || preg_match('/bot|crawl|spider|facebook|meta|externalagent/i', (string) $_SERVER['HTTP_USER_AGENT']);
+    $hasInternalReferer = \Zencart\Request\Request::isInternalReferer((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+
+    if ($isCrawlerUserAgent || !$hasInternalReferer) {
+        header('HTTP/1.1 406 Not Acceptable');
+        exit;
+    }
+    unset($isCrawlerUserAgent, $hasInternalReferer);
 }
 
 /**
