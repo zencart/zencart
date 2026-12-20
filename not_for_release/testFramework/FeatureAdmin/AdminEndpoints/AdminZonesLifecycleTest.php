@@ -21,7 +21,13 @@ class AdminZonesLifecycleTest extends zcInProcessFeatureTestCaseAdmin
 
         $countryId = 223;
 
-        $newPage = $this->getAdmin('/admin/index.php?cmd=zones&zone_page=1&action=new')
+        // The zones listing is paged by country name.
+        $zonePage = rawurlencode((string) TestDb::selectValue(
+            'SELECT countries_name FROM countries WHERE countries_id = :countries_id LIMIT 1',
+            [':countries_id' => $countryId]
+        ));
+
+        $newPage = $this->getAdmin('/admin/index.php?cmd=zones&zone_page=' . $zonePage . '&action=new')
             ->assertOk()
             ->assertHeader('X-ZC-InProcess-Runner', 'admin')
             ->assertSee('Zones')
@@ -35,7 +41,11 @@ class AdminZonesLifecycleTest extends zcInProcessFeatureTestCaseAdmin
 
         $createPage = $createResponse->isRedirect() ? $this->followAdminRedirect($createResponse) : $createResponse;
 
-        $createPage->assertOk()
+        $createPage->assertOk();
+
+        // The insert returns to the first country's page, so go to the new zone's own page to see it.
+        $this->getAdmin('/admin/index.php?cmd=zones&zone_page=' . $zonePage)
+            ->assertOk()
             ->assertHeader('X-ZC-InProcess-Runner', 'admin')
             ->assertSee('Lifecycle Zone')
             ->assertSee('LCZ');
@@ -57,7 +67,7 @@ class AdminZonesLifecycleTest extends zcInProcessFeatureTestCaseAdmin
         $this->assertSame('LCZ', $createdZone['zone_code']);
         $this->assertSame('Lifecycle Zone', $createdZone['zone_name']);
 
-        $editPage = $this->getAdmin('/admin/index.php?cmd=zones&zone_page=1&cID=' . $zoneId . '&action=edit')
+        $editPage = $this->getAdmin('/admin/index.php?cmd=zones&zone_page=' . $zonePage . '&cID=' . $zoneId . '&action=edit')
             ->assertOk()
             ->assertHeader('X-ZC-InProcess-Runner', 'admin')
             ->assertSee('Edit Zone')
@@ -86,7 +96,7 @@ class AdminZonesLifecycleTest extends zcInProcessFeatureTestCaseAdmin
         $this->assertSame('LCU', $updatedZone['zone_code']);
         $this->assertSame('Lifecycle Zone Updated', $updatedZone['zone_name']);
 
-        $deletePage = $this->getAdmin('/admin/index.php?cmd=zones&zone_page=1&cID=' . $zoneId . '&action=delete')
+        $deletePage = $this->getAdmin('/admin/index.php?cmd=zones&zone_page=' . $zonePage . '&cID=' . $zoneId . '&action=delete')
             ->assertOk()
             ->assertHeader('X-ZC-InProcess-Runner', 'admin')
             ->assertSee('Delete Zone')
