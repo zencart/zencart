@@ -2,11 +2,11 @@
 /**
  * admin subtemplate for Paypal Website Payments Standard payment method
  *
- * @copyright Copyright 2003-2022 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @copyright Portions Copyright 2004 DevosC.com
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: torvista 2022 Aug 03 Modified in v1.5.8-alpha2 $
+ * @version $Id: DrByte 2026 Jun 27 Modified in v2.2.3 $
  */
 
 // strip slashes in case they were added to handle apostrophes, noting that some of the fields

@@ -5,7 +5,7 @@
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: lat9 2026 Feb 22 Modified in v2.2.1 $
+ * @version $Id: Scott C Wilson 2026 Jul 02 Modified in v2.2.3 $
  */
 if (isset($show_sort_by_on_product_listing) && $show_sort_by_on_product_listing === false) { 
     return; 

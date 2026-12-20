@@ -2,10 +2,10 @@
 /**
  * create the breadcrumb trail
  * see  {@link  https://docs.zen-cart.com/dev/code/init_system/} for more details.
- * @copyright Copyright 2003-2025 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: pRose on charmes 2025 May 18 Modified in v2.2.0 $
+ * @version $Id: Scott C Wilson 2026 Dec 02 Modified in v2.2.3 $
  */
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');

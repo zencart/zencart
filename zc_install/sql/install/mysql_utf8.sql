@@ -1,10 +1,10 @@
 #
 # * Country/Zones Zen Cart SQL Load for MySQL databases
 # * @access private
-# * @copyright Copyright 2003-2024 Zen Cart Development Team
+# * @copyright Copyright 2003-2026 Zen Cart Development Team
 # * @copyright Portions Copyright 2003 osCommerce
 # * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
-# * @version $Id: piloujp 2023 Aug 02 Modified in v2.0.0-alpha1 $
+# * @version $Id: DrByte 2026 Dec 11 Modified in v2.2.3 $
 #
 # NOTE: UTF8 files need to be saved with encoding format set to UTF8-without-BOM.
 #

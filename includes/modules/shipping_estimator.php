@@ -7,11 +7,11 @@
  * - Handles Free Shipping for orders over $total as defined in the Admin
  * - Shows Free Shipping on Virtual products
  *
- * @copyright Copyright 2003-2025 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * portions Copyright (c) 2003 Edwin Bekaert (edwin@ednique.com)
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: DrByte 2025 Oct 16 Modified in v2.2.0 $
+ * @version $Id: DrByte 2026 Jun 30 Modified in v2.2.3 $
  */
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');

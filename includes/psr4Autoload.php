@@ -2,7 +2,7 @@
 /**
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @license https://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: DrByte 2026 Feb 27 Modified in v2.2.1 $
+ * @version $Id: DrByte 2026 Jun 30 Modified in v2.2.3 $
  */
 /** @var \Aura\Autoload\Loader $psr4Autoloader */
 $psr4Autoloader->addPrefix('Zencart\QueryBuilder', DIR_FS_CATALOG . DIR_WS_CLASSES);

@@ -2,10 +2,10 @@
 /**
  * downloads module - prepares information for use in downloadable files delivery
  *
- * @copyright Copyright 2003-2023 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: Scott C Wilson 2023 Mar 11 Modified in v1.5.8a $
+ * @version $Id: Scott C Wilson 2026 Nov 26 Modified in v2.2.3 $
  */
 if (!defined('IS_ADMIN_FLAG')) {
   die('Illegal Access');

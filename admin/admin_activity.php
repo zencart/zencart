@@ -3,10 +3,10 @@
 /**
  * Admin Activity Log Viewer/Archiver
  *
- * @copyright Copyright 2003-2025 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: torvista 2025 Sep 18 Modified in v2.2.0 $
+ * @version $Id: DrByte 2026 Dec 12 Modified in v2.2.3 $
  *
  * @TODO: change download file extension per type selected
  * @TODO: resolve use of TXT/XML types

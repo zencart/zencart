@@ -7,7 +7,7 @@
  * @copyright Copyright 2003-2026 Zen Cart Development Team
      * @copyright Portions Copyright 2003 osCommerce
      * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
-     * @version $Id: piloujp 2026 Mar 19 Modified in v2.2.1 $
+     * @version $Id: Scott C Wilson 2026 Dec 15 Modified in v2.2.3 $
      */
 
     use PHPMailer\PHPMailer\PHPMailer;

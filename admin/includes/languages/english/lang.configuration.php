@@ -1,9 +1,9 @@
 <?php
 /**
- * @copyright Copyright 2003-2025 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: lat9 2025 Sep 24 Modified in v2.2.0 $
+ * @version $Id: lat9 2026 Jun 11 Modified in v2.2.3 $
 */
 $define = [
     'TEXT_DATA_OUT_OF_RANGE' => 'Data out of range',

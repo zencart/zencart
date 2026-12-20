@@ -2,10 +2,10 @@
 /**
  * ajax front controller
  *
- * @copyright Copyright 2003-2025 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: DrByte 2025 Oct 06 Modified in v2.2.0 $
+ * @version $Id: DrByte 2026 Jul 01 Modified in v2.2.3 $
  */
 
 // Abort if the request was not an AJAX call

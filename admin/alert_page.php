@@ -1,8 +1,8 @@
 <?php
 /**
- * @copyright Copyright 2003-2024 Zen Cart Development Team
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: Scott Wilson 2024 Mar 10 Modified in v2.0.0-rc2 $
+ * @version $Id: Ian Wilson 2026 Dec 06 Modified in v2.2.3 $
  */
 require('includes/application_top.php');
 $adminDirectoryExists = $installDirectoryExists = false;
