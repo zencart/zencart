@@ -14,7 +14,7 @@
 // This should be first line of the script:
 $zco_notifier->notify('NOTIFY_HEADER_START_GV_SEND');
 if (isset($_POST['message'])) $_POST['message'] = zen_output_string_protected($_POST['message']);
-if (isset($_POST['to_name'])) $_POST['to_name'] = zen_output_string_protected($_POST['to_name']);
+// to_name stays as entered: the template escapes it for display, and it is escaped below wherever it goes into HTML
 
 if (!isset($_GET['action'])) $_GET['action'] = '';
 // verify no timeout has occurred on the send or process
@@ -98,28 +98,60 @@ if ($_GET['action'] == 'process') {
   if (!isset($_POST['back'])) { // customer didn't click the back button
     $id1 = Coupon::generateRandomCouponCode($account->fields['customers_email_address']);
     // sanitize and remove non-numeric characters
-    $_POST['amount'] = preg_replace('/[^0-9.,%]/', '', $_POST['amount']);
+    $_POST['amount'] = preg_replace('/[^0-9.,%]/', '', (string)($_POST['amount'] ?? ''));
+    $_POST['email'] = trim((string)($_POST['email'] ?? ''));
 
-    $new_amount = $gv_result->fields['amount'] - $currencies->value($_POST['amount'], true, DEFAULT_CURRENCY);
-    $new_db_amount = $gv_result->fields['amount'] - $currencies->value($_POST['amount'], true, DEFAULT_CURRENCY);
-    if ($new_amount < 0) {
-      $error= true;
+    // 'process' can be posted directly, so repeat the 'send' checks before creating or emailing anything
+    $error = false;
+    if (!isset($_POST['to_name']) || trim($_POST['to_name']) === '') {
+      $error = true;
+      $messageStack->add('gv_send', ERROR_ENTRY_TO_NAME_CHECK, 'error');
+    }
+    if (!zen_validate_email($_POST['email'])) {
+      $error = true;
+      $messageStack->add('gv_send', ERROR_ENTRY_EMAIL_ADDRESS_CHECK, 'error');
+    }
+
+    // a non-numeric amount would throw a TypeError inside $currencies->value()
+    $send_amount = is_numeric($_POST['amount']) ? $currencies->value($_POST['amount'], true, DEFAULT_CURRENCY) : 0;
+    $new_amount = $gv_result->fields['amount'] - $send_amount;
+    if ($new_amount < 0 || $send_amount <= 0) {
+      $error = true;
       $messageStack->add('gv_send', ERROR_ENTRY_AMOUNT_CHECK, 'error');
+    }
+    if ($error === false) {
+      // a checkout that has already checked this balance holds this lock until it has taken its deduction
+      $balance_lock = zen_gv_balance_lock_name((int)$_SESSION['customer_id']);
+      if (!zen_gv_get_lock($balance_lock)) {
+        $error = true;
+        $messageStack->add('gv_send', ERROR_ENTRY_AMOUNT_CHECK, 'error');
+      } else {
+        // debit in a single statement so concurrent submissions can't both spend the same balance
+        $gv_query = "UPDATE " . TABLE_COUPON_GV_CUSTOMER . "
+                     SET amount = amount - :amount
+                     WHERE customer_id = :customersID
+                     AND amount >= :amount";
+
+        $gv_query = $db->bindVars($gv_query, ':amount', $send_amount, 'currency');
+        $gv_query = $db->bindVars($gv_query, ':customersID', $_SESSION['customer_id'], 'integer');
+        $db->Execute($gv_query);
+        if ($db->affectedRows() < 1) {
+          $error = true;
+          $messageStack->add('gv_send', ERROR_ENTRY_AMOUNT_CHECK, 'error');
+        }
+        zen_gv_release_lock($balance_lock);
+      }
+    }
+    if ($error === true) {
       $_GET['action'] = 'send';
     } else {
       $_GET['action'] = 'complete';
-      $gv_query="UPDATE " . TABLE_COUPON_GV_CUSTOMER . "
-                 SET amount = '" .  $new_amount . "'
-                 WHERE customer_id = :customersID";
-
-      $gv_query = $db->bindVars($gv_query, ':customersID', $_SESSION['customer_id'], 'integer');
-      $db->Execute($gv_query);
 
       $gv_query="INSERT INTO " . TABLE_COUPONS . " (coupon_type, coupon_code, date_created, coupon_amount)
                  VALUES ('G', :couponCode, NOW(), :amount)";
 
       $gv_query = $db->bindVars($gv_query, ':couponCode', $id1, 'string');
-      $gv_query = $db->bindVars($gv_query, ':amount', $currencies->value($_POST['amount'], true, DEFAULT_CURRENCY), 'currency');
+      $gv_query = $db->bindVars($gv_query, ':amount', $send_amount, 'currency');
       $gv = $db->Execute($gv_query);
 
       $insert_id = $db->insert_ID();
@@ -151,7 +183,7 @@ if ($_GET['action'] == 'process') {
 
         if (isset($_POST['to_name'])) {
           $gv_email .= sprintf(EMAIL_GV_SEND_TO, $_POST['to_name']) . "\n\n";
-          $html_msg['EMAIL_GV_SEND_TO'] = '<tt>'.sprintf(EMAIL_GV_SEND_TO, $_POST['to_name']). '</tt><br>';
+          $html_msg['EMAIL_GV_SEND_TO'] = '<tt>'.sprintf(EMAIL_GV_SEND_TO, zen_output_string_protected($_POST['to_name'])). '</tt><br>';
         }
         $gv_email .= stripslashes($_POST['message']) . "\n\n";
         $gv_email .= EMAIL_SEPARATOR . "\n\n";
@@ -175,13 +207,19 @@ if ($_GET['action'] == 'process') {
 
       $html_msg['EMAIL_GV_FIXED_FOOTER'] = str_replace(array("\r\n", "\n", "\r", "-----"), '', EMAIL_GV_FIXED_FOOTER);
       $html_msg['EMAIL_GV_SHOP_FOOTER'] =	EMAIL_GV_SHOP_FOOTER;
+      // otherwise zen_mail() fills this from the unescaped name
+      $html_msg['EMAIL_TO_NAME'] = zen_output_string_protected($_POST['to_name']);
+      // and an empty message slot is filled with the text body, which holds the unescaped name
+      if (empty($html_msg['EMAIL_MESSAGE_HTML'])) {
+        $html_msg['EMAIL_MESSAGE_HTML'] = '&nbsp;';
+      }
 
       // send the email
       zen_mail($_POST['to_name'], $_POST['email'], $gv_email_subject, nl2br($gv_email), STORE_NAME, EMAIL_FROM, $html_msg, 'gv_send');
 
       // send additional emails
       if (SEND_EXTRA_GV_CUSTOMER_EMAILS_TO_STATUS == '1' and SEND_EXTRA_GV_CUSTOMER_EMAILS_TO !='') {
-        $extra_info = email_collect_extra_info(ENTRY_NAME . $_POST['to_name'], ENTRY_EMAIL . $_POST['email'], $send_name , $account->fields['customers_email_address']);
+        $extra_info = email_collect_extra_info(ENTRY_NAME . zen_output_string_protected($_POST['to_name']), ENTRY_EMAIL . $_POST['email'], $send_name , $account->fields['customers_email_address']);
         $html_msg['EXTRA_INFO'] = $extra_info['HTML'];
         zen_mail('', SEND_EXTRA_GV_CUSTOMER_EMAILS_TO, SEND_EXTRA_GV_CUSTOMER_EMAILS_TO_SUBJECT . ' ' . $gv_email_subject,
         $gv_email . $extra_info['TEXT'], STORE_NAME, EMAIL_FROM, $html_msg,'gv_send_extra');

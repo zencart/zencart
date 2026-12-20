@@ -8,6 +8,11 @@ use Tests\Support\zcDiscountCouponTest;
 
 class DiscountCouponRaceConditionTest extends zcDiscountCouponTest
 {
+    private function lockName(string $suffix): string
+    {
+        return 'zc_coupon_redeem_' . substr(md5((defined('DB_DATABASE') ? DB_DATABASE : '') . '|' . (defined('DB_PREFIX') ? DB_PREFIX : '')), 0, 12) . '_1' . $suffix;
+    }
+
     public function setUp(): void
     {
         parent::setUp();
@@ -268,8 +273,8 @@ class DiscountCouponRaceConditionTest extends zcDiscountCouponTest
         $this->assertEquals(452.49, $requestOneOrder->info['total']);
         $this->assertEquals(452.49, $requestTwoOrder->info['total']);
         $this->assertFalse($couponTwo->shouldAbortCheckoutProcess());
-        $this->assertContains('zc_coupon_redeem_1_customer_101', $GLOBALS['db']->getLockNames);
-        $this->assertContains('zc_coupon_redeem_1_customer_202', $GLOBALS['db']->getLockNames);
+        $this->assertContains($this->lockName('_customer_101'), $GLOBALS['db']->getLockNames);
+        $this->assertContains($this->lockName('_customer_202'), $GLOBALS['db']->getLockNames);
 
         $GLOBALS['insert_id'] = 1001;
         $_SESSION['customer_id'] = 101;
@@ -324,7 +329,7 @@ class DiscountCouponRaceConditionTest extends zcDiscountCouponTest
         $this->assertEquals(452.49, $requestOneOrder->info['total']);
         $this->assertEquals(502.49, $requestTwoOrder->info['total']);
         $this->assertTrue($couponTwo->shouldAbortCheckoutProcess());
-        $this->assertContains('zc_coupon_redeem_1_customer_0', $GLOBALS['db']->getLockNames);
+        $this->assertContains($this->lockName('_customer_0'), $GLOBALS['db']->getLockNames);
     }
 
     public function testGuestCheckoutCanOverridePerUserLockIdentity(): void
@@ -354,7 +359,7 @@ class DiscountCouponRaceConditionTest extends zcDiscountCouponTest
         $coupon->include_shipping = 'false';
         $coupon->process();
 
-        $this->assertContains('zc_coupon_redeem_1_customer_98765', $GLOBALS['db']->getLockNames);
+        $this->assertContains($this->lockName('_customer_98765'), $GLOBALS['db']->getLockNames);
     }
 
     public function testPerUserOnlyLockTimeoutQueuesPerUserMessage(): void
@@ -543,7 +548,6 @@ class DiscountCouponRaceConditionTest extends zcDiscountCouponTest
     protected function setProtectedProperty(object $object, string $propertyName, mixed $value): void
     {
         $reflection = new ReflectionProperty($object, $propertyName);
-        $reflection->setAccessible(true);
         $reflection->setValue($object, $value);
     }
 
