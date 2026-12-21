@@ -24,6 +24,3 @@ parameters:
         -
             identifier: class.notFound
             message: '#Instantiated class Com\\Tecnick\\Barcode\\Barcode not found#'
-        -
-            identifier: require.fileNotFound
-            message: '#Path in require\(\) "includes/css/site-specific-styles\.php" is not a file or it does not exist\.#'
