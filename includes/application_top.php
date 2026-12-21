@@ -180,10 +180,12 @@ if (isset($_SERVER['REQUEST_URI'])) {
 /**
  * Reject excessive query strings and raw control/non-ASCII bytes.
  * Payment and checkout returns receive a larger allowance
- * because off-site providers can legitimately return longer query strings.
+ * because off-site providers can legitimately return longer query strings,
+ * including the order-confirmation (checkout_success) page that some gateways
+ * return the shopper to after confirming payment server-to-server.
  */
 if (!$contaminated && $clientQueryString !== '') {
-    $longQueryPages = ['checkout_process', 'checkout_payment', 'checkout', 'checkout_one', 'checkout_one_confirmation'];
+    $longQueryPages = ['checkout_process', 'checkout_payment', 'checkout', 'checkout_one', 'checkout_one_confirmation', 'checkout_success'];
     $maxQueryLength = in_array($_GET['main_page'] ?? '', $longQueryPages, true) ? 2048 : 256;
 
     if (strlen($clientQueryString) > $maxQueryLength
