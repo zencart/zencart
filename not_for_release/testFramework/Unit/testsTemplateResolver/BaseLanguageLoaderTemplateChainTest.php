@@ -23,7 +23,7 @@ class BaseLanguageLoaderTemplateChainTest extends zcTemplateResolverTest
         require_once DIR_FS_CATALOG . 'includes/classes/FileSystem.php';
         require_once DIR_FS_CATALOG . 'includes/classes/ResourceLoaders/BaseLanguageLoader.php';
 
-        $this->fixtureRoot = sys_get_temp_dir() . '/zencart-language-loader-' . uniqid('', true);
+        $this->fixtureRoot = $this->tempDirectory() . '/zencart-language-loader-' . uniqid('', true);
         mkdir($this->fixtureRoot . '/includes/templates/template_default', 0777, true);
         mkdir($this->fixtureRoot . '/zc_plugins/BaseTheme/v1.0.0/catalog/includes/templates/base_theme', 0777, true);
         mkdir($this->fixtureRoot . '/zc_plugins/ChildTheme/v1.0.0/catalog/includes/templates/child_theme', 0777, true);

@@ -8,6 +8,7 @@ namespace Tests\Unit\testsSundry;
 
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Subprocess;
 use Tests\Support\Traits\GeneralConcerns;
 
 #[RunTestsInSeparateProcesses]
@@ -30,9 +31,11 @@ PHP
         );
 
         $rootPath = realpath(__DIR__ . '/../../../..');
-        $command = sprintf(
-            'php -r %s',
-            escapeshellarg(<<<PHP
+
+        [$exitCode, $output] = Subprocess::run([
+            'php',
+            '-r',
+            <<<PHP
 require {$this->exportString($rootPath . '/vendor/autoload.php')};
 define('TESTCWD', {$this->exportString($basePath . '/')});
 define('HTTP_SERVER', 'https://already-defined.test');
@@ -41,10 +44,8 @@ define('HTTP_SERVER', 'https://already-defined.test');
 };
 \$loader::loadConfigureFile('store');
 echo defined('DB_TYPE') ? DB_TYPE : 'missing';
-PHP)
-        );
-
-        exec($command . ' 2>&1', $output, $exitCode);
+PHP,
+        ]);
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertSame(['mysql'], $output);

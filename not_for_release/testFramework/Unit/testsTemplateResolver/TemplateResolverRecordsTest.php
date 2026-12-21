@@ -28,7 +28,7 @@ class TemplateResolverRecordsTest extends zcTemplateResolverTest
         require_once DIR_FS_CATALOG . 'includes/classes/ResourceLoaders/TemplateResolver.php';
         require_once DIR_FS_CATALOG . 'includes/classes/db/mysql/query_factory.php';
 
-        $this->root = sys_get_temp_dir() . '/zencart-template-records-' . uniqid('', true);
+        $this->root = $this->tempDirectory() . '/zencart-template-records-' . uniqid('', true);
         mkdir($this->root . '/includes/templates', 0777, true);
         mkdir($this->root . '/zc_plugins', 0777, true);
         $GLOBALS['db'] = null;

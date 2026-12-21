@@ -19,7 +19,7 @@ class FunctionsTemplatesTest extends zcTemplateResolverTest
         require_once DIR_FS_CATALOG . 'includes/classes/db/mysql/query_factory.php';
         require_once DIR_FS_CATALOG . 'includes/functions/functions_templates.php';
 
-        $this->fixtureRoot = sys_get_temp_dir() . '/zencart-functions-templates-' . uniqid('', true);
+        $this->fixtureRoot = $this->tempDirectory() . '/zencart-functions-templates-' . uniqid('', true);
         mkdir($this->fixtureRoot . '/includes/templates/template_default/templates', 0777, true);
         mkdir($this->fixtureRoot . '/includes/templates/responsive_classic/templates', 0777, true);
         mkdir($this->fixtureRoot . '/zc_plugins/ChildTheme/v1.0.0/catalog/includes/templates/child_theme/templates', 0777, true);
