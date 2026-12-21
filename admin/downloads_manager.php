@@ -28,8 +28,8 @@ if (!empty($action)) {
                   products_attributes_maxcount=:maxcount:
               WHERE products_attributes_id = " . (int)$_GET['padID'];
       $sql = $db->bindVars($sql, ':filename:', $db_filename, 'string');
-      $sql = $db->bindVars($sql, ':maxdays:', $_POST['products_attributes_maxdays'], 'string');
-      $sql = $db->bindVars($sql, ':maxcount:', $_POST['products_attributes_maxcount'], 'string');
+      $sql = $db->bindVars($sql, ':maxdays:', $_POST['products_attributes_maxdays'], 'integer');
+      $sql = $db->bindVars($sql, ':maxcount:', $_POST['products_attributes_maxcount'], 'integer');
       $db->Execute($sql);
       zen_record_admin_activity('Downloads-manager details added/updated for ' . $_POST['products_attributes_filename'], 'info');
       zen_redirect(zen_href_link(FILENAME_DOWNLOADS_MANAGER, ($currentPage != 0 ? 'page=' . $currentPage . '&' : '') . 'padID=' . (int)$_GET['padID']));
