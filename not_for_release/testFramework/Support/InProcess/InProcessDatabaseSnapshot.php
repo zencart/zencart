@@ -196,7 +196,7 @@ class InProcessDatabaseSnapshot
             ROOTCWD . 'zc_install/sql/install/mysql_zencart.sql',
             ROOTCWD . 'zc_install/sql/install/mysql_utf8.sql',
             ROOTCWD . 'zc_install/sql/demo/mysql_demo.sql',
-            TESTCWD . 'Support/database/Seeders/InitialSetupSeeder.php',
+            TESTCWD . 'Support/Database/Seeders/InitialSetupSeeder.php',
         ];
 
         $hashSource = [];
