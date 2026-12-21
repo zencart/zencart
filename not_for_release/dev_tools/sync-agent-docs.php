@@ -185,9 +185,14 @@ foreach (array_merge(glob('.claude/rules/*.md') ?: [], glob('.github/instruction
 }
 
 // ---- apply or report --------------------------------------------------------------------------
+/**
+ * Line endings are not a difference: git stores these files with LF (`* text=auto`), and a
+ * core.autocrlf=true checkout (the Git for Windows default) has CRLF copies of the same content.
+ */
+$sameText = fn (string $a, string $b): bool => str_replace("\r\n", "\n", $a) === str_replace("\r\n", "\n", $b);
 $changed = [];
 foreach ($want as $path => $content) {
-    if (!is_file($path) || file_get_contents($path) !== $content) {
+    if (!is_file($path) || !$sameText((string)file_get_contents($path), $content)) {
         $changed[] = $path;
         if (!$check) {
             if (!is_dir(dirname($path))) {
