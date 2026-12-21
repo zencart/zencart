@@ -58,7 +58,7 @@
         "classmap": ["not_for_release/testFramework"],
         "psr-4": {
             "Tests\\": "not_for_release/testFramework/",
-            "Seeders\\": "not_for_release/testFramework/Support/database/Seeders/"
+            "Seeders\\": "not_for_release/testFramework/Support/Database/Seeders/"
         }
     },
     "extra": {
