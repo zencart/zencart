@@ -7,13 +7,15 @@
  * directly from a bot-supplied cPath GET param (or from products_id via a category-path
  * DB lookup) regardless of the current page -- so a bot spoofing cPath on the shopping
  * cart or a checkout page could still force category breadcrumb queries even after
- * init_add_crumbs.php's own get-terms/product-name lookups were skipped there. Only
- * pages recognized by zen_page_uses_catalog_breadcrumb_lookups() as legitimately using
- * catalog GET params now derive $cPath from them at all; every other page ignores
- * cPath/products_id entirely. That recognition function itself issues one (cached,
- * request-scoped) query against product_types, so these tests assert on the *number*
- * and *content* of queries rather than a blanket zero.
+ * init_add_crumbs.php's own get-terms/product-name lookups were skipped there. The pages
+ * zen_page_uses_catalog_breadcrumb_lookups() lists as never using catalog GET params (cart,
+ * checkout and account pages) now ignore cPath/products_id entirely; every other page, plugin
+ * pages included, still derives $cPath from them. The skip decision needs no query, so a
+ * skipped page runs no query at all.
  */
+
+declare(strict_types=1);
+
 
 namespace Tests\Unit\testsSundry;
 
@@ -67,11 +69,8 @@ class InitCategoryPathShoppingCartSkipTest extends zcUnitTestCase
         $_GET['cPath'] = '1_4';
         $_GET['products_id'] = 5;
 
-        // Only the recognition function's own product_types query should run --
-        // never a category-path or product-path lookup.
-        $GLOBALS['db']->expects($this->once())
-            ->method('Execute')
-            ->willReturnCallback([$this, 'routeQuery']);
+        // never a category-path or product-path lookup
+        $GLOBALS['db']->expects($this->never())->method('Execute');
 
         $this->requireInitCategoryPath();
 
@@ -84,9 +83,7 @@ class InitCategoryPathShoppingCartSkipTest extends zcUnitTestCase
         $GLOBALS['current_page'] = FILENAME_CHECKOUT_PAYMENT;
         $_GET['products_id'] = 5;
 
-        $GLOBALS['db']->expects($this->once())
-            ->method('Execute')
-            ->willReturnCallback([$this, 'routeQuery']);
+        $GLOBALS['db']->expects($this->never())->method('Execute');
 
         $this->requireInitCategoryPath();
 
@@ -99,11 +96,8 @@ class InitCategoryPathShoppingCartSkipTest extends zcUnitTestCase
         $GLOBALS['current_page'] = FILENAME_DEFAULT;
         $_GET['cPath'] = '1_4';
 
-        // The product_types query (for recognition) -- but a directly-supplied cPath
-        // is taken as-is with no further lookup needed to derive it.
-        $GLOBALS['db']->expects($this->once())
-            ->method('Execute')
-            ->willReturnCallback([$this, 'routeQuery']);
+        // a directly-supplied cPath is taken as-is, with no lookup needed to derive it
+        $GLOBALS['db']->expects($this->never())->method('Execute');
 
         $this->requireInitCategoryPath();
 
@@ -112,19 +106,18 @@ class InitCategoryPathShoppingCartSkipTest extends zcUnitTestCase
     }
 
     /**
-     * Routes a mocked Execute() call to the right canned result based on the table
-     * named in the query, since zen_page_uses_catalog_breadcrumb_lookups() and
-     * init_category_path.php's own lookups both go through the same $db mock.
+     * A plugin's catalog page, e.g. index.php?main_page=deals&cPath=3, gets its category path
+     * without registering itself.
      */
-    public function routeQuery(string $sql): \queryFactoryResult
+    public function testAnExplicitCPathWorksOnAPluginPage(): void
     {
-        $result = new \queryFactoryResult(null);
-        $result->is_cached = true;
-        $result->result = str_contains($sql, TABLE_PRODUCT_TYPES)
-            ? [['type_handler' => 'product']]
-            : [];
+        $GLOBALS['current_page'] = 'deals';
+        $_GET['cPath'] = '3';
 
-        return $result;
+        $this->requireInitCategoryPath();
+
+        $this->assertSame('3', $GLOBALS['cPath']);
+        $this->assertSame([3], $GLOBALS['cPath_array']);
     }
 
     /**

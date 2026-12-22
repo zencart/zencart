@@ -42,8 +42,8 @@
  *    set varies by installed product type so it can't be safely enumerated here as
  *    a static list (no DB connection exists yet at this point in the request).
  *    cPath/products_id are instead gated downstream by
- *    zen_page_uses_catalog_breadcrumb_lookups() in functions_lookups.php, which can
- *    correctly enumerate that page set from TABLE_PRODUCT_TYPES.
+ *    zen_page_uses_catalog_breadcrumb_lookups() in functions_lookups.php, which skips
+ *    their lookups on the cart, checkout and account pages.
  *
  * Keys deliberately left OUT, documented so a future edit doesn't "helpfully" add them:
  *  - pID / pid: look like catalog candidates but are used legitimately on several pages.

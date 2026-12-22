@@ -124,116 +124,25 @@ if (!$contaminated) {
 }
 
 /**
- * Determine the query string as the CLIENT actually sent it, which is not always $_SERVER['QUERY_STRING'].
- *
- * An internal mod_rewrite rewrite replaces QUERY_STRING with the rewritten one,
- * and SEO-URL rulesets routinely synthesize extra parameters while doing so.
- * The stock Ultimate SEO URLs .htaccess, for example, rewrites with
- *   RewriteRule ^(.*)$ index.php?main_page=$1&%{QUERY_STRING} [L]
- * so a request for /products_all.html?main_page=products_all&disp_order=3 reaches
- * PHP with QUERY_STRING = "main_page=products_all.html&main_page=products_all&disp_order=3".
- * That repeated (and differing) main_page is authored by the web server, not the
- * client, so judging it as parameter pollution rejects ordinary catalog requests.
- *
- * REQUEST_URI is left untouched by internal rewrites, so its query portion is the
- * client's own input: the only part an attacker controls, and the only part that
- * any upstream layer (WAF, CDN, log parser) would have parsed differently than PHP.
- *
- * $_GET-based checks are deliberately left operating on the post-rewrite values,
- * so parameters injected by the rewrite are still validated for length and content.
+ * Reject excessive or malformed query strings and HTTP parameter pollution of
+ * keys Zen Cart expects to be scalar. Both checks inspect the query string as the
+ * client sent it, not the post-rewrite QUERY_STRING, so duplicates synthesized by
+ * a mod_rewrite SEO-URL ruleset are not mistaken for an attack.
+ * See includes/query_string_checks.php.
  */
-// Start with QUERY_STRING to support SAPIs that do not publish REQUEST_URI.
-$clientQueryString = $_SERVER['QUERY_STRING'] ?? '';
-if (isset($_SERVER['REQUEST_URI'])) {
-    $queryDelimiter = strpos($_SERVER['REQUEST_URI'], '?');
-    $clientQueryString = $queryDelimiter === false ? '' : substr($_SERVER['REQUEST_URI'], $queryDelimiter + 1);
+if (!$contaminated) {
+    require_once __DIR__ . '/query_string_checks.php';
+    $clientQueryString = zen_get_client_query_string($_SERVER);
+    $contaminated = zen_query_string_exceeds_limits($clientQueryString, (string)($_GET['main_page'] ?? ''))
+        || zen_query_string_has_polluted_keys($clientQueryString, $paramsToCheck, (string)ini_get('arg_separator.input'));
 }
+unset($len, $paramsToCheck, $paramsToAvoid, $key, $clientQueryString);
 
 /**
- * Reject excessive query strings and raw control/non-ASCII bytes.
- * Payment and checkout returns receive a larger allowance
- * because off-site providers can legitimately return longer query strings.
- */
-if (!$contaminated && $clientQueryString !== '') {
-    $longQueryPages = ['checkout_process', 'checkout_payment', 'checkout', 'checkout_one', 'checkout_one_confirmation'];
-    $maxQueryLength = in_array($_GET['main_page'] ?? '', $longQueryPages, true) ? 2048 : 256;
-
-    if (strlen($clientQueryString) > $maxQueryLength
-        || preg_match('/[\x00-\x1F\x7F-\xFF]/', $clientQueryString)
-    ) {
-        $contaminated = true;
-    }
-}
-
-/**
- * Reject HTTP parameter pollution for keys Zen Cart expects to be scalar.
- * We inspect and normalize the raw query keys before system bootstrap.
- * Matching is intentionally case-insensitive.
- *
- * Operates on the client-supplied query string (see $clientQueryString above)
- * so that duplicates synthesized by a mod_rewrite SEO-URL ruleset are not mistaken
- * for an attack.
- */
-if (!$contaminated && $clientQueryString !== '') {
-    $protectedScalarKeys = [];
-    foreach ($paramsToCheck as $protectedKey) {
-        $protectedScalarKeys[strtolower($protectedKey)] = true;
-    }
-
-    $seenProtectedKeys = [];
-    $querySeparators = (string) ini_get('arg_separator.input');
-    $queryPairs = preg_split(
-        '/[' . preg_quote($querySeparators !== '' ? $querySeparators : '&', '/') . ']/',
-        $clientQueryString
-    );
-
-    if ($queryPairs === false) {
-        $contaminated = true;
-    } else {
-        foreach ($queryPairs as $pair) {
-            $rawKey = explode('=', $pair, 2)[0];
-            if ($rawKey === '') {
-                continue;
-            }
-
-            // Reject leading spaces
-            $decodedKey = ltrim(urldecode($rawKey), ' ');
-
-            // PHP truncates parameter names at decoded NUL bytes; no control byte is valid key content.
-            if (preg_match('/[\x00-\x1F\x7F]/', $decodedKey)) {
-                $contaminated = true;
-                break;
-            }
-
-            $normalizedKey = strtolower(str_replace(['.', ' '], '_', $decodedKey));
-            $bracketPosition = strpos($normalizedKey, '[');
-            $baseKey = $bracketPosition === false ? $normalizedKey : substr($normalizedKey, 0, $bracketPosition);
-
-            if (!isset($protectedScalarKeys[$baseKey])) {
-                continue;
-            }
-
-            if ($bracketPosition !== false || isset($seenProtectedKeys[$baseKey])) {
-                $contaminated = true;
-                break;
-            }
-
-            $seenProtectedKeys[$baseKey] = true;
-        }
-    }
-}
-
-unset(
-    $len, $paramsToCheck, $paramsToAvoid, $key, $clientQueryString, $queryDelimiter, $longQueryPages,
-    $maxQueryLength, $protectedScalarKeys, $protectedKey, $seenProtectedKeys, $querySeparators,
-    $queryPairs, $pair, $rawKey, $decodedKey, $normalizedKey, $bracketPosition, $baseKey
-);
-
-/**
- * Reject catalog-filter params (manufacturers_id, sort, etc.) when supplied for
+ * reject catalog-filter params (manufacturers_id, sort, etc.) when supplied for
  * a page confirmed to never legitimately read them, such as bots stuffing
- * shopping_cart or checkout with spoofed query strings.
- * cPath and products_id are deliberately NOT covered here; see includes/routing_map.php.
+ * shopping_cart or checkout with spoofed query strings. cPath and products_id are
+ * deliberately NOT covered here -- see includes/routing_map.php.
  */
 if (!$contaminated) {
     require_once __DIR__ . '/routing_map.php';
