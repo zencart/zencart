@@ -675,6 +675,7 @@ $define = [
     'WARNING_SESSION_AUTO_START' => 'Warning: session.auto_start is enabled - please disable this PHP feature in php.ini (restarting your webserver may be necessary to activate the change).',
     'WARNING_SQL_CACHE_DIRECTORY_NON_EXISTENT' => 'Warning: The SQL cache directory does not exist: ' . DIR_FS_SQL_CACHE . '. SQL caching will not work until this directory is created.',
     'WARNING_SQL_CACHE_DIRECTORY_NOT_WRITEABLE' => 'Warning: I am not able to write to the SQL cache directory: ' . DIR_FS_SQL_CACHE . '. SQL caching will not work until the right user permissions are set.',
+    'WARNING_TRUSTED_PROXIES_NOT_DEFINED' => 'Warning: this request carries forwarded headers, so your store may be behind a proxy or CDN, but TRUSTED_PROXIES is not defined in admin/includes/configure.php. If it is behind one, add the proxy\'s addresses to TRUSTED_PROXIES in both includes/configure.php and admin/includes/configure.php, as shown in includes/dist-configure.php; until then, visitors\' IP addresses are recorded as the proxy\'s. If it is not, add define(\'TRUSTED_PROXIES\', []); to both files.',
     'WARNING_WELCOME_DISCOUNT_COUPON_EXPIRES_IN' => 'WARNING! Welcome Email Discount Coupon expires in %s days',
     'WHOS_ONLINE_ACTIVE_NO_CART_TEXT' => 'Active no cart',
     'WHOS_ONLINE_ACTIVE_TEXT' => 'Active cart',

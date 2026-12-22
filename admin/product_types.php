@@ -87,9 +87,9 @@ if (!empty($action)) {
                                       FROM " . TABLE_PRODUCT_TYPES . "
                                       WHERE type_id = " . (int)$type_id);
 
-        $image_location = DIR_FS_CATALOG_IMAGES . $product_type->fields['default_image'];
+        $image_location = zen_get_catalog_image_file($product_type->fields['default_image']);
 
-        if (file_exists($image_location))
+        if ($image_location !== false)
           unlink($image_location);
       }
 
@@ -213,7 +213,9 @@ if (!empty($action)) {
                 $heading[] = ['text' => '<h4>' . $cInfo->configuration_title . '</h4>'];
 
                 if ($cInfo->set_function) {
-                  eval('$value_field = ' . $cInfo->set_function . '"' . htmlspecialchars($cInfo->configuration_value, ENT_COMPAT, CHARSET, TRUE) . '");');
+                  // single-quoted and addslashes()'d so the stored value can't break out or trigger ${...} interpolation in eval()
+                  $safe_value = addslashes(htmlspecialchars($cInfo->configuration_value, ENT_COMPAT, CHARSET, TRUE));
+                  eval('$value_field = ' . $cInfo->set_function . '\'' . $safe_value . '\');');
                 } else {
                   $value_field = zen_draw_input_field('configuration_value', htmlspecialchars($cInfo->configuration_value, ENT_COMPAT, CHARSET, TRUE), 'size="60"');
                 }
