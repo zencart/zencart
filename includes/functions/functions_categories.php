@@ -1468,8 +1468,9 @@ function zen_remove_category($category_id): void
                                      FROM " . TABLE_CATEGORIES . "
                                      WHERE categories_image = '" . zen_db_input($category_image->fields['categories_image']) . "'");
     if ($duplicate_image->fields['total'] < 2) {
-        if (file_exists(DIR_FS_CATALOG_IMAGES . $category_image->fields['categories_image'])) {
-            @unlink(DIR_FS_CATALOG_IMAGES . $category_image->fields['categories_image']);
+        $image_file = zen_get_catalog_image_file($category_image->fields['categories_image']);
+        if ($image_file !== false) {
+            @unlink($image_file);
         }
     }
 

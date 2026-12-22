@@ -60,7 +60,7 @@ if (($_GET['action'] ?? '') === 'process') {
     $check_token_sent = Customer::getPasswordResetTokenForEmail($email_address);
     if ($check_token_sent !== false) {
         $max_minutes_token_valid = Customer::getPasswordResetTokenMinutesValid();
-        if ((strtotime($check_token_sent['created_at']) + $max_minutes_token_valid / 2) < time()) {
+        if ((strtotime($check_token_sent['created_at']) + ($max_minutes_token_valid * 60 / 2)) > time()) {
             $continue_with_reset_email = false;
             $check_token_sent['email_address'] = $email_address;
             $check_token_sent['max_minutes_token_valid'] = $max_minutes_token_valid;
