@@ -914,12 +914,10 @@
         $valid_ip4_form = '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}';
         $valid_email_pattern = '^([\w\!\#$\%\&\'\*\+\-\/\=\?\^\`{\|\}\~]+\.)*[\w\!\#$\%\&\'\*\+\-\/\=\?\^\`{\|\}\~]+@((((([a-z0-9]{1}[a-z0-9\-]{0,62}[a-z0-9]{1})|[a-z])\.)+(XN\-\-[a-z0-9]{2,20}|[a-z]{2,20}))|(\d{1,3}\.){3}\d{1,3}(\:\d{1,5})?)$';
 
-        // strip beginning and ending quotes, if and only if both present
-        if (strpos($user, '"') === 0 && substr($user, -1) === '"') {
-            $user = trim($user, '"');
-            $user = str_replace(' ', '', $user); //spaces in quoted addresses OK per RFC (?)
-            $email = $user . '@' . $domain; // contine with stripped quotes for remainder
-        }
+        // Quoted local parts (RFC 5321 quoted-string) are not accepted: they permit
+        // quotes, whitespace and other characters that are unsafe when the address
+        // is later rendered, and are not used by real-world customer mailboxes.
+        // The pattern below rejects any '"' or whitespace in the address.
 
         // fail if contains spaces in domain name
         if (strpos($domain, ' ') !== false) {

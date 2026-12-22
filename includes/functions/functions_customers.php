@@ -66,6 +66,26 @@ function zen_get_customer_address_book_entries(?int $customer_id = null): array
 }
 
 /**
+ * Whether the customer already has MAX_ADDRESS_BOOK_ENTRIES addresses, so no new one may be added.
+ * Every path that inserts an address-book entry for a customer must check this first.
+ *
+ * @since ZC v2.2.3
+ */
+function zen_customer_address_book_is_full(int $customer_id): bool
+{
+    global $db;
+
+    $sql =
+        "SELECT COUNT(*) AS total
+           FROM " . TABLE_ADDRESS_BOOK . "
+          WHERE customers_id = :customersID";
+    $sql = $db->bindVars($sql, ':customersID', $customer_id, 'integer');
+    $result = $db->ExecuteNoCache($sql);
+
+    return (int)$result->fields['total'] >= (int)MAX_ADDRESS_BOOK_ENTRIES;
+}
+
+/**
  * @deprecated use zen_get_customer_address_book_entries()
  * @since ZC v1.3.8
  */
@@ -349,7 +369,8 @@ function zen_validate_hmac_timestamp()
 {
     $currentTime = time();
     $hmacTime = (isset($_POST['timestamp'])) ? (int)$_POST['timestamp'] : 0;
-    return (($currentTime - $hmacTime) <= 20);
+    $age = $currentTime - $hmacTime;
+    return ($age >= -5 && $age <= 20);
 }
 
 
