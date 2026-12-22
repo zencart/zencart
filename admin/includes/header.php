@@ -12,6 +12,14 @@ if (!defined('IS_ADMIN_FLAG')) {
 if (defined('STRICT_ERROR_REPORTING') && STRICT_ERROR_REPORTING == true) {
   $messageStack->add('STRICT ERROR REPORTING IS ON', 'error');
 }
+
+// -----
+// Alerts and links below are shown only to an admin whose profile grants the page they lead to.
+// check_page() answers only "does this admin's profile grant this page", so, as elsewhere in the
+// admin, the superuser case is added by the caller. Resolved once here: each call queries the db.
+//
+$admin_is_superuser = zen_is_superuser();
+
 /*
  * pull in any necessary JS for the page
  * Left here for legacy pages that do not use the new admin_html_head.php file
@@ -80,8 +88,9 @@ if ($messageStack->size > 0) {
     <?php
 }
 
-// check GV release queue and alert store owner
-if (defined('MODULE_ORDER_TOTAL_GV_SHOW_QUEUE_IN_ADMIN') && MODULE_ORDER_TOTAL_GV_SHOW_QUEUE_IN_ADMIN == 'true') {
+// check GV release queue and alert store owner, if they may release gift certificates
+if (defined('MODULE_ORDER_TOTAL_GV_SHOW_QUEUE_IN_ADMIN') && MODULE_ORDER_TOTAL_GV_SHOW_QUEUE_IN_ADMIN == 'true'
+    && ($admin_is_superuser || check_page(FILENAME_GV_QUEUE, ''))) {
     $new_gv_queue = $db->Execute("SELECT * FROM " . TABLE_COUPON_GV_QUEUE . " WHERE release_flag='N'");
     $new_gv_queue_cnt = 0;
     if ($new_gv_queue->RecordCount() > 0) {
@@ -99,13 +108,16 @@ if (defined('MODULE_ORDER_TOTAL_GV_SHOW_QUEUE_IN_ADMIN') && MODULE_ORDER_TOTAL_G
     <div class="hidden-xs col-sm-3 col-sm-push-6 noprint adminHeaderAlerts" id="versionCheckAlert"></div>
 
     <div class="hidden-sm hidden-md hidden-lg col-xs-4 noprint adminHeaderAlerts" id="mobileQuickNavButtons">
+        <?php if ($admin_is_superuser || check_page(FILENAME_ORDERS, '')) { ?>
         <a class="btn btn-primary" role="button" href="<?php echo zen_href_link(FILENAME_ORDERS); ?>"><?php echo BOX_CUSTOMERS_ORDERS; ?></a>
+        <?php } ?>
     </div>
 
     <div class="clearfix visible-xs-block"></div>
     <div class="col-xs-6 col-sm-3 col-sm-pull-3 noprint adminHeaderAlerts" id="ActivityLogAlert">
         <?php
-        if (isset($_SESSION['reset_admin_activity_log']) && ($_SESSION['reset_admin_activity_log'] == true && (basename($PHP_SELF) == FILENAME_DEFAULT . '.php'))) {
+        if (isset($_SESSION['reset_admin_activity_log']) && ($_SESSION['reset_admin_activity_log'] == true && (basename($PHP_SELF) == FILENAME_DEFAULT . '.php'))
+            && ($admin_is_superuser || check_page(FILENAME_ADMIN_ACTIVITY, ''))) {
         ?>
         <a class="btn btn-warning" role="button" href="<?php echo zen_href_link(FILENAME_ADMIN_ACTIVITY); ?>"><?php echo TEXT_BUTTON_RESET_ACTIVITY_LOG;?></a><p class="hidden-xs"><br><?php echo RESET_ADMIN_ACTIVITY_LOG; ?></p>
         <?php
@@ -164,11 +176,14 @@ if (defined('MODULE_ORDER_TOTAL_GV_SHOW_QUEUE_IN_ADMIN') && MODULE_ORDER_TOTAL_G
                 'params' => 'class="headerLink"',
                 'title' => HEADER_TITLE_SUPPORT_SITE,
             ],
-            [
-                'a' => zen_href_link(FILENAME_SERVER_INFO),
-                'params' => 'class="headerLink"',
-                'title' => HEADER_TITLE_VERSION,
-            ],
+            // the version link leads to Server Info, so offer it only where that page is granted
+            ...(($admin_is_superuser || check_page(FILENAME_SERVER_INFO, '')) ? [
+                [
+                    'a' => zen_href_link(FILENAME_SERVER_INFO),
+                    'params' => 'class="headerLink"',
+                    'title' => HEADER_TITLE_VERSION,
+                ],
+            ] : []),
             [
                 'a' => zen_href_link(FILENAME_ADMIN_ACCOUNT),
                 'params' => 'class="headerLink"',
