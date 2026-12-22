@@ -48,7 +48,7 @@ if ($action === 'doneprocess') {
 
     <?php echo zen_draw_form('gv_send_process', zen_href_link(FILENAME_GV_SEND, 'action=process', 'SSL', false)); ?>
         <div id="gvSendDefaultMainMessage" class="content">
-            <?php echo sprintf(MAIN_MESSAGE, $currencies->format($currencies->normalizeValue($_POST['amount']), false), $to_name, $_POST['email']); ?>
+            <?php echo sprintf(MAIN_MESSAGE, $currencies->format($currencies->normalizeValue($_POST['amount']), false), $to_name, zen_output_string_protected($_POST['email'])); ?>
         </div>
 
         <div id="gvSendDefaultMessageSecondary" class="content">
