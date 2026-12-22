@@ -94,12 +94,15 @@ if (count($newArray)) { ?>
 </form>
 
 <script>
+    // Shared by validateForm() and doAjaxUpdateSql()
+    let upgradeAuthNonce = '';
+
     async function validateForm(form) {
         $('#upgradeResponsesHolder').html('');
         if (form.id === 'db_upgrade_done') {
             form.submit();
         }
-        let upgradeAuthNonce = '';
+        upgradeAuthNonce = '';
         $.ajax({
             type: "POST",
             timeout: 10000,
