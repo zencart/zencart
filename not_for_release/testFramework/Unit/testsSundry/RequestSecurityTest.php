@@ -806,4 +806,31 @@ class RequestSecurityTest extends zcUnitTestCase
 
         $this->assertFalse(Request::isFromTrustedProxy());
     }
+
+    /**
+     * When $_SERVER holds no peer address, zen_get_ip_address() falls back to the environment. Under
+     * CGI and FastCGI the environment's HTTP_* variables come from the request's headers, so only its
+     * REMOTE_ADDR may be used. Environment changes need a process of their own.
+     */
+    #[RunInSeparateProcess]
+    public function testEnvironmentFallbackIgnoresForwardedHeaders(): void
+    {
+        putenv('HTTP_X_FORWARDED_FOR=203.0.113.5');
+        putenv('HTTP_CLIENT_IP=203.0.113.6');
+        putenv('REMOTE_ADDR=198.51.100.30');
+        Request::captureOriginalRemoteAddr();
+
+        $this->assertSame('', Request::getOriginalRemoteAddr());
+        $this->assertSame('198.51.100.30', zen_get_ip_address());
+    }
+
+    #[RunInSeparateProcess]
+    public function testEnvironmentFallbackWithOnlyForwardedHeadersGivesThePlaceholder(): void
+    {
+        putenv('HTTP_X_FORWARDED_FOR=203.0.113.5');
+        putenv('REMOTE_ADDR');
+        Request::captureOriginalRemoteAddr();
+
+        $this->assertSame('.', zen_get_ip_address());
+    }
 }

@@ -45,14 +45,12 @@ function zen_get_ip_address() {
             $ip = \Zencart\Request\Request::getOriginalRemoteAddr();
         }
     }
+    /**
+     * If $_SERVER held no peer address, use the environment's. Only REMOTE_ADDR: under CGI and
+     * FastCGI the HTTP_* variables come from the request's headers, so the client controls them.
+     */
     if (trim($ip) === '') {
-        if (getenv('HTTP_X_FORWARDED_FOR')) {
-            $ip = getenv('HTTP_X_FORWARDED_FOR');
-        } elseif (getenv('HTTP_CLIENT_IP')) {
-            $ip = getenv('HTTP_CLIENT_IP');
-        } else {
-            $ip = getenv('REMOTE_ADDR');
-        }
+        $ip = (string)getenv('REMOTE_ADDR');
     }
 
     /**
@@ -100,4 +98,3 @@ function zen_browser_detect($lookup_pattern) {
     if (!isset($_SERVER['HTTP_USER_AGENT'])) return false;
     return stristr($_SERVER['HTTP_USER_AGENT'], $lookup_pattern);
 }
-
