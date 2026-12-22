@@ -90,9 +90,9 @@ if (!empty($action)) {
                                         FROM " . TABLE_RECORD_COMPANY . "
                                         WHERE record_company_id = " . (int)$record_company_id);
 
-        $image_location = DIR_FS_CATALOG_IMAGES . $record_company->fields['record_company_image'];
+        $image_location = zen_get_catalog_image_file($record_company->fields['record_company_image']);
 
-        if (file_exists($image_location)) {
+        if ($image_location !== false) {
           @unlink($image_location);
         }
       }
