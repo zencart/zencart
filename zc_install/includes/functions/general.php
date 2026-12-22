@@ -128,6 +128,9 @@ function zen_output_string_protected(string $string): string
     return zc_install_escape_html($string);
 }
 
+/**
+ * Escape a value for HTML text or for a quoted attribute.
+ */
 function zc_install_escape_html(mixed $value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -148,6 +151,9 @@ function zc_install_normalize_admin_directory(mixed $adminDir): ?string
 }
 
 /**
+ * The fields the installer's pages hand on to the next page as hidden inputs. Anything else posted to
+ * a page is not echoed back into it.
+ *
  * @return string[]
  */
 function zc_install_allowed_hidden_post_fields(): array
@@ -159,6 +165,7 @@ function zc_install_allowed_hidden_post_fields(): array
         'adminNewDir',
         'upgrade_mode',
         'updateConfigure',
+        'agreeLicense',
         'dir_ws_http_catalog',
         'dir_ws_https_catalog',
         'detected_http_server_catalog',
@@ -166,11 +173,12 @@ function zc_install_allowed_hidden_post_fields(): array
         'detected_detected_http_server_catalog',
         'detected_detected_https_server_catalog',
         'db_type',
-        'http_server_admin',
         'http_server_catalog',
-        'http_url_catalog',
         'https_server_catalog',
+        'http_url_catalog',
         'https_url_catalog',
+        'enable_ssl_catalog',
+        'http_server_admin',
         'physical_path',
         'db_host',
         'db_user',
@@ -180,9 +188,15 @@ function zc_install_allowed_hidden_post_fields(): array
         'db_charset',
         'db_prefix',
         'sql_cache_method',
+        'debug',
     ];
 }
 
+/**
+ * Hidden inputs for the allowed fields that were posted, with name and value escaped.
+ *
+ * @param string[] $exclude field names to leave out
+ */
 function zc_install_render_hidden_post_fields(array $post, array $exclude = []): string
 {
     $fields = '';
@@ -314,7 +328,19 @@ function zc_install_is_upgrade_request_authorized(string $nonce, string $updateV
         return false;
     }
 
-    return in_array($updateVersion, $auth['allowed_versions'], true);
+    if (!in_array($updateVersion, $auth['allowed_versions'], true)) {
+        return false;
+    }
+
+    /**
+     * Slide the window on each authorized step. One request runs an entire version's SQL
+     * file and the steps run serially under a single nonce, so a multi-step upgrade of a
+     * large store would otherwise have to finish inside a window that began when the admin
+     * credentials were entered. Only an authorized step extends it; a rejected one does not.
+     */
+    $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = time() + ZC_INSTALL_UPGRADE_AUTH_TTL;
+
+    return true;
 }
 
 function zc_install_is_safe_admin_directory(string $adminDir): bool
