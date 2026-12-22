@@ -699,11 +699,14 @@ class ot_coupon extends base
 
         $couponId = (int)$coupon_details['coupon_id'];
 
+        // lock names are shared by everything on a database server, so each store adds its own mark
+        $name = 'zc_coupon_redeem_' . substr(md5((defined('DB_DATABASE') ? DB_DATABASE : '') . '|' . (defined('DB_PREFIX') ? DB_PREFIX : '')), 0, 12) . '_' . $couponId;
+
         if (!empty($coupon_details['uses_per_coupon'])) {
-            return 'zc_coupon_redeem_' . $couponId;
+            return $name;
         }
 
-        return 'zc_coupon_redeem_' . $couponId . '_customer_' . $this->getCouponRedemptionLockCustomerId($coupon_details);
+        return $name . '_customer_' . $this->getCouponRedemptionLockCustomerId($coupon_details);
     }
 
     /**
