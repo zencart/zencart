@@ -86,7 +86,9 @@ class zcAjaxPayment extends base
       zen_redirect (zen_href_link (FILENAME_CHECKOUT_SHIPPING, '', 'SSL'));
     }
 
-    if (isset ($_POST['payment'])) $_SESSION['payment'] = $_POST['payment'];
+    // only a string naming a payment module is accepted; 'freecharger' is never chosen by the customer
+    $selectedPayment = (isset($_POST['payment']) && is_string($_POST['payment']) && $_POST['payment'] !== 'freecharger') ? $_POST['payment'] : '';
+    if (isset ($_POST['payment'])) $_SESSION['payment'] = $selectedPayment;
 
     $_SESSION['comments'] = $_POST['comments'];
 
@@ -95,12 +97,15 @@ class zcAjaxPayment extends base
     }
     // load the selected payment module
     require (DIR_WS_CLASSES.'payment.php');
-    $payment_modules = new payment ($_POST['payment']);
+    $payment_modules = new payment ($selectedPayment);
     $payment_modules->update_status ();
-    if (($_POST['payment']==''||!is_object ($payment_modules->paymentClass))&&$credit_covers===FALSE) {
+    if (($selectedPayment==''||!is_object ($payment_modules->paymentClass))&&$credit_covers===FALSE) {
       $messageStack->add_session ('checkout_payment', ERROR_NO_PAYMENT_MODULE_SELECTED, 'error');
     }
-    $GLOBALS[$_POST['payment']] = $payment_modules->paymentClass;
+    // only the module the payment class selected; never a global named by the request
+    if (!empty($payment_modules->selected_module)) {
+      $GLOBALS[$payment_modules->selected_module] = $payment_modules->paymentClass;
+    }
 
     require (DIR_WS_CLASSES.'order.php');
     $order = new order ();

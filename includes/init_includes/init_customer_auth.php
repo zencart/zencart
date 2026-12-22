@@ -46,7 +46,7 @@ if (DOWN_FOR_MAINTENANCE == 'true') {
  * recheck customer status for authorization
  */
 if (zen_is_logged_in()) {
-  $check_customer_query = "select customers_id, customers_authorization
+  $check_customer_query = "select customers_id, customers_authorization, activation_required
                              from " . TABLE_CUSTOMERS . "
                              where customers_id = " . (int)$_SESSION['customer_id'];
   $check_customer = $db->Execute($check_customer_query);
@@ -57,6 +57,17 @@ if (zen_is_logged_in()) {
     $zco_notifier->notify('NOTIFY_LOGIN_BANNED');
     zen_session_destroy();
     zen_redirect(zen_href_link(FILENAME_LOGIN));
+  }
+  // An account whose email address has not been confirmed stays logged in only so the customer can reach the
+  // activation page (resend the link, or correct the address on account_edit). Every other page is closed to it.
+  // (The authorization page sends an authorized account away, so the check needs a non-zero status as well, or the two would loop.)
+  $customers_authorization_page = preg_replace('/[^a-z_]/', '', CUSTOMERS_AUTHORIZATION_FILENAME);
+  if (!empty($check_customer->fields['activation_required'])
+      && (int)$_SESSION['customers_authorization'] !== 0
+      && !isset($_SESSION['emp_admin_id'])
+      && !preg_match('/(_handler|ajax)\.php$/', $_SERVER['SCRIPT_NAME'])
+      && !in_array($_GET['main_page'], array($customers_authorization_page, FILENAME_ACCOUNT_EDIT, FILENAME_LOGIN, FILENAME_LOGOFF, FILENAME_PASSWORD_FORGOTTEN, FILENAME_CONTACT_US, FILENAME_PRIVACY, FILENAME_CONDITIONS, FILENAME_SHIPPING, FILENAME_UNSUBSCRIBE, DOWN_FOR_MAINTENANCE_FILENAME))) {
+    zen_redirect(zen_href_link($customers_authorization_page, '', 'SSL'));
   }
   if ($_SESSION['customers_authorization'] != 0 && in_array($_GET['main_page'], array(FILENAME_CHECKOUT_SHIPPING, FILENAME_CHECKOUT_PAYMENT, FILENAME_CHECKOUT_CONFIRMATION))) {
     // this account is not valid for checkout
