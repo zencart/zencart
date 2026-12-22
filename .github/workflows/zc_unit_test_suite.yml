@@ -24,8 +24,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        php-version: ['8.2', '8.3', '8.4', '8.5']
-    continue-on-error: ${{ matrix.php-version == '8.6' }}
+        php-version: ['8.2', '8.3', '8.4', '8.5', '8.6']
     name: PHP ${{ matrix.php-version }} Unit Tests
     steps:
       - name: Checkout
