@@ -221,9 +221,17 @@ if ($action != '') {
             $exporter_output .= $FIELDSEPARATOR;
             $exporter_output .= $FIELDSTART . $result['ip_address'] . $FIELDEND;
             $exporter_output .= $FIELDSEPARATOR;
-            $exporter_output .= $FIELDSTART . $result['admin_id'] . ' ' . $result['admin_name'] . $FIELDEND;
+            if ($format === 'HTML') {
+                $exporter_output .= $FIELDSTART . $result['admin_id'] . ' ' . zen_output_string_protected($result['admin_name']) . $FIELDEND;
+            } else {
+                $exporter_output .= $FIELDSTART . $result['admin_id'] . ' ' . $result['admin_name'] . $FIELDEND;
+            }
             $exporter_output .= $FIELDSEPARATOR;
-            $exporter_output .= $FIELDSTART . $result['page_accessed'] . $FIELDEND;
+            if ($format === 'HTML') {
+                $exporter_output .= $FIELDSTART . zen_output_string_protected($result['page_accessed']) . $FIELDEND;
+            } else {
+                $exporter_output .= $FIELDSTART . $result['page_accessed'] . $FIELDEND;
+            }
             $exporter_output .= $FIELDSEPARATOR;
             if ($format === 'HTML') {
                 $exporter_output .= $FIELDSTART . zen_output_string_protected($result['page_parameters']) . $FIELDEND;
@@ -235,7 +243,11 @@ if ($action != '') {
             $exporter_output .= $FIELDSEPARATOR;
             $exporter_output .= $FIELDSTART . $result['attention'] . $FIELDEND;
             $exporter_output .= $FIELDSEPARATOR;
-            $exporter_output .= $FIELDSTART . $result['logmessage'] . $FIELDEND;
+            if ($format === 'HTML') {
+                $exporter_output .= $FIELDSTART . zen_output_string_protected($result['logmessage']) . $FIELDEND;
+            } else {
+                $exporter_output .= $FIELDSTART . $result['logmessage'] . $FIELDEND;
+            }
             $exporter_output .= $FIELDSEPARATOR;
             $exporter_output .= $FIELDSTART . $postoutput . $FIELDEND;
             $exporter_output .= $LINEBREAK;
