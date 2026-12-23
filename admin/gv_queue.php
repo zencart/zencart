@@ -89,25 +89,8 @@ if ($_GET['action'] == 'confirmrelease' && isset($_POST['gid'])) {
 
       zen_record_admin_activity('GV Queue entry released in the amount of ' . $gv_amount . ' for ' . $mail->fields['customers_email_address'], 'info');
 
-      $gv_result = $db->Execute("SELECT amount
-                                 FROM " . TABLE_COUPON_GV_CUSTOMER . "
-                                 WHERE customer_id = " . (int)$gv_resulta->fields['customer_id']);
-
-      $customer_gv = false;
-      $total_gv_amount = 0;
-      if ($gv_result->RecordCount() > 0) {
-        $total_gv_amount = $gv_result->fields['amount'];
-        $customer_gv = true;
-      }
-      $total_gv_amount += $gv_amount;
-      if ($customer_gv) {
-        $db->Execute("UPDATE " . TABLE_COUPON_GV_CUSTOMER . "
-                      SET amount = " . (float)$total_gv_amount . "
-                      WHERE customer_id = " . (int)$gv_resulta->fields['customer_id']);
-      } else {
-        $db->Execute("INSERT INTO " . TABLE_COUPON_GV_CUSTOMER . " (customer_id, amount)
-                      VALUES (" . (float)$gv_resulta->fields['customer_id'] . ", " . (int)$total_gv_amount . ")");
-      }
+      // one statement, so a customer spending their balance at the same moment is not overwritten
+      zen_gv_balance_add((int)$gv_resulta->fields['customer_id'], $gv_amount);
       $db->Execute("UPDATE " . TABLE_COUPON_GV_QUEUE . "
                     SET release_flag= 'Y'
                     WHERE unique_id = " . (int)$_POST['gid']);
