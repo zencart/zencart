@@ -163,8 +163,21 @@ require DIR_FS_INSTALL . DIR_WS_INSTALL_TEMPLATE . 'partials/partial_modal_help.
                 }).then((response) => response.json())
                 .then((data) => {
                     if (data.error === true) {
-                        let html = "<p><?= TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS1 ?>" + data.file + "<?= TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS2 ?></p>";
-                        document.getElementById('install-errors-content').innerHTML = html;
+                        const container = document.getElementById('install-errors-content');
+                        container.replaceChildren();
+                        if (data.errorList) {
+                            for (const message of data.errorList) {
+                                const errorParagraph = document.createElement('p');
+                                errorParagraph.appendChild(document.createTextNode(message));
+                                container.appendChild(errorParagraph);
+                            }
+                        } else {
+                            const paragraph = document.createElement('p');
+                            paragraph.appendChild(document.createTextNode(<?= json_encode(TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS1) ?> + data.file));
+                            paragraph.appendChild(document.createElement('br'));
+                            paragraph.appendChild(document.createTextNode(<?= json_encode(trim(strip_tags(TEXT_DATABASE_SETUP_JSCRIPT_SQL_ERRORS2))) ?>));
+                            container.appendChild(paragraph);
+                        }
                         (new bootstrap.Modal('#install-errors')).show();
                     } else {
                         fetch("ajaxAdminSetup.php", {

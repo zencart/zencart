@@ -19,14 +19,14 @@ $sqlCacheType = [
 ];
 $sqlCacheTypeOptions = zen_get_select_options($sqlCacheType, $sql_cache_method ?? '');
 
-$db_user_fallback = $configReader->getDefine('DB_SERVER_USERNAME');
-$db_password_fallback = $configReader->getDefine('DB_SERVER_PASSWORD');
-$db_name_fallback = $configReader->getDefine('DB_DATABASE');
-$db_host_fallback = $configReader->getDefine('DB_SERVER');
 $install_demo_data = false;
 
-
 if (defined('DEVELOPER_MODE') && DEVELOPER_MODE === true) {
+    $db_user_fallback = $configReader->getDefine('DB_SERVER_USERNAME');
+    $db_password_fallback = $configReader->getDefine('DB_SERVER_PASSWORD');
+    $db_name_fallback = $configReader->getDefine('DB_DATABASE');
+    $db_host_fallback = $configReader->getDefine('DB_SERVER');
+
     if (empty($db_user_fallback)) {
         $db_user_fallback = (defined('DEVELOPER_DBUSER_DEFAULT') ? DEVELOPER_DBUSER_DEFAULT : 'zencart');
     }
@@ -51,23 +51,15 @@ if (defined('DEVELOPER_MODE') && DEVELOPER_MODE === true) {
         $install_demo_data = !empty(DEVELOPER_INSTALL_DEMO_DATA);
     }
 } else {
-    if (empty($db_user_fallback)) {
-        $db_user_fallback = 'zencart';
-    }
-    if (!isset($db_password_fallback)) {
-        $db_password_fallback = 'zencart';
-    }
-    if (empty($db_name_fallback)) {
-        $db_name_fallback = 'zencart';
-    }
-    $db_user = $db_user_fallback;
-    $db_password = $db_password_fallback;
-    $db_name ??= $db_name_fallback;
+    // anyone can open this page while zc_install is present, so nothing from configure.php is shown on it
+    $db_user = 'zencart';
+    $db_password = '';
+    $db_name ??= 'zencart';
 }
 
 $db_user ??= '';
 $db_password ??= '';
-$db_host ??= ($db_host_fallback ?: 'localhost');
+$db_host ??= 'localhost';
 $db_prefix ??= '';
 
 
