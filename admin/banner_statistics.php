@@ -279,7 +279,7 @@ $opts = [
           'data' => $stats[1]
           ]
       ];
-      $title = sprintf(TEXT_BANNERS_YEARLY_STATISTICS, $banner->fields['banners_title']);
+      $title = sprintf(TEXT_BANNERS_YEARLY_STATISTICS, zen_output_string_protected($banner->fields['banners_title']));
       ?>
 
       <div class="row">
@@ -295,7 +295,7 @@ $opts = [
 <?php
   $stats = zen_get_banner_data_monthly($banner_id, (isset($_GET['year']) ? (int)$_GET['year'] : ''));
   $data = [['label'=>TEXT_BANNERS_BANNER_VIEWS, 'data'=>$stats[0]], ['label'=>TEXT_BANNERS_BANNER_CLICKS, 'data'=>$stats[1]]];
-  $title = sprintf(TEXT_BANNERS_MONTHLY_STATISTICS, $banner->fields['banners_title'], (isset($_GET['year']) ? (int)$_GET['year'] : date('Y')));
+  $title = sprintf(TEXT_BANNERS_MONTHLY_STATISTICS, zen_output_string_protected($banner->fields['banners_title']), (isset($_GET['year']) ? (int)$_GET['year'] : date('Y')));
 ?>
 
       <div class="row">
@@ -312,7 +312,7 @@ $opts = [
   $stats = zen_get_banner_data_daily($banner_id, (isset($_GET['year']) ? (int)$_GET['year'] : ''), (isset($_GET['month']) ? (int)$_GET['month'] : ''));
   $data = [['label'=>TEXT_BANNERS_BANNER_VIEWS, 'data'=>$stats[0]], ['label'=>TEXT_BANNERS_BANNER_CLICKS, 'data'=>$stats[1]]];
   $title = sprintf(
-      TEXT_BANNERS_DAILY_STATISTICS, $banner->fields['banners_title'],
+      TEXT_BANNERS_DAILY_STATISTICS, zen_output_string_protected($banner->fields['banners_title']),
       $zcDate->output('%B', mktime(0,0,0, (isset($_GET['month']) ? (int)$_GET['month'] : (int)date('n')), 1)),
       (isset($_GET['year']) ? (int)$_GET['year'] : date('Y'))
   );

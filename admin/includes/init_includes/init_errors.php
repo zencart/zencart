@@ -71,9 +71,9 @@ zen_define_default('WARN_DATABASE_VERSION_PROBLEM','true');
 
 // check if the installer directory exists, and warn of its existence
 if (WARN_INSTALL_EXISTENCE === 'true') {
-    $check_path = realpath(DIR_FS_CATALOG . '/zc_install');
-    if (is_dir($check_path)) {
-        $messageStack->add(sprintf(WARNING_INSTALL_DIRECTORY_EXISTS, ($check_path == '' ? '..../zc_install' : $check_path)), 'warning');
+    // includes a renamed copy of zc_install
+    foreach (zen_find_installer_directories() as $check_path) {
+        $messageStack->add(sprintf(WARNING_INSTALL_DIRECTORY_EXISTS, $check_path), 'warning');
     }
 }
 
