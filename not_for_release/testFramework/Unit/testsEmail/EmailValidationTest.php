@@ -71,6 +71,9 @@ class EmailValidationTest extends zcUnitTestCase
         $toTestAsInvalid [] = '! "#$%(),/;<>[]`|@invalidCharsInLocal.org';
         $toTestAsInvalid [] = 'invalidCharsInDomain@! "#$%(),/;<>_[]`|.org';
         $toTestAsInvalid [] = 'local@SecondLevelDomainNamesAreInvalidIfTheyAreLongerThan64Charactersss.org';
+        $toTestAsInvalid [] = '" autofocus onfocus=x"@domain.com';
+        $toTestAsInvalid [] = '"autofocus/onfocus=x"@domain.com';
+        $toTestAsInvalid [] = '"quoted"@domain.com';
         $toTestAsInvalid [] = 'Ηλεκτρον�ργίουbc@domain.com.cy';
 
         foreach ($toTestAsValid as $emailAddress) {
