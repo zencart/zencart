@@ -672,8 +672,15 @@ class TestFrameworkRunnersTest extends TestCase
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $dryLines = array_values(array_filter($output, static fn (string $line): bool => str_starts_with($line, 'DRY   ')));
         $this->assertContains('DRY   [worker 1] not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAccountPagesTest.php', $dryLines);
-        $this->assertContains('DRY   [worker 2] not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAuthLifecycleTest.php', $dryLines);
         $this->assertGreaterThan(2, count($dryLines));
+
+        /**
+         * Files are handed out in turn, so the worker alternates between 1 and 2 down the list,
+         * whichever admin test files exist.
+         */
+        foreach ($dryLines as $index => $line) {
+            $this->assertStringStartsWith('DRY   [worker ' . (($index % 2) + 1) . '] ', $line, 'The workers did not take turns at line ' . ($index + 1));
+        }
     }
 
     public function testParallelFeatureAggregateDryRunSkipsStorefrontForAdminOnlyFilter(): void

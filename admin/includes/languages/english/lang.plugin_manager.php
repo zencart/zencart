@@ -61,6 +61,7 @@ $define = [
     'TEXT_UNINSTALL_SUCCESS' => 'Plugin un-installed successfully',
     'TEXT_UPGRADE' => 'Upgrade',
     'TEXT_UPGRADE_AVAILABLE' => 'Upgrade Available',
+    'TEXT_CAUTION_PLUGIN_UPGRADE_AVAILABLE' => '%1$s: version %2$s is installed, but version %3$s is present in its plugin folder. Select the plugin and click <strong>Upgrade Available</strong> to upgrade it.',
     'TEXT_UPGRADE_SUCCESS' => 'Plugin upgraded successfully',
     'TEXT_VERSION_INSTALLED' => '<strong>Version Installed:</strong> %s',
 
