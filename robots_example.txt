@@ -83,12 +83,14 @@
 #    CDN or firewall level. This file states intent; it does not enforce it.
 #
 # 2. "Crawl-delay" is the only throttle robots.txt offers, and it is not part
-#    of the robots.txt standard. Google ignores it outright (use Search Console
-#    to limit Googlebot). Bing honors it. Several AI crawlers document support
-#    for it, including GPTBot, ClaudeBot, CCBot and PerplexityBot. The value is
-#    seconds to wait between requests, so "Crawl-delay: 30" is roughly 2,880
-#    pages per day. Raise it to slow a crawler down; lower it if you have a
-#    large catalog you actually want fully indexed.
+#    of the robots.txt standard. Google ignores it outright, and Search Console
+#    no longer offers a crawl-rate setting: Googlebot slows down by itself when
+#    your server answers slowly or returns 503 or 429 responses. Bing honors
+#    it. Several AI crawlers document support for it, including GPTBot,
+#    ClaudeBot, CCBot and PerplexityBot. The value is seconds to wait between
+#    requests, so "Crawl-delay: 30" is roughly 2,880 pages per day. Raise it to
+#    slow a crawler down; lower it if you have a large catalog you actually
+#    want fully indexed.
 #
 # WHY SOME URLS ARE BLOCKED FOR EVERYONE
 #   Zen Cart builds listing URLs from combinable parameters (sort order,
@@ -153,8 +155,8 @@ Disallow: /
 # SECTION 2 - Traditional search engines
 # ---------------------------------------------------------------------------
 # These send you customers. Do not throttle them. We only trim the duplicate
-# and stateful URLs. Googlebot ignores Crawl-delay anyway; to slow Googlebot
-# use Google Search Console instead.
+# and stateful URLs. Googlebot ignores Crawl-delay anyway, and slows itself
+# down when your server is slow or returns 503 or 429 responses.
 # ===========================================================================
 User-agent: Googlebot
 User-agent: Googlebot-Image
