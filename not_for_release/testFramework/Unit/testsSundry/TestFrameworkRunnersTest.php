@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Services\MigrationsRunner;
 use Tests\Services\SeederRunner;
 use Tests\Services\TestFrameworkRunnerException;
+use Tests\Support\Subprocess;
 
 class TestFrameworkRunnersTest extends TestCase
 {
@@ -127,16 +128,19 @@ class TestFrameworkRunnersTest extends TestCase
     public function testPrepareWorkerDatabasesDryRunPrintsPlannedDatabases(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/prepare-worker-databases.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s env -u ZC_TEST_DB_BASE_NAME -u ZC_TEST_DB_WORKERS -u ZC_TEST_DB_INCLUDE_BASE -u ZC_FEATURE_PARALLEL_PROCESSES bash %s --dry-run --base %s --workers %d',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg($script),
-            escapeshellarg('db_testing'),
-            2
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--base', 'db_testing', '--workers', '2'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => null,
+                'ZC_TEST_DB_WORKERS' => null,
+                'ZC_TEST_DB_INCLUDE_BASE' => null,
+                'ZC_FEATURE_PARALLEL_PROCESSES' => null,
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Dry run for 3 planned test database(s) on 127.0.0.1:3306 for user root.', $output);
@@ -149,16 +153,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testPrepareWorkerDatabasesDryRunCanSkipBaseDatabase(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/prepare-worker-databases.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s bash %s --dry-run --skip-base --base %s --workers %d',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg($script),
-            escapeshellarg('db_testing'),
-            2
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--skip-base', '--base', 'db_testing', '--workers', '2'],
+            ['USER' => 'runner', 'IS_DDEV_PROJECT' => null, 'ZC_TEST_ENV_FILE' => '/dev/null']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Dry run for 2 planned test database(s) on 127.0.0.1:3306 for user root.', $output);
@@ -170,9 +169,8 @@ class TestFrameworkRunnersTest extends TestCase
     public function testPrepareWorkerDatabasesHelpPrintsUsage(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/prepare-worker-databases.sh';
-        $command = sprintf('ZC_TEST_ENV_FILE=%s bash %s --help', escapeshellarg('/dev/null'), escapeshellarg($script));
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(['bash', $script, '--help'], ['ZC_TEST_ENV_FILE' => '/dev/null']);
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Usage: prepare-worker-databases.sh [--base NAME] [--workers COUNT] [--skip-base] [--dry-run]', $output);
@@ -182,14 +180,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testPrepareWorkerDatabasesRejectsInvalidWorkerCount(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/prepare-worker-databases.sh';
-        $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s bash %s --dry-run --workers %s',
-            escapeshellarg('/dev/null'),
-            escapeshellarg($script),
-            escapeshellarg('0')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--workers', '0'],
+            ['ZC_TEST_ENV_FILE' => '/dev/null']
+        );
 
         $this->assertSame(2, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Worker count must be a positive integer.', $output);
@@ -198,9 +193,8 @@ class TestFrameworkRunnersTest extends TestCase
     public function testPrepareWorkerDatabasesRejectsUnknownOption(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/prepare-worker-databases.sh';
-        $command = sprintf('ZC_TEST_ENV_FILE=%s bash %s --nope', escapeshellarg('/dev/null'), escapeshellarg($script));
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(['bash', $script, '--nope'], ['ZC_TEST_ENV_FILE' => '/dev/null']);
 
         $this->assertSame(2, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Unknown option: --nope', $output);
@@ -210,14 +204,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testPrepareWorkerDatabasesRejectsInvalidBaseDatabaseName(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/prepare-worker-databases.sh';
-        $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s bash %s --dry-run --base %s',
-            escapeshellarg('/dev/null'),
-            escapeshellarg($script),
-            escapeshellarg('bad`name')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--base', 'bad`name'],
+            ['ZC_TEST_ENV_FILE' => '/dev/null']
+        );
 
         $this->assertSame(2, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Database name must contain only letters, numbers, and underscores: bad`name', $output);
@@ -244,19 +235,18 @@ class TestFrameworkRunnersTest extends TestCase
         );
 
         try {
-            $command = sprintf(
-                'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s ZC_TEST_DB_HOST=%s ZC_TEST_DB_PORT=%s ZC_TEST_DB_USER=%s bash %s --dry-run',
-                escapeshellarg($envFile),
-                escapeshellarg('ci_testing'),
-                escapeshellarg('2'),
-                escapeshellarg('0'),
-                escapeshellarg('db-host'),
-                escapeshellarg('3307'),
-                escapeshellarg('ci-user'),
-                escapeshellarg($script)
+            [$exitCode, $output] = Subprocess::run(
+                ['bash', $script, '--dry-run'],
+                [
+                    'ZC_TEST_ENV_FILE' => $envFile,
+                    'ZC_TEST_DB_BASE_NAME' => 'ci_testing',
+                    'ZC_TEST_DB_WORKERS' => '2',
+                    'ZC_TEST_DB_INCLUDE_BASE' => '0',
+                    'ZC_TEST_DB_HOST' => 'db-host',
+                    'ZC_TEST_DB_PORT' => '3307',
+                    'ZC_TEST_DB_USER' => 'ci-user',
+                ]
             );
-
-            exec($command . ' 2>&1', $output, $exitCode);
 
             $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
             $this->assertContains('Dry run for 2 planned test database(s) on db-host:3307 for user ci-user.', $output);
@@ -271,16 +261,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testRunFeatureTestsCiLocalPromotesBaseCliOptionToEnvironment(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-feature-tests-ci-local.sh';
-        $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s USER=%s IS_DDEV_PROJECT= bash %s --dry-run --base %s --workers %s',
-            escapeshellarg('/dev/null'),
-            escapeshellarg('runner'),
-            escapeshellarg($script),
-            escapeshellarg('db_local'),
-            escapeshellarg('2')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--base', 'db_local', '--workers', '2'],
+            ['ZC_TEST_ENV_FILE' => '/dev/null', 'USER' => 'runner', 'IS_DDEV_PROJECT' => null]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Database: db_local', $output);
@@ -310,13 +295,16 @@ class TestFrameworkRunnersTest extends TestCase
         );
 
         try {
-            $command = sprintf(
-                'ZC_TEST_ENV_FILE=%s env -u ZC_TEST_DB_BASE_NAME -u ZC_TEST_DB_WORKERS -u ZC_TEST_DB_INCLUDE_BASE -u ZC_FEATURE_PARALLEL_PROCESSES bash %s --dry-run',
-                escapeshellarg($envFile),
-                escapeshellarg($script)
+            [$exitCode, $output] = Subprocess::run(
+                ['bash', $script, '--dry-run'],
+                [
+                    'ZC_TEST_ENV_FILE' => $envFile,
+                    'ZC_TEST_DB_BASE_NAME' => null,
+                    'ZC_TEST_DB_WORKERS' => null,
+                    'ZC_TEST_DB_INCLUDE_BASE' => null,
+                    'ZC_FEATURE_PARALLEL_PROCESSES' => null,
+                ]
             );
-
-            exec($command . ' 2>&1', $output, $exitCode);
 
             $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
             $this->assertContains('Dry run for 2 planned test database(s) on compose-db:4406 for user compose-user.', $output);
@@ -352,15 +340,17 @@ class TestFrameworkRunnersTest extends TestCase
 
         try {
             $loader = $this->rootPath . '/not_for_release/testFramework/load-test-environment.sh';
-            $command = sprintf(
-                'ZC_TEST_DB_HOST=%s bash -c %s bash %s %s',
-                escapeshellarg('shell-db'),
-                escapeshellarg('. "$1"; load_test_framework_env "$2"; printf "%s\n" "$ZC_TEST_DB_HOST"; printf "%s\n" "$ZC_TEST_USE_MAILSERVER"'),
-                escapeshellarg($loader),
-                escapeshellarg($root)
+            [$exitCode, $output] = Subprocess::run(
+                [
+                    'bash',
+                    '-c',
+                    '. "$1"; load_test_framework_env "$2"; printf "%s\n" "$ZC_TEST_DB_HOST"; printf "%s\n" "$ZC_TEST_USE_MAILSERVER"',
+                    'bash',
+                    $loader,
+                    $root,
+                ],
+                ['ZC_TEST_DB_HOST' => 'shell-db']
             );
-
-            exec($command . ' 2>&1', $output, $exitCode);
 
             $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
             $this->assertSame(['shell-db', 'true'], $output);
@@ -378,16 +368,18 @@ class TestFrameworkRunnersTest extends TestCase
     public function testTestEnvironmentLoaderFallsBackToProfileDatabaseSettings(): void
     {
         $loader = $this->rootPath . '/not_for_release/testFramework/load-test-environment.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s bash -c %s bash %s %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('. "$1"; load_test_framework_env "$2"; printf "HOST=%s\n" "$ZC_TEST_DB_HOST"; printf "PORT=%s\n" "${ZC_TEST_DB_PORT-}"; printf "USER=%s\n" "$ZC_TEST_DB_USER"; printf "PASSWORD=%s\n" "$ZC_TEST_DB_PASSWORD"; printf "BASE=%s\n" "$ZC_TEST_DB_BASE_NAME"'),
-            escapeshellarg($loader),
-            escapeshellarg($this->rootPath)
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            [
+                'bash',
+                '-c',
+                '. "$1"; load_test_framework_env "$2"; printf "HOST=%s\n" "$ZC_TEST_DB_HOST"; printf "PORT=%s\n" "${ZC_TEST_DB_PORT-}"; printf "USER=%s\n" "$ZC_TEST_DB_USER"; printf "PASSWORD=%s\n" "$ZC_TEST_DB_PASSWORD"; printf "BASE=%s\n" "$ZC_TEST_DB_BASE_NAME"',
+                'bash',
+                $loader,
+                $this->rootPath,
+            ],
+            ['USER' => 'runner', 'IS_DDEV_PROJECT' => null, 'ZC_TEST_ENV_FILE' => '/dev/null']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertSame([
@@ -416,15 +408,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelUnitRunnerEnvFilterNarrowsFileSelection(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-unit-tests.sh';
-        $command = sprintf(
-            'ZC_UNIT_TEST_FILTER=%s ZC_PARALLEL_PROCESSES=%s bash %s --filter %s',
-            escapeshellarg('RuntimeConfig'),
-            escapeshellarg('2'),
-            escapeshellarg($script),
-            escapeshellarg('RuntimeConfigTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--filter', 'RuntimeConfigTest'],
+            ['ZC_UNIT_TEST_FILTER' => 'RuntimeConfig', 'ZC_PARALLEL_PROCESSES' => '2']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Running 1 unit test files in parallel with 2 worker(s).', $output);
@@ -437,13 +425,8 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelUnitRunnerFailsWhenNoFilesMatchFilter(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-unit-tests.sh';
-        $command = sprintf(
-            'ZC_UNIT_TEST_FILTER=%s bash %s',
-            escapeshellarg('DoesNotExist'),
-            escapeshellarg($script)
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(['bash', $script], ['ZC_UNIT_TEST_FILTER' => 'DoesNotExist']);
 
         $this->assertSame(1, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('No unit test files matched the requested filter.', $output);
@@ -469,17 +452,17 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelStorefrontFeatureRunnerDryRunNarrowsFileSelection(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_FEATURE_TEST_FILTER=%s ZC_FEATURE_PARALLEL_PROCESSES=%s bash %s --dry-run --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('StoreEndpoints'),
-            escapeshellarg('2'),
-            escapeshellarg($script),
-            escapeshellarg('SearchInProcessTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'SearchInProcessTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_FEATURE_TEST_FILTER' => 'StoreEndpoints',
+                'ZC_FEATURE_PARALLEL_PROCESSES' => '2',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Dry run for 1 storefront parallel-candidate feature test file(s) with 2 worker(s).', $output);
@@ -494,14 +477,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelStorefrontFeatureRunnerDryRunCyclesWorkers(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
-        $command = sprintf(
-            'ZC_TEST_DB_WORKERS=%s bash %s --dry-run --filter %s',
-            escapeshellarg('2'),
-            escapeshellarg($script),
-            escapeshellarg('AdvancedSearch')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'AdvancedSearch'],
+            ['ZC_TEST_DB_WORKERS' => '2']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('DRY   [worker 1] not_for_release/testFramework/FeatureStore/StoreEndpoints/AdvancedSearchInProcessTest.php', $output);
@@ -519,17 +499,17 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelStorefrontFeatureRunnerDryRunCanAutoPrepareWorkerDatabases(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s bash %s --dry-run --prepare-databases --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('db_local'),
-            escapeshellarg('2'),
-            escapeshellarg($script),
-            escapeshellarg('SearchInProcessTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--prepare-databases', '--filter', 'SearchInProcessTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => 'db_local',
+                'ZC_TEST_DB_WORKERS' => '2',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Worker DB base: db_local', $output);
@@ -543,17 +523,18 @@ class TestFrameworkRunnersTest extends TestCase
     public function testPrepareWorkerDatabasesDryRunFallsBackToFeatureParallelProcessCount(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/prepare-worker-databases.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_FEATURE_PARALLEL_PROCESSES=%s ZC_TEST_DB_INCLUDE_BASE=%s env -u ZC_TEST_DB_WORKERS bash %s --dry-run --base %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('3'),
-            escapeshellarg('0'),
-            escapeshellarg($script),
-            escapeshellarg('db_testing')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--base', 'db_testing'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_FEATURE_PARALLEL_PROCESSES' => '3',
+                'ZC_TEST_DB_INCLUDE_BASE' => '0',
+                'ZC_TEST_DB_WORKERS' => null,
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Dry run for 3 planned test database(s) on 127.0.0.1:3306 for user root.', $output);
@@ -565,14 +546,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelStorefrontFeatureRunnerDryRunFallsBackToSubstringMatchingWhenNoExactFileExists(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
-        $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s bash %s --dry-run --filter %s',
-            escapeshellarg('/dev/null'),
-            escapeshellarg($script),
-            escapeshellarg('SearchInProcess')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'SearchInProcess'],
+            ['ZC_TEST_ENV_FILE' => '/dev/null']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Dry run for 2 storefront parallel-candidate feature test file(s) with 2 worker(s).', $output);
@@ -583,13 +561,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelStorefrontFeatureRunnerFailsWhenNoFilesMatchFilter(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
-        $command = sprintf(
-            'ZC_FEATURE_TEST_FILTER=%s bash %s --dry-run',
-            escapeshellarg('DoesNotExist'),
-            escapeshellarg($script)
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run'],
+            ['ZC_FEATURE_TEST_FILTER' => 'DoesNotExist']
+        );
 
         $this->assertSame(1, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('No storefront parallel-candidate feature test files matched the requested filter.', $output);
@@ -612,17 +588,17 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelAdminFeatureRunnerDryRunNarrowsFileSelection(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-admin-feature-tests.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_FEATURE_TEST_FILTER=%s ZC_FEATURE_PARALLEL_PROCESSES=%s bash %s --dry-run --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('AdminEndpointsTest'),
-            escapeshellarg('2'),
-            escapeshellarg($script),
-            escapeshellarg('AdminEndpointsTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'AdminEndpointsTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_FEATURE_TEST_FILTER' => 'AdminEndpointsTest',
+                'ZC_FEATURE_PARALLEL_PROCESSES' => '2',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Running 1 admin parallel-candidate feature test file(s) in parallel with 2 worker(s).', $output);
@@ -636,17 +612,17 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelAdminFeatureRunnerDryRunCanAutoPrepareWorkerDatabases(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-admin-feature-tests.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s bash %s --dry-run --prepare-databases --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('db_admin'),
-            escapeshellarg('2'),
-            escapeshellarg($script),
-            escapeshellarg('AdminEndpointsTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--prepare-databases', '--filter', 'AdminEndpointsTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => 'db_admin',
+                'ZC_TEST_DB_WORKERS' => '2',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Worker DB base: db_admin', $output);
@@ -660,14 +636,11 @@ class TestFrameworkRunnersTest extends TestCase
     public function testParallelAdminFeatureRunnerDryRunCyclesWorkers(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-admin-feature-tests.sh';
-        $command = sprintf(
-            'ZC_TEST_DB_WORKERS=%s bash %s --dry-run --filter %s',
-            escapeshellarg('2'),
-            escapeshellarg($script),
-            escapeshellarg('Admin')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'Admin'],
+            ['ZC_TEST_DB_WORKERS' => '2']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $dryLines = array_values(array_filter($output, static fn (string $line): bool => str_starts_with($line, 'DRY   ')));
@@ -754,18 +727,18 @@ class TestFrameworkRunnersTest extends TestCase
     public function testFeatureTestsCiRunnerDryRunForwardsFilterToAggregateFeatureRunner(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-feature-tests-ci.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s bash %s --dry-run --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('db'),
-            escapeshellarg('2'),
-            escapeshellarg('0'),
-            escapeshellarg($script),
-            escapeshellarg('BasicPluginInstallTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'BasicPluginInstallTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => 'db',
+                'ZC_TEST_DB_WORKERS' => '2',
+                'ZC_TEST_DB_INCLUDE_BASE' => '0',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Dry run for 2 planned test database(s) on 127.0.0.1:3306 for user root.', $output);
@@ -778,17 +751,17 @@ class TestFrameworkRunnersTest extends TestCase
     public function testFeatureTestsCiRunnerStopsWhenDatabasePreparationFails(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-feature-tests-ci.sh';
-        $command = sprintf(
-            'ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s ZC_TEST_DB_HOST=%s ZC_TEST_DB_PORT=%s bash %s',
-            escapeshellarg('db'),
-            escapeshellarg('2'),
-            escapeshellarg('0'),
-            escapeshellarg('127.0.0.1'),
-            escapeshellarg('65000'),
-            escapeshellarg($script)
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script],
+            [
+                'ZC_TEST_DB_BASE_NAME' => 'db',
+                'ZC_TEST_DB_WORKERS' => '2',
+                'ZC_TEST_DB_INCLUDE_BASE' => '0',
+                'ZC_TEST_DB_HOST' => '127.0.0.1',
+                'ZC_TEST_DB_PORT' => '65000',
+            ]
+        );
 
         $this->assertNotSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertStringNotContainsString('RUN   [store]', implode(PHP_EOL, $output));
@@ -798,18 +771,18 @@ class TestFrameworkRunnersTest extends TestCase
     public function testStoreFeatureTestsCiRunnerDryRunForwardsFilter(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-store-feature-tests-ci.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s bash %s --dry-run --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('db'),
-            escapeshellarg('2'),
-            escapeshellarg('0'),
-            escapeshellarg($script),
-            escapeshellarg('SearchInProcessTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'SearchInProcessTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => 'db',
+                'ZC_TEST_DB_WORKERS' => '2',
+                'ZC_TEST_DB_INCLUDE_BASE' => '0',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Database: db', $output);
@@ -822,18 +795,18 @@ class TestFrameworkRunnersTest extends TestCase
     public function testAdminFeatureTestsCiRunnerDryRunForwardsFilter(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-admin-feature-tests-ci.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s bash %s --dry-run --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('db'),
-            escapeshellarg('2'),
-            escapeshellarg('0'),
-            escapeshellarg($script),
-            escapeshellarg('BasicPluginInstallTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'BasicPluginInstallTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => 'db',
+                'ZC_TEST_DB_WORKERS' => '2',
+                'ZC_TEST_DB_INCLUDE_BASE' => '0',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Database: db', $output);
@@ -848,18 +821,18 @@ class TestFrameworkRunnersTest extends TestCase
     public function testAdminFeatureTestsCiRunnerDryRunIncludesSerialBucketForSerialOnlyFilter(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-admin-feature-tests-ci.sh';
-        $command = sprintf(
-            'USER=%s IS_DDEV_PROJECT= ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s bash %s --dry-run --filter %s',
-            escapeshellarg('runner'),
-            escapeshellarg('/dev/null'),
-            escapeshellarg('db'),
-            escapeshellarg('2'),
-            escapeshellarg('0'),
-            escapeshellarg($script),
-            escapeshellarg('ConfigGetCommandTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'ConfigGetCommandTest'],
+            [
+                'USER' => 'runner',
+                'IS_DDEV_PROJECT' => null,
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => 'db',
+                'ZC_TEST_DB_WORKERS' => '2',
+                'ZC_TEST_DB_INCLUDE_BASE' => '0',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('SKIP  [admin] no matching admin parallel-candidate files', $output);
@@ -881,17 +854,17 @@ class TestFrameworkRunnersTest extends TestCase
         chmod($binDir . '/mysql', 0755);
 
         try {
-            $command = sprintf(
-                'PATH=%s:$PATH ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s ZC_TEST_DB_PASSWORD= bash %s',
-                escapeshellarg($binDir),
-                escapeshellarg('/dev/null'),
-                escapeshellarg('db'),
-                escapeshellarg('1'),
-                escapeshellarg('0'),
-                escapeshellarg($script)
+            // ZC_TEST_DB_PASSWORD has to be set but empty, which proc_open()'s environment cannot express.
+            [$exitCode, $output] = Subprocess::run(
+                ['env', 'ZC_TEST_DB_PASSWORD=', 'bash', $script],
+                [
+                    'PATH' => $binDir . PATH_SEPARATOR . getenv('PATH'),
+                    'ZC_TEST_ENV_FILE' => '/dev/null',
+                    'ZC_TEST_DB_BASE_NAME' => 'db',
+                    'ZC_TEST_DB_WORKERS' => '1',
+                    'ZC_TEST_DB_INCLUDE_BASE' => '0',
+                ]
             );
-
-            exec($command . ' 2>&1', $output, $exitCode);
 
             $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
             $this->assertFileExists($argsFile);
@@ -948,18 +921,17 @@ BASH
         chmod($binDir . '/mysql', 0755);
 
         try {
-            $command = sprintf(
-                'PATH=%s:$PATH EXISTING_DATABASES=%s ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s bash %s',
-                escapeshellarg($binDir),
-                escapeshellarg('db_testing_1,db_testing_2'),
-                escapeshellarg('/dev/null'),
-                escapeshellarg('db_testing'),
-                escapeshellarg('2'),
-                escapeshellarg('0'),
-                escapeshellarg($script)
+            [$exitCode, $output] = Subprocess::run(
+                ['bash', $script],
+                [
+                    'PATH' => $binDir . PATH_SEPARATOR . getenv('PATH'),
+                    'EXISTING_DATABASES' => 'db_testing_1,db_testing_2',
+                    'ZC_TEST_ENV_FILE' => '/dev/null',
+                    'ZC_TEST_DB_BASE_NAME' => 'db_testing',
+                    'ZC_TEST_DB_WORKERS' => '2',
+                    'ZC_TEST_DB_INCLUDE_BASE' => '0',
+                ]
             );
-
-            exec($command . ' 2>&1', $output, $exitCode);
 
             $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
             $this->assertStringContainsString('does not have permission to recreate test databases.', implode(PHP_EOL, $output));
@@ -1012,18 +984,17 @@ BASH
         chmod($binDir . '/mysql', 0755);
 
         try {
-            $command = sprintf(
-                'PATH=%s:$PATH EXISTING_DATABASES=%s ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s bash %s',
-                escapeshellarg($binDir),
-                escapeshellarg('db_testing_1'),
-                escapeshellarg('/dev/null'),
-                escapeshellarg('db_testing'),
-                escapeshellarg('2'),
-                escapeshellarg('0'),
-                escapeshellarg($script)
+            [$exitCode, $output] = Subprocess::run(
+                ['bash', $script],
+                [
+                    'PATH' => $binDir . PATH_SEPARATOR . getenv('PATH'),
+                    'EXISTING_DATABASES' => 'db_testing_1',
+                    'ZC_TEST_ENV_FILE' => '/dev/null',
+                    'ZC_TEST_DB_BASE_NAME' => 'db_testing',
+                    'ZC_TEST_DB_WORKERS' => '2',
+                    'ZC_TEST_DB_INCLUDE_BASE' => '0',
+                ]
             );
-
-            exec($command . ' 2>&1', $output, $exitCode);
 
             $this->assertSame(1, $exitCode, implode(PHP_EOL, $output));
             $this->assertStringContainsString('does not have permission to recreate test databases.', implode(PHP_EOL, $output));
@@ -1054,17 +1025,18 @@ BASH
     public function testTestsCiRunnerRunsBothLanesWithoutFilter(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-tests-ci.sh';
-        $command = sprintf(
-            'ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s ZC_UNIT_TEST_FILTER=%s ZC_FEATURE_TEST_FILTER=%s bash %s --dry-run',
-            escapeshellarg('db'),
-            escapeshellarg('2'),
-            escapeshellarg('0'),
-            escapeshellarg('RuntimeConfigTest'),
-            escapeshellarg('BasicPluginInstallTest'),
-            escapeshellarg($script)
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run'],
+            [
+                'ZC_TEST_DB_BASE_NAME' => 'db',
+                'ZC_TEST_DB_WORKERS' => '2',
+                'ZC_TEST_DB_INCLUDE_BASE' => '0',
+                'ZC_UNIT_TEST_FILTER' => 'RuntimeConfigTest',
+                'ZC_FEATURE_TEST_FILTER' => 'BasicPluginInstallTest',
+                'ZC_PARALLEL_PROCESSES' => '4',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Running 1 unit test files in parallel with 4 worker(s).', $output);
@@ -1077,16 +1049,11 @@ BASH
     public function testTestsCiRunnerDryRunSkipsUnitForFeatureOnlyFilter(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-tests-ci.sh';
-        $command = sprintf(
-            'ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_INCLUDE_BASE=%s bash %s --dry-run --filter %s',
-            escapeshellarg('db'),
-            escapeshellarg('2'),
-            escapeshellarg('0'),
-            escapeshellarg($script),
-            escapeshellarg('BasicPluginInstallTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'BasicPluginInstallTest'],
+            ['ZC_TEST_DB_BASE_NAME' => 'db', 'ZC_TEST_DB_WORKERS' => '2', 'ZC_TEST_DB_INCLUDE_BASE' => '0']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('SKIP  [unit] no matching unit test files', $output);
@@ -1096,13 +1063,11 @@ BASH
     public function testTestsCiRunnerDryRunRunsUnitWhenFilterMatchesUnitSuite(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-tests-ci.sh';
-        $command = sprintf(
-            'bash %s --dry-run --filter %s',
-            escapeshellarg($script),
-            escapeshellarg('RuntimeConfigTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--dry-run', '--filter', 'RuntimeConfigTest'],
+            ['ZC_PARALLEL_PROCESSES' => '4']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Running 1 unit test files in parallel with 4 worker(s).', $output);
@@ -1131,17 +1096,16 @@ BASH
     public function testParallelStorefrontFeatureRunnerFailsFastWhenWorkerDatabasesCannotBeVerified(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
-        $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_HOST=%s bash %s --filter %s',
-            escapeshellarg('/dev/null'),
-            escapeshellarg('db_local'),
-            escapeshellarg('2'),
-            escapeshellarg('invalid-host-for-tests'),
-            escapeshellarg($script),
-            escapeshellarg('SearchInProcessTest')
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['bash', $script, '--filter', 'SearchInProcessTest'],
+            [
+                'ZC_TEST_ENV_FILE' => '/dev/null',
+                'ZC_TEST_DB_BASE_NAME' => 'db_local',
+                'ZC_TEST_DB_WORKERS' => '2',
+                'ZC_TEST_DB_HOST' => 'invalid-host-for-tests',
+            ]
+        );
 
         $this->assertSame(1, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Unable to verify worker databases on invalid-host-for-tests:3306 for user root.', $output);
@@ -1151,38 +1115,42 @@ BASH
     public function testDescribeWorkerRuntimePrintsDefaultDerivedPaths(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/describe-worker-runtime.php';
-        $command = sprintf('IS_DDEV_PROJECT= USER=%s php %s', escapeshellarg('runner'), escapeshellarg($script));
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(['php', $script], ['IS_DDEV_PROJECT' => null, 'USER' => 'runner']);
+
+        // On Windows the script prints some paths with backslashes (from __DIR__); compare with forward slashes.
+        $output = array_map(static fn (string $line): string => str_replace('\\', '/', $line), $output);
+        $rootPath = str_replace('\\', '/', $this->rootPath);
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Worker Runtime Description', $output);
         $this->assertContains('Detected shell user: runner', $output);
         $this->assertContains('Main config profile: runner', $output);
-        $this->assertContains('Main config: ' . $this->rootPath . '/not_for_release/testFramework/Support/configs/runner.main.configure.php', $output);
+        $this->assertContains('Main config: ' . $rootPath . '/not_for_release/testFramework/Support/configs/runner.main.configure.php', $output);
         $this->assertContains('App config profile: runner', $output);
-        $this->assertContains('App config: ' . $this->rootPath . '/not_for_release/testFramework/Support/configs/runner.configure.php', $output);
+        $this->assertContains('App config: ' . $rootPath . '/not_for_release/testFramework/Support/configs/runner.configure.php', $output);
         $this->assertContains('Worker token: (none)', $output);
         $this->assertContains('Database: db_testing', $output);
-        $this->assertContains('Progress file: ' . $this->rootPath . '/progress.json', $output);
-        $this->assertContains('Log directory: ' . $this->rootPath . '/logs', $output);
-        $this->assertContains('Plugin directory: ' . $this->rootPath . '/zc_plugins/ExamplePlugin', $output);
+        $this->assertContains('Progress file: ' . $rootPath . '/progress.json', $output);
+        $this->assertContains('Log directory: ' . $rootPath . '/logs', $output);
+        $this->assertContains('Plugin directory: ' . $rootPath . '/zc_plugins/ExamplePlugin', $output);
     }
 
     public function testDescribeWorkerRuntimePrintsWorkerScopedDerivedPaths(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/describe-worker-runtime.php';
-        $command = sprintf(
-            'IS_DDEV_PROJECT= USER=%s ZC_TEST_WORKER=%s ZC_TEST_RUNTIME_ROOT=%s ZC_TEST_RUNTIME_DB_BASE=%s ZC_TEST_RUNTIME_PLUGIN=%s php %s',
-            escapeshellarg('runner'),
-            escapeshellarg('2'),
-            escapeshellarg('/tmp/zc-runtime'),
-            escapeshellarg('db_ci'),
-            escapeshellarg('WorkerPlugin'),
-            escapeshellarg($script)
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['php', $script],
+            [
+                'IS_DDEV_PROJECT' => null,
+                'USER' => 'runner',
+                'ZC_TEST_WORKER' => '2',
+                'ZC_TEST_RUNTIME_ROOT' => '/tmp/zc-runtime',
+                'ZC_TEST_RUNTIME_DB_BASE' => 'db_ci',
+                'ZC_TEST_RUNTIME_PLUGIN' => 'WorkerPlugin',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Detected shell user: runner', $output);
@@ -1420,14 +1388,11 @@ PHP
     public function testDescribeWorkerRuntimeUsesTestDatabaseBaseEnvironmentFallback(): void
     {
         $script = $this->rootPath . '/not_for_release/testFramework/describe-worker-runtime.php';
-        $command = sprintf(
-            'IS_DDEV_PROJECT= USER=%s ZC_TEST_DB_BASE_NAME=%s php %s',
-            escapeshellarg('runner'),
-            escapeshellarg('db_local'),
-            escapeshellarg($script)
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            ['php', $script],
+            ['IS_DDEV_PROJECT' => null, 'USER' => 'runner', 'ZC_TEST_DB_BASE_NAME' => 'db_local']
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertContains('Database: db_local', $output);
@@ -1521,13 +1486,12 @@ PHP
      */
     private function phpBinaryHasMySqlExtensionWithoutIniFiles(): bool
     {
-        $command = sprintf(
-            '%s -n -r %s 2>/dev/null',
-            escapeshellarg(PHP_BINARY),
-            escapeshellarg('echo extension_loaded("mysqli") || extension_loaded("mysql") ? "1" : "0";')
-        );
-
-        exec($command, $output);
+        [, $output] = Subprocess::run([
+            PHP_BINARY,
+            '-n',
+            '-r',
+            'echo extension_loaded("mysqli") || extension_loaded("mysql") ? "1" : "0";',
+        ]);
 
         return ($output[0] ?? '0') === '1';
     }

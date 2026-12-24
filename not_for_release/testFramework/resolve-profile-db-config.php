@@ -35,8 +35,9 @@ if ($dbPort === '') {
     }
 }
 
-echo $dbServer . PHP_EOL;
-echo $dbPort . PHP_EOL;
-echo $dbUser . PHP_EOL;
-echo $dbPassword . PHP_EOL;
-echo $dbName . PHP_EOL;
+// "\n", not PHP_EOL: load-test-environment.sh reads these with bash `read`, which would keep a Windows "\r".
+echo $dbServer . "\n";
+echo $dbPort . "\n";
+echo $dbUser . "\n";
+echo $dbPassword . "\n";
+echo $dbName . "\n";

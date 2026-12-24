@@ -8,6 +8,7 @@ namespace Tests\Unit\testsSundry;
 
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Subprocess;
 
 #[RunTestsInSeparateProcesses]
 class RunnerConfigureFilesTest extends TestCase
@@ -42,18 +43,19 @@ class RunnerConfigureFilesTest extends TestCase
     public function testStoreRunnerConfigureUsesWorkerScopedDatabaseAndLogDirectory(): void
     {
         $config = dirname(__DIR__, 2) . '/Support/configs/runner.configure.php';
-        $command = sprintf(
-            'GITHUB_WORKSPACE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_WORKER=%s php -r %s',
-            escapeshellarg('/tmp/zc-runner-config'),
-            escapeshellarg('zencarttests'),
-            escapeshellarg('2'),
-            escapeshellarg(sprintf(
-                'require %s; echo DB_DATABASE . PHP_EOL . DIR_FS_LOGS . PHP_EOL;',
-                var_export($config, true)
-            ))
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            [
+                'php',
+                '-r',
+                sprintf('require %s; echo DB_DATABASE . PHP_EOL . DIR_FS_LOGS . PHP_EOL;', var_export($config, true)),
+            ],
+            [
+                'GITHUB_WORKSPACE' => '/tmp/zc-runner-config',
+                'ZC_TEST_DB_BASE_NAME' => 'zencarttests',
+                'ZC_TEST_WORKER' => '2',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertSame(['zencarttests_2', '/tmp/zc-runner-config/logs/2'], $output);
@@ -62,18 +64,22 @@ class RunnerConfigureFilesTest extends TestCase
     public function testSharedRunnerConfigureFallsBackToTestTokenForWorkerScopedPaths(): void
     {
         $config = dirname(__DIR__, 2) . '/Support/configs/runner.configure.php';
-        $command = sprintf(
-            'GITHUB_WORKSPACE=%s ZC_TEST_DB_BASE_NAME=%s TEST_TOKEN=%s php -r %s',
-            escapeshellarg('/tmp/zc-runner-config'),
-            escapeshellarg('zencarttests'),
-            escapeshellarg('worker-2'),
-            escapeshellarg(sprintf(
-                'require %s; echo DIR_FS_CATALOG . PHP_EOL . DB_DATABASE . PHP_EOL . DIR_FS_LOGS . PHP_EOL;',
-                var_export($config, true)
-            ))
-        );
 
-        exec($command . ' 2>&1', $output, $exitCode);
+        [$exitCode, $output] = Subprocess::run(
+            [
+                'php',
+                '-r',
+                sprintf(
+                    'require %s; echo DIR_FS_CATALOG . PHP_EOL . DB_DATABASE . PHP_EOL . DIR_FS_LOGS . PHP_EOL;',
+                    var_export($config, true)
+                ),
+            ],
+            [
+                'GITHUB_WORKSPACE' => '/tmp/zc-runner-config',
+                'ZC_TEST_DB_BASE_NAME' => 'zencarttests',
+                'TEST_TOKEN' => 'worker-2',
+            ]
+        );
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $this->assertSame(
