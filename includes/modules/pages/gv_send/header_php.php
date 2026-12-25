@@ -49,6 +49,8 @@ $gv_query = "SELECT amount
 
 $gv_query = $db->bindVars($gv_query, ':customersID', $_SESSION['customer_id'], 'integer');
 $gv_result = $db->Execute($gv_query);
+// a customer who has never held a GV balance has no row here
+$gv_result->fields['amount'] ??= 0;
 
 // Sanity Check
 // Some stuff for debugging
@@ -68,7 +70,7 @@ if ($_GET['action'] == 'send') {
   if (isset($_POST['edit_x']) || isset($_POST['edit_y'])) {
     $error = true;
   }
-  if (!isset($_POST['to_name']) || trim($_POST['to_name']=='')) {
+  if (!isset($_POST['to_name']) || trim($_POST['to_name']) === '') {
     $error = true;
     $messageStack->add('gv_send', ERROR_ENTRY_TO_NAME_CHECK, 'error');
   }
