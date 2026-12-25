@@ -67,6 +67,12 @@ UPDATE configuration SET configuration_title = 'Strong Admin Password Rules Enfo
 UPDATE configuration SET configuration_title = 'Ajax Checkout Confirmation?', configuration_description = 'For payment methods that collect card data on your site, the checkout confirmation screen is drawn using ajax, so card data is not posted to a separate confirmation page. This only applies when one of those payment methods is enabled. <strong>Disabling this may make your site NON-COMPLIANT with PCI DSS.</strong>' WHERE configuration_key = 'PADSS_AJAX_CHECKOUT';
 UPDATE configuration SET configuration_description = 'Record the database queries to files in the system /logs/ folder. USE WITH CAUTION. This can seriously degrade your site performance and blow out your disk space storage quotas.<br><strong>Enabling this may make your site NON-COMPLIANT with PCI DSS, because the logs can contain customer data.</strong>' WHERE configuration_key = 'STORE_DB_TRANSACTIONS';
 
+# Configuration Titles are being escaped in configuration.php, so we need to remove the HTML tags from configuration titles.
+UPDATE configuration SET configuration_title = 'Customer Place Order: Single Admin ID' WHERE configuration_key = 'EMP_LOGIN_ADMIN_ID' LIMIT 1;
+UPDATE configuration SET configuration_title = 'Customer Place Order: Passwordless Login' WHERE configuration_key = 'EMP_LOGIN_AUTOMATIC' LIMIT 1;
+UPDATE configuration SET configuration_title = 'Customer Place Order: Admin Profiles' WHERE configuration_key = 'EMP_LOGIN_ADMIN_PROFILE_ID' LIMIT 1;
+UPDATE configuration SET configuration_title = 'Down for Maintenance: ON/OFF' WHERE configuration_key = 'DOWN_FOR_MAINTENANCE' LIMIT 1;
+
 #PROGRESS_FEEDBACK:!TEXT=Finalizing ... Done!
 
 #### VERSION UPDATE STATEMENTS
