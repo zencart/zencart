@@ -792,8 +792,8 @@ function zen_get_discount_calc($product_id, $attribute_id = 0, $attributes_amoun
             return $check_discount_qty_price;
             break;
 
-        case (zen_get_discount_qty($product_id, $qty) && zen_get_products_price_is_priced_by_attributes($product_id)):
-            // discount quantities exist and this is priced by attribute
+        case (zen_get_products_price_is_priced_by_attributes($product_id) && zen_get_discount_qty($product_id, $qty, true)):
+            // a discount quantity has been reached and this is priced by attribute
             return zen_get_products_discount_price_qty($product_id, $qty, $attributes_amount);
             break;
 
@@ -1546,10 +1546,11 @@ function zen_get_products_discount_price_qty($product_id, $check_qty, $check_amo
  * Check whether there are discount quantities defined for the product, greater than the specified threshold
  * @param int $product_id
  * @param int|float $check_qty Quantity of product to check against (eg: that we have in the cart)
+ * @param bool $break_reached true to check only for discount quantities that $check_qty has reached
  * @return bool
  * @since ZC v1.2.0d
  */
-function zen_get_discount_qty($product_id, $check_qty = 0)
+function zen_get_discount_qty($product_id, $check_qty = 0, bool $break_reached = false)
 {
     global $db;
 
@@ -1560,6 +1561,17 @@ function zen_get_discount_qty($product_id, $check_qty = 0)
     $sql = "SELECT * FROM " . TABLE_PRODUCTS_DISCOUNT_QUANTITY . "
             WHERE products_id = " . (int)$product_id . "
             AND discount_qty != 0";
+
+    if ($break_reached === true) {
+        $product = zen_get_product_details($product_id);
+        if ($product->EOF || $product->fields['products_discount_type'] === '0') {
+            return false;
+        }
+        if (IS_ADMIN_FLAG === false) {
+            $check_qty = max($check_qty, $_SESSION['cart']->in_cart_mixed_discount_quantity($product_id));
+        }
+        $sql .= " AND discount_qty <= '" . zen_db_input($check_qty) . "'";
+    }
 
     $results = $db->Execute($sql, 1);
 
