@@ -65,29 +65,29 @@ if (isset($_POST['action']) && ($_POST['action'] === 'process') && !isset($login
     $state = '';
     $zone_id = false;
     if (zen_config('ACCOUNT_COMPANY') === 'true') {
-        $company = zen_db_prepare_input($_POST['company']);
+        $company = zen_db_prepare_input($_POST['company'] ?? '');
     }
-    $firstname = zen_db_prepare_input(zen_sanitize_string($_POST['firstname']));
-    $lastname = zen_db_prepare_input(zen_sanitize_string($_POST['lastname']));
+    $firstname = zen_db_prepare_input(zen_sanitize_string($_POST['firstname'] ?? ''));
+    $lastname = zen_db_prepare_input(zen_sanitize_string($_POST['lastname'] ?? ''));
     $nick = zen_db_prepare_input($_POST['nick'] ?? '');
     if (zen_config('ACCOUNT_DOB') === 'true') {
-        $dob = zen_db_prepare_input($_POST['dob']);
+        $dob = zen_db_prepare_input($_POST['dob'] ?? '');
     }
-    $email_address = zen_db_prepare_input($_POST['email_address']);
-    $street_address = zen_db_prepare_input($_POST['street_address']);
+    $email_address = zen_db_prepare_input($_POST['email_address'] ?? '');
+    $street_address = zen_db_prepare_input($_POST['street_address'] ?? '');
     if (zen_config('ACCOUNT_SUBURB') === 'true') {
         $suburb = zen_db_prepare_input($_POST['suburb'] ?? '');
     }
-    $postcode = zen_db_prepare_input($_POST['postcode']);
-    $city = zen_db_prepare_input($_POST['city']);
+    $postcode = zen_db_prepare_input($_POST['postcode'] ?? '');
+    $city = zen_db_prepare_input($_POST['city'] ?? '');
     if (zen_config('ACCOUNT_STATE') === 'true') {
         $state = zen_db_prepare_input($_POST['state'] ?? '');
         if (isset($_POST['zone_id'])) {
             $zone_id = zen_db_prepare_input($_POST['zone_id']);
         }
     }
-    $country = zen_db_prepare_input($_POST['zone_country_id']);
-    $telephone = zen_db_prepare_input($_POST['telephone']);
+    $country = zen_db_prepare_input($_POST['zone_country_id'] ?? '');
+    $telephone = zen_db_prepare_input($_POST['telephone'] ?? '');
     $fax = zen_db_prepare_input($_POST['fax'] ?? '');
     $customers_authorization = (int)zen_config('CUSTOMERS_APPROVAL_AUTHORIZATION');
     $customers_referral = zen_db_prepare_input($_POST['customers_referral'] ?? '');
@@ -97,8 +97,8 @@ if (isset($_POST['action']) && ($_POST['action'] === 'process') && !isset($login
         $newsletter = zen_db_prepare_input($_POST['newsletter']);
     }
 
-    $password = zen_db_prepare_input($_POST['password']);
-    $confirmation = zen_db_prepare_input($_POST['confirmation']);
+    $password = zen_db_prepare_input($_POST['password'] ?? '');
+    $confirmation = zen_db_prepare_input($_POST['confirmation'] ?? '');
 
 
     if (zen_config('DISPLAY_PRIVACY_CONDITIONS') === 'true') {
