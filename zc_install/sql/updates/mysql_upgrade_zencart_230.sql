@@ -40,6 +40,12 @@ TRUNCATE TABLE db_cache;
 
 #PROGRESS_FEEDBACK:!TEXT=Updating configuration settings...
 
+# Configuration Titles are being escaped in configuration.php, so we need to remove the HTML tags from configuration titles.
+UPDATE configuration SET configuration_title = 'Customer Place Order: Single Admin ID' WHERE configuration_key = 'EMP_LOGIN_ADMIN_ID' LIMIT 1;
+UPDATE configuration SET configuration_title = 'Customer Place Order: Passwordless Login' WHERE configuration_key = 'EMP_LOGIN_AUTOMATIC' LIMIT 1;
+UPDATE configuration SET configuration_title = 'Customer Place Order: Admin Profiles' WHERE configuration_key = 'EMP_LOGIN_ADMIN_PROFILE_ID' LIMIT 1;
+UPDATE configuration SET configuration_title = 'Down for Maintenance: ON/OFF' WHERE configuration_key = 'DOWN_FOR_MAINTENANCE' LIMIT 1;
+
 
 #PROGRESS_FEEDBACK:!TEXT=Finalizing ... Done!
 
