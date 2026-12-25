@@ -10,6 +10,7 @@ namespace Tests\FeatureStore\GVCoupons;
 
 use Tests\Support\Database\TestDb;
 use Tests\Support\Traits\CustomerAccountConcerns;
+use Tests\Support\Traits\LogFileConcerns;
 use Tests\Support\zcInProcessFeatureTestCaseStore;
 
 /**
@@ -20,6 +21,7 @@ use Tests\Support\zcInProcessFeatureTestCaseStore;
 class GiftVoucherSendTest extends zcInProcessFeatureTestCaseStore
 {
     use CustomerAccountConcerns;
+    use LogFileConcerns;
 
     private const STARTING_BALANCE = 100.0;
 
@@ -129,6 +131,43 @@ class GiftVoucherSendTest extends zcInProcessFeatureTestCaseStore
 
         $this->assertSame($vouchersBefore, $this->giftVoucherCount());
         $this->assertEqualsWithDelta(self::STARTING_BALANCE, (float)$this->getCouponBalanceCustomer($this->customerEmail), 0.001);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function testSendRejectsWhitespaceOnlyRecipientName(): void
+    {
+        $page = $this->submitSendForm(['to_name' => '   ', 'email' => 'friend@example.com', 'amount' => '10', 'message' => '']);
+
+        $page->assertSee('We did not get the Recipient');
+        $this->assertNull($page->formAction('gv_send_process'), 'The confirmation form was shown for a blank recipient name.');
+        $this->assertNotNull($page->formAction('gv_send_send'));
+    }
+
+    /**
+     * A customer who has never held a gift voucher balance has no coupon_gv_customer row at all.
+     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function testCustomerWithoutBalanceRowIsRejectedWithoutWarnings(): void
+    {
+        $customerId = $this->getCustomerIdFromEmail($this->customerEmail);
+        TestDb::pdo()->prepare('DELETE FROM coupon_gv_customer WHERE customer_id = ?')->execute([$customerId]);
+        $vouchersBefore = $this->giftVoucherCount();
+        $fields = ['to_name' => 'Tom Bombadil', 'email' => 'friend@example.com', 'amount' => '10', 'message' => ''];
+
+        foreach ($this->logFilesExists() as $log) {
+            unlink($log);
+        }
+
+        $page = $this->submitSendForm($fields);
+        $page->assertSee('amount does not appear to be correct');
+        $this->assertNull($page->formAction('gv_send_process'), 'The confirmation form was shown without a balance.');
+
+        // the 'process' step can be posted directly; there is no confirmation form here to supply the token
+        $this->confirmGiftVoucherSend($page, $fields + ['securityToken' => $page->securityToken()])
+            ->assertSee('amount does not appear to be correct');
+
+        $this->assertSame($vouchersBefore, $this->giftVoucherCount());
+        $this->assertSame([], $this->logFilesExists(), 'gv_send logged a PHP warning for a customer with no balance row.');
     }
 
     /**
