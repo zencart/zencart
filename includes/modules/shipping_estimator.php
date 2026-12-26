@@ -72,6 +72,19 @@ if ($_SESSION['cart']->count_contents() > 0) {
             // first timer
             $sendto = $_SESSION['customer_default_address_id'];
         }
+        // The posted/saved address might not exist (e.g. it was deleted from the address book
+        // during this session); if so, use the customer's default address instead.
+        $sendto = (int)$sendto;
+        $check_address = $db->Execute(
+            'SELECT address_book_id
+               FROM ' . TABLE_ADDRESS_BOOK . '
+              WHERE address_book_id = ' . $sendto . '
+                AND customers_id = ' . (int)$_SESSION['customer_id'] . '
+              LIMIT 1'
+        );
+        if ($check_address->EOF) {
+            $sendto = (int)$_SESSION['customer_default_address_id'];
+        }
         $_SESSION['sendto'] = $sendto;
         // set session now
         $_SESSION['cart_address_id'] = $sendto;
