@@ -20,35 +20,55 @@ if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
-/*
- * Lookup the template for the current language
- * The 'choice' aliases help with weighting for fallback to default selection
- */
-$templateResolver = new TemplateResolver();
-$templateSelect = new TemplateSelect();
-$template_dir = $templateSelect->getActiveTemplateDir();
-
 /**
  * Allow admins to switch templates using &t= URL parameter
  */
+$templateSelect = new TemplateSelect();
 if (zen_is_whitelisted_admin_ip()) {
-    // check if a template override was requested and that the template is available
-    if (isset($_GET['t']) && $templateResolver->getTemplateRecord($_GET['t']) !== null) {
-        $_SESSION['tpl_override'] = $_GET['t'];
-    }
-    if (isset($_GET['t']) && $_GET['t'] === 'off') {
-        unset($_SESSION['tpl_override']);
+    /**
+     * If a template-override has been requested, see if the
+     * requested template is selectable and, if so, switch
+     * the template.
+     */
+    if (isset($_GET['t'])) {
+        if ($_GET['t'] === 'off') {
+            unset($_SESSION['tpl_override']);
+        } else {
+            $template_info = $templateSelect->getSelectableTemplates();
+            if (in_array((string)$_GET['t'], array_keys($template_info))) {
+                $_SESSION['tpl_override'] = (string)$_GET['t'];
+            }
+        }
     }
     if (isset($_SESSION['tpl_override'])) {
         $template_dir = $_SESSION['tpl_override'];
+        $template_info ??= $templateSelect->getSelectableTemplates();
+        if (!isset($template_info[$template_dir])) {
+            unset($template_dir, $_SESSION['tpl_override'], $_GET['t']);
+        } else {
+            $template_path = $template_info[$template_dir]['template_catalog_path'];
+            $template_settings_path = $template_info[$template_dir]['template_settings_path'];
+        }
     }
+    unset($template_info);
 }
 
-$templateRecord = $templateResolver->getTemplateRecord($template_dir) ?? $templateResolver->getTemplateRecord('template_default');
-if ($templateRecord === null) {
-    die('Fatal error: template_default could not be resolved.');
+/**
+ * If no valid override was requested, lookup the template for the current language
+ * The 'choice' aliases help with weighting for fallback to default selection
+ */
+if (!isset($_SESSION['tpl_override'])) {
+    $templateResolver = new TemplateResolver();
+    $template_dir = $templateSelect->getActiveTemplateDir();
+
+    $templateRecord = $templateResolver->getTemplateRecord($template_dir) ?? $templateResolver->getTemplateRecord('template_default');
+    if ($templateRecord === null) {
+        die('Fatal error: template_default could not be resolved.');
+    }
+    $template_dir = $templateRecord['template_key'];
+    $template_path = $templateRecord['template_catalog_path'];
+    $template_settings_path = $templateRecord['template_settings_path'];
 }
-$template_dir = $templateRecord['template_key'];
 
 $template = new template_func($template_dir);
 
@@ -59,7 +79,7 @@ $template = new template_func($template_dir);
 /**
  * The actual template directory to use
  */
-zen_define_default('DIR_WS_TEMPLATE', $templateRecord['template_catalog_path']);
+zen_define_default('DIR_WS_TEMPLATE', $template_path);
 
 /**
  * The actual template images directory to use
@@ -83,8 +103,8 @@ $tplSetting = new TemplateSettings($tpl_settings);
 /**
  * Load template-specific configuration settings, if they exist.
  */
-if (file_exists($templateRecord['template_settings_path'])) {
-    require_once $templateRecord['template_settings_path'];
+if (is_file($template_settings_path)) {
+    require_once $template_settings_path;
 }
 
 // check again in case overrides went wrong
