@@ -1,0 +1,268 @@
+/**
+ * @copyright Copyright 2003-2026 Zen Cart Development Team
+ * @copyright Portions Copyright 2003 osCommerce
+ * @license http://www.zen-cart.com/license/2_0.txt GNU Public License v2.0
+ * @version $Id: ZenExpert 2026-12-11 Modified in v2.3.0 $
+ */
+.ez-edit-form .ez-card {
+    background: #fff;
+    border: 1px solid #d8dee4;
+    border-radius: 2px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.ez-edit-form .ez-card-body {
+    padding: 16px;
+}
+.ez-edit-form .ez-card-footer {
+    padding: 10px 16px;
+    background: #f8f9fa;
+    border-top: 1px solid #e5e9ed;
+}
+.ez-edit-form .ez-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.ez-edit-form .ez-field-label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    color: #2c3e50;
+    margin-bottom: 6px;
+}
+.ez-edit-form .ez-lang-item {
+    margin-bottom: 10px;
+}
+.ez-edit-form .ez-lang-item:last-child {
+    margin-bottom: 0;
+}
+.ez-edit-form .ez-editor-lang-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: #f8f9fa;
+    border: 1px solid #ccc;
+    border-bottom: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #495057;
+}
+.ez-edit-form .ez-editor-wrap textarea.form-control {
+    border-radius: 0;
+    resize: vertical;
+}
+.ez-edit-form .ez-segmented {
+    display: inline-flex;
+    border: 1px solid #ccd3da;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #f8f9fa;
+    vertical-align: middle;
+}
+.ez-edit-form .ez-segmented label {
+    position: relative;
+    margin: 0;
+    font-weight: 500;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+.ez-edit-form .ez-segmented input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+.ez-edit-form .ez-segmented span {
+    display: block;
+    padding: 4px 10px;
+    color: #555;
+    line-height: 1.3;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ez-edit-form .ez-segmented label + label span {
+    border-left: 1px solid #ccd3da;
+}
+.ez-edit-form .ez-segmented input[type="radio"]:focus + span {
+    outline: 1px dotted #337ab7;
+    outline-offset: -2px;
+}
+.ez-edit-form .ez-segmented .ez-yes input[type="radio"]:checked + span {
+    background: #2e7d32;
+    color: #fff;
+}
+.ez-edit-form .ez-segmented .ez-no input[type="radio"]:checked + span {
+    background: #f00;
+    color: #fff;
+}
+.ez-edit-form .ez-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eef1f4;
+}
+.ez-edit-form .ez-setting-row:first-child {
+    padding-top: 0;
+}
+.ez-edit-form .ez-setting-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+.ez-edit-form .ez-setting-row .ez-row-label {
+    margin: 0;
+    font-weight: 600;
+    font-size: 13px;
+    color: #2c3e50;
+}
+.ez-edit-form .ez-placement-table {
+    width: 100%;
+    margin-bottom: 0;
+}
+.ez-edit-form .ez-placement-table > thead > tr > th {
+    border-top: 0;
+    border-bottom: 1px solid #d8dee4;
+    padding: 0 6px 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #6c757d;
+}
+.ez-edit-form .ez-placement-table > tbody > tr > td {
+    vertical-align: middle;
+    padding: 7px 6px;
+    border-top: 1px solid #eef1f4;
+}
+.ez-edit-form .ez-placement-table > tbody > tr:first-child > td {
+    border-top: 0;
+}
+.ez-edit-form .ez-placement-table > tbody > tr.ez-note-row > td {
+    border-top: 0;
+    padding-top: 0;
+    padding-bottom: 8px;
+}
+.ez-edit-form .ez-loc-name {
+    font-weight: 600;
+    font-size: 13px;
+    color: #2c3e50;
+    white-space: nowrap;
+}
+.ez-edit-form .ez-loc-name label {
+    margin: 0;
+    font-weight: 600;
+}
+.ez-edit-form .ez-sort-col {
+    width: 85px;
+}
+.ez-edit-form .ez-sort-input {
+    height: 28px;
+    padding: 3px 6px;
+    font-size: 13px;
+    text-align: right;
+}
+.ez-edit-form .ez-chapter-row {
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #d8dee4;
+    border-bottom: 0;
+}
+.ez-edit-form .ez-muted-note {
+    font-size: 12px;
+    color: #6c757d;
+    margin: 5px 0 0;
+    line-height: 1.4;
+}
+.ez-edit-form .ez-help-details {
+    font-size: 12px;
+    color: #555;
+}
+.ez-edit-form .ez-help-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #337ab7;
+    list-style: none;
+    outline: none;
+}
+.ez-edit-form .ez-help-details summary::-webkit-details-marker {
+    display: none;
+}
+.ez-edit-form .ez-help-details ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    line-height: 1.45;
+}
+.ez-edit-form .ez-help-details li {
+    margin-bottom: 4px;
+}
+.ez-edit-form .help-block {
+    font-size: 12px;
+    margin-bottom: 0;
+}
+.ez-edit-form .ez-url-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+}
+@media (min-width: 768px) {
+    .ez-edit-form .ez-url-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+.ez-edit-form .ez-url-grid > .form-group {
+    margin: 0;
+}
+.ez-edit-form .ez-url-grid > .ez-url-internal {
+    order: 1;
+}
+.ez-edit-form .ez-url-grid > .ez-url-external {
+    order: 2;
+}
+/* Full-width styling for JS-injected blocks (e.g. Ceon URI Mapping) */
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) {
+    grid-column: 1 / -1;
+    order: 0;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eef1f4;
+}
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) > img[src*="pixel_black.gif"] {
+    display: none;
+}
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) > .control-label {
+    float: none;
+    width: 100%;
+    padding: 0;
+    margin: 0 0 6px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    color: #2c3e50;
+}
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) > div {
+    float: none;
+    width: 100%;
+    padding: 0;
+}
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) .input-group {
+    margin-bottom: 8px;
+}
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) .input-group:last-child {
+    margin-bottom: 0;
+}
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) .input-group:has(input[type="checkbox"]) {
+    display: block;
+    width: 100%;
+    font-size: 12px;
+    color: #6c757d;
+    line-height: 1.45;
+}
+.ez-edit-form .ez-url-grid > .form-group:not(.ez-url-internal):not(.ez-url-external) input[type="checkbox"] {
+    margin: 0 6px 0 0;
+    vertical-align: -2px;
+}
