@@ -224,7 +224,7 @@ if ($action == 'preview') {
               $message_preview = str_replace('&nbsp;', " ", $message_preview);
               $message_preview = str_replace(['<br>', '<br />'], "<br>\n", $message_preview);
               $message_preview = str_replace('</p>', "</p>\n", $message_preview);
-              echo  nl2br(stripslashes(strip_tags($message_preview)), false);
+              echo nl2br(zen_output_string_protected(stripslashes(strip_tags($message_preview))), false);
               ?>
           </div>
           <div class="col-sm-12"><hr></div>
