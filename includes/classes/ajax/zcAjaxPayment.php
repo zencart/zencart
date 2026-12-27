@@ -212,7 +212,9 @@ class zcAjaxPayment extends base
     ob_start ();
     require_once ($body_code);
     $confirmationHtml = ob_get_clean ();
-    ob_flush ();
+    if (ob_get_level() > 0) {
+        ob_flush();
+    }
 
     return (array(
         'breadCrumbHtml' => $breadCrumbHtml,
