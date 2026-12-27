@@ -1132,11 +1132,12 @@ BASH
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
         $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_HOST=%s bash %s --filter %s',
+            'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_HOST=%s ZC_TEST_DB_USER=%s bash %s --filter %s',
             escapeshellarg('/dev/null'),
             escapeshellarg('db_local'),
             escapeshellarg('2'),
             escapeshellarg('invalid-host-for-tests'),
+            escapeshellarg('root'),
             escapeshellarg($script),
             escapeshellarg('SearchInProcessTest')
         );
