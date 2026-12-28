@@ -506,7 +506,7 @@ class zcDatabaseInstaller
             $this->writeUpgradeExceptions($this->line, $result, $this->fileName);
             $this->ignoreLine = true;
         } else {
-            $this->line = 'REPLACE INTO ' . $this->dbPrefix . substr($this->line, 12);
+            $this->line = 'REPLACE INTO ' . $this->dbPrefix . substr($this->line, 13);
         }
     }
 
