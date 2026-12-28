@@ -7,11 +7,13 @@
  * registered "get term" (manufacturer, music genre, etc.) filter GET-param against the
  * database on every page, even pages like the shopping cart and checkout steps that never
  * use them -- letting bots trigger wasted queries by spoofing arbitrary query-string params.
- * It now only runs that lookup on pages recognized by
- * zen_page_uses_catalog_breadcrumb_lookups() as legitimately using it. That recognition
- * function itself issues one (cached, request-scoped) query against product_types, so these
- * tests assert on the *number* and *content* of queries rather than a blanket zero.
+ * It now skips that lookup on the pages zen_page_uses_catalog_breadcrumb_lookups() lists as never
+ * using it (cart, checkout and account pages), and runs it on every other page, plugin pages
+ * included. The skip decision needs no query, so a skipped page runs no query at all.
  */
+
+declare(strict_types=1);
+
 
 namespace Tests\Unit\testsSundry;
 
@@ -22,6 +24,7 @@ use Tests\Support\zcUnitTestCase;
 class InitAddCrumbsShoppingCartSkipTest extends zcUnitTestCase
 {
     private string $initAddCrumbsFile;
+    private array $queries = [];
 
     public function setUp(): void
     {
@@ -75,11 +78,8 @@ class InitAddCrumbsShoppingCartSkipTest extends zcUnitTestCase
         $GLOBALS['current_page'] = FILENAME_SHOPPING_CART;
         $_GET['manufacturers_id'] = 8;
 
-        // Only the recognition function's own product_types query should run --
-        // never a get_terms_to_filter (or manufacturers) lookup.
-        $GLOBALS['db']->expects($this->once())
-            ->method('Execute')
-            ->willReturnCallback([$this, 'routeQuery']);
+        // never a get_terms_to_filter (or manufacturers) lookup
+        $GLOBALS['db']->expects($this->never())->method('Execute');
 
         $this->requireInitAddCrumbs();
     }
@@ -89,9 +89,7 @@ class InitAddCrumbsShoppingCartSkipTest extends zcUnitTestCase
         $GLOBALS['current_page'] = FILENAME_CHECKOUT_SHIPPING;
         $_GET['manufacturers_id'] = 8;
 
-        $GLOBALS['db']->expects($this->once())
-            ->method('Execute')
-            ->willReturnCallback([$this, 'routeQuery']);
+        $GLOBALS['db']->expects($this->never())->method('Execute');
 
         $this->requireInitAddCrumbs();
     }
@@ -101,37 +99,38 @@ class InitAddCrumbsShoppingCartSkipTest extends zcUnitTestCase
         $GLOBALS['current_page'] = FILENAME_DEFAULT;
         $_GET['manufacturers_id'] = 8;
 
-        // The product_types query (for recognition) plus the get_terms_to_filter query.
-        $GLOBALS['db']->expects($this->exactly(2))
+        // the get_terms_to_filter query; the empty result means no further lookup
+        $GLOBALS['db']->expects($this->once())
             ->method('Execute')
             ->willReturnCallback([$this, 'routeQuery']);
 
         $this->requireInitAddCrumbs();
+
+        $this->assertStringContainsString(TABLE_GET_TERMS_TO_FILTER, $this->queries[0]);
     }
 
     /**
-     * Routes a mocked Execute() call to the right canned result based on the table
-     * named in the query, since zen_page_uses_catalog_breadcrumb_lookups() and the
-     * get-terms lookup in init_add_crumbs.php both go through the same $db mock.
+     * A plugin's catalog page gets the lookups without registering itself.
      */
-    public function routeQuery(string $sql): \queryFactoryResult
+    public function testGetTermsLookupRunsOnAPluginPage(): void
     {
-        if (str_contains($sql, TABLE_PRODUCT_TYPES)) {
-            return $this->productTypesResultSet();
-        }
+        $GLOBALS['current_page'] = 'deals';
+        $_GET['manufacturers_id'] = 8;
 
-        return $this->emptyResultSet();
+        $GLOBALS['db']->expects($this->once())
+            ->method('Execute')
+            ->willReturnCallback([$this, 'routeQuery']);
+
+        $this->requireInitAddCrumbs();
+
+        $this->assertStringContainsString(TABLE_GET_TERMS_TO_FILTER, $this->queries[0]);
     }
 
-    private function productTypesResultSet(): \queryFactoryResult
+    public function routeQuery(string $sql): \queryFactoryResult
     {
-        $result = new \queryFactoryResult(null);
-        $result->is_cached = true;
-        $result->result = [
-            ['type_handler' => 'product'],
-        ];
+        $this->queries[] = $sql;
 
-        return $result;
+        return $this->emptyResultSet();
     }
 
     private function emptyResultSet(): \queryFactoryResult

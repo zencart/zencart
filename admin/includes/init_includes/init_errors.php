@@ -191,6 +191,17 @@ if (zen_config('HTML_EDITOR_PREFERENCE') !== 'NONE' && !is_dir(DIR_FS_CATALOG . 
     $messageStack->add(ERROR_EDITORS_FOLDER_NOT_FOUND, 'caution');
 }
 
+// check for a store behind a proxy or CDN whose configure.php has no TRUSTED_PROXIES setting (added in v2.2.3)
+if (!defined('TRUSTED_PROXIES')) {
+    foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED_PROTO', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP'] as $forwarded_header) {
+        if (!empty($_SERVER[$forwarded_header])) {
+            $messageStack->add(WARNING_TRUSTED_PROXIES_NOT_DEFINED, 'warning');
+            break;
+        }
+    }
+    unset($forwarded_header);
+}
+
 // check activity log size for authorized admins
 if (basename($PHP_SELF) == FILENAME_DEFAULT . '.php' && (zen_is_superuser() || check_page(FILENAME_ADMIN_ACTIVITY, ''))) {
     $show_admin_activity_log_link = false;
