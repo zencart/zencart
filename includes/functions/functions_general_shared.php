@@ -259,6 +259,28 @@ function zen_download_filename_within_basedir($filename, ?string $base_dir = nul
     return str_starts_with($candidate_realpath . DIRECTORY_SEPARATOR, $base_realpath);
 }
 
+/**
+ * Build the SQL condition restricting downloads to orders whose status lies within the
+ * configured Downloads Controller range (DOWNLOADS_CONTROLLER_ORDERS_STATUS to
+ * DOWNLOADS_CONTROLLER_ORDERS_STATUS_END, inclusive).
+ *
+ * Used by both the download-links list and the download delivery page, so that the
+ * two always apply the same rule.
+ *
+ * @param string $orders_table_alias Alias of the orders table in the calling query.
+ * @return string Condition beginning with " AND ", ready to append to a WHERE clause.
+ * @since ZC v2.3.0
+ */
+function zen_downloads_order_status_clause(string $orders_table_alias = 'o'): string
+{
+    if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $orders_table_alias)) {
+        $orders_table_alias = 'o';
+    }
+
+    return ' AND ' . $orders_table_alias . '.orders_status >= ' . (int)zen_config('DOWNLOADS_CONTROLLER_ORDERS_STATUS', 2)
+        . ' AND ' . $orders_table_alias . '.orders_status <= ' . (int)zen_config('DOWNLOADS_CONTROLLER_ORDERS_STATUS_END', 4) . ' ';
+}
+
 
 /**
  * Get field type from database
@@ -281,6 +303,39 @@ function zen_field_length(string $table_name, string $field_name): int
     global $db;
     $query = $db->MetaColumns($table_name);
     return (int)$query[strtoupper($field_name)]->max_length;
+}
+
+/**
+ * Check submitted values against the width of the database column each will be stored in.
+ *
+ * Only char/varchar columns are enforced; other column types are skipped. Use this before
+ * inserting user input so an over-long value produces a form error rather than an SQL error
+ * part-way through a multi-table insert.
+ *
+ * @param array $fields One entry per value: [table_name, column_name, value, label]
+ * @return array One [label, max_length] entry for each value that is too long, in input order
+ * @since ZC v2.3.0
+ */
+function zen_get_field_length_violations(array $fields): array
+{
+    global $db;
+
+    $violations = [];
+    $columns_by_table = [];
+    foreach ($fields as [$table_name, $column_name, $value, $label]) {
+        if ($value === null || $value === '') {
+            continue;
+        }
+        $columns_by_table[$table_name] ??= $db->metaColumns($table_name);
+        $meta = $columns_by_table[$table_name][strtoupper($column_name)] ?? null;
+        if ($meta === null || !in_array($meta->type, ['char', 'varchar'], true) || $meta->max_length < 1) {
+            continue;
+        }
+        if (mb_strlen((string)$value) > $meta->max_length) {
+            $violations[] = [$label, $meta->max_length];
+        }
+    }
+    return $violations;
 }
 
 /**

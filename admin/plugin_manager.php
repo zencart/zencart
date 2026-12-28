@@ -59,13 +59,25 @@ $tableDefinition = [
         'status' => [
             'title' => TABLE_HEADING_STATUS,
             'derivedItem' => [
-                'type' => 'local',
-                'method' => 'arrayReplace',
-                'params' => [
-                    (string)PluginStatus::NOT_INSTALLED => zen_icon('status-red'),
-                    (string)PluginStatus::ENABLED => zen_icon('status-green'),
-                    (string)PluginStatus::DISABLED => zen_icon('status-yellow'),
-                ],
+                'type' => 'closure',
+                'method' => static function(
+                    $tableRow,
+                    string $colName,
+                    array $_columnInfo
+                ) use ($pluginManager): string {
+                    if ($pluginManager->isUpgradeAvailable(
+                        (string)$tableRow['unique_key'],
+                        (string)$tableRow['version']
+                    )) {
+                        return zen_icon('status-upgrade', TEXT_UPGRADE_AVAILABLE);
+                    }
+
+                    return match ($tableRow[$colName]) {
+                        PluginStatus::ENABLED => zen_icon('status-green'),
+                        PluginStatus::DISABLED => zen_icon('status-yellow'),
+                        default => zen_icon('status-red'),
+                    };
+                },
             ],
             'class' => static function($value) {
                 return match ($value) {
@@ -118,6 +130,24 @@ $formatter = new SimpleDataFormatter($sanitizedRequest, $table, $queryResults, n
 $tableController = new PluginManagerController($sanitizedRequest, $messageStack, $table, $formatter);
 $tableController->init($pluginManager, $installerFactory);
 $tableController->processRequest();
+
+// caution about any enabled plugin that has a newer version directory under zc_plugins/<unique_key>/
+foreach ($pluginManager->getInstalledPlugins() as $plugin) {
+    $newerVersions = $pluginManager->getVersionsForUpgrade($plugin['unique_key'], $plugin['version']);
+    if ($newerVersions === []) {
+        continue;
+    }
+    usort($newerVersions, 'version_compare');
+    $messageStack->add(
+        sprintf(
+            TEXT_CAUTION_PLUGIN_UPGRADE_AVAILABLE,
+            zen_output_string_protected((string)zen_lookup_admin_menu_language_override('plugin_name', $plugin['unique_key'], $plugin['name'])),
+            zen_output_string_protected((string)$plugin['version']),
+            zen_output_string_protected((string)end($newerVersions))
+        ),
+        'caution'
+    );
+}
 
 ?>
 <!doctype html>

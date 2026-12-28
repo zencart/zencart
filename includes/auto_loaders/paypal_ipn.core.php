@@ -59,6 +59,16 @@ $autoLoadConfig[40][] = [
     'loadFile' => 'init_db_config_read.php',
 ];
 /**
+ * Breakpoint 45.
+ *
+ * require('includes/init_includes/init_non_db_settings.php');
+ *
+ */
+$autoLoadConfig[45][] = [
+    'autoType' => 'init_script',
+    'loadFile' => 'init_non_db_settings.php',
+];
+/**
  * Breakpoint 50.
  *
  * $sniffer = new sniffer();
@@ -158,15 +168,8 @@ $autoLoadConfig[90][] = [
  * Breakpoint 100.
  *
  * require('includes/init_includes/init_sanitize.php');
- * $template = new template_func();
  *
  */
-//- template_func class loaded via psr4Autoload.php
-$autoLoadConfig[100][] = [
-    'autoType' => 'classInstantiate',
-    'className' => 'template_func',
-    'objectName' => 'template',
-];
 $autoLoadConfig[100][] = [
     'autoType' => 'init_script',
     'loadFile' => 'init_sanitize.php',

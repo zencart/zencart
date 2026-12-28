@@ -3,6 +3,7 @@
 namespace Tests\Support\InProcess;
 
 use PHPUnit\Framework\Assert;
+use Symfony\Component\DomCrawler\Crawler;
 
 class FeatureResponse
 {
@@ -217,7 +218,32 @@ class FeatureResponse
 
     public function assertSee(string $text): self
     {
-        Assert::assertStringContainsString($text, $this->content);
+        Assert::assertTrue(
+            str_contains($this->content, $text),
+            sprintf('Failed asserting that the response contains [%s].', $text)
+        );
+
+        return $this;
+    }
+
+    /**
+     * Assert that the text of the first element matching the CSS selector contains $text.
+     * On failure only that element's text is reported, not the whole page.
+     */
+    public function assertSeeIn(string $selector, string $text): self
+    {
+        $elements = (new Crawler($this->content))->filter($selector);
+        Assert::assertGreaterThan(
+            0,
+            $elements->count(),
+            sprintf('Failed asserting that an element matching [%s] exists.', $selector)
+        );
+
+        $elementText = trim(preg_replace('/\s+/', ' ', $elements->first()->text()) ?? '');
+        Assert::assertTrue(
+            str_contains($elementText, $text),
+            sprintf('Failed asserting that [%s] contains [%s]. Actual text: [%s]', $selector, $text, $elementText)
+        );
 
         return $this;
     }

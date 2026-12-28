@@ -99,8 +99,8 @@ switch ($action) {
                   WHERE type_id = " . (int)$type_id
             );
 
-            $image_location = DIR_FS_CATALOG_IMAGES . $product_type->fields['default_image'];
-            if (is_file($image_location)) {
+            $image_location = zen_get_catalog_image_file($product_type->fields['default_image']);
+            if ($image_location !== false) {
                 unlink($image_location);
             }
         }
@@ -256,9 +256,13 @@ if ($action === 'layout' || $action === 'layout_edit') {
         $heading[] = ['text' => '<h4>' . $cInfo->configuration_title . '</h4>'];
 
         if ($cInfo->set_function) {
-            eval('$value_field = ' . $cInfo->set_function . '"' . htmlspecialchars($cInfo->configuration_value, ENT_COMPAT, CHARSET, TRUE) . '");');
+            /**
+             * Single-quoted and addslashes()'d so the stored value can't break out or trigger ${...} interpolation in eval().
+             */
+            $safe_value = addslashes(htmlspecialchars($cInfo->configuration_value, ENT_COMPAT, CHARSET, true));
+            eval('$value_field = ' . $cInfo->set_function . '\'' . $safe_value . '\');');
         } else {
-            $value_field = zen_draw_input_field('configuration_value', htmlspecialchars($cInfo->configuration_value, ENT_COMPAT, CHARSET, TRUE), 'size="60"');
+            $value_field = zen_draw_input_field('configuration_value', htmlspecialchars($cInfo->configuration_value, ENT_COMPAT, CHARSET, true), 'size="60"');
         }
 
         $contents = ['form' => zen_draw_form('configuration', FILENAME_PRODUCT_TYPES, 'ptID=' . $_GET['ptID'] . '&cID=' . $cInfo->configuration_id . '&action=layout_save')];

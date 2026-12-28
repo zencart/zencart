@@ -12,8 +12,10 @@ namespace Zencart\ViewBuilders;
 use Zencart\FileSystem\FileSystem;
 use Zencart\PluginManager\PluginManager;
 use Zencart\PluginSupport\InstallerFactory;
+use Zencart\PluginSupport\PluginManifest;
 use Zencart\PluginSupport\PluginStatus;
 use Zencart\ResourceLoaders;
+use Zencart\Templates\TemplateSelect;
 
 /**
  * @since ZC v1.5.8
@@ -22,7 +24,8 @@ class PluginManagerController extends BaseController
 {
     protected PluginManager $pluginManager;
     protected InstallerFactory $installerFactory;
-    protected array $manifests;
+    protected PluginManifest $pluginManifest;
+    protected TemplateSelect $templateSelect;
 
     /**
      * @since ZC v1.5.8
@@ -31,6 +34,8 @@ class PluginManagerController extends BaseController
     {
         $this->pluginManager = $pluginManager;
         $this->installerFactory = $installerFactory;
+
+        $this->pluginManifest = new PluginManifest();
     }
 
     /**
@@ -38,16 +43,7 @@ class PluginManagerController extends BaseController
      */
     protected function getManifest(string $unique_key, string $version): ?array
     {
-        if (isset($this->manifests[$unique_key][$version])) {
-            return $this->manifests[$unique_key][$version];
-        }
-        $manifest_file = DIR_FS_CATALOG . "zc_plugins/$unique_key/$version/manifest.php";
-        if (!file_exists($manifest_file)) {
-            return null;
-        }
-        $manifest = require $manifest_file;
-        $this->manifests[$unique_key][$version] = $manifest;
-        return $manifest;
+        return $this->pluginManifest->get($unique_key, $version);
     }
 
     /**
@@ -55,8 +51,7 @@ class PluginManagerController extends BaseController
      */
     protected function removesUnencapsulatedVersion(string $unique_key, string $version): bool
     {
-        $manifest = $this->getManifest($unique_key, $version);
-        return !empty($manifest['removesUnencapsulatedVersion']);
+        return $this->pluginManifest->removesUnencapsulatedVersion($unique_key, $version);
     }
 
     /**
@@ -64,8 +59,7 @@ class PluginManagerController extends BaseController
      */
     protected function isSelectableTemplate(string $unique_key, string $version): bool
     {
-        $manifest = $this->getManifest($unique_key, $version);
-        return !empty($manifest['template']);
+        return $this->pluginManifest->isSelectableTemplate($unique_key, $version);
     }
 
     /**
@@ -73,8 +67,7 @@ class PluginManagerController extends BaseController
      */
     protected function getSelectableTemplateKey(string $unique_key, string $version): ?string
     {
-        $manifest = $this->getManifest($unique_key, $version);
-        return $manifest['template']['key'] ?? null;
+        return $this->pluginManifest->getSelectableTemplateKey($unique_key, $version);
     }
 
     /**
@@ -131,11 +124,11 @@ class PluginManagerController extends BaseController
         }
 
         if ($status === PluginStatus::ENABLED) {
-            // -----
-            // Template packages have a 'template' array within their manifest and
-            // are enabled/disabled via the "Template Selection" tool, so the 'Disable'
-            // action isn't displayed by the "Plugin Manager".
-            //
+            /**
+             * Template packages have a 'template' array within their manifest and
+             * are enabled/disabled via the "Template Selection" tool, so the 'Disable'
+             * action isn't displayed by the "Plugin Manager".
+             */
             if (!$this->isSelectableTemplate($unique_key, $version)) {
                 $this->setBoxContent(
                     '<a href="' . zen_href_link(
@@ -157,20 +150,11 @@ class PluginManagerController extends BaseController
             if ($this->isSelectableTemplate($unique_key, $version)) {
                 $plugin_template_key = $this->getSelectableTemplateKey($unique_key, $version);
                 if ($plugin_template_key !== null) {
-                    $templateSelect = new \Zencart\Templates\TemplateSelect();
-                    $isAssignedTemplate = false;
-                    foreach ($templateSelect->getAllActiveTemplates() as $selectedTemplate) {
-                        if (($selectedTemplate['template_dir'] ?? null) === $plugin_template_key) {
-                            $isAssignedTemplate = true;
-                            break;
-                        }
-                    }
-
-                    if ($isAssignedTemplate) {
+                    if ($this->setActiveTemplateWarning($plugin_template_key) === true) {
                         $btn_type = 'warning';
-                        $this->setBoxContent(
-                            sprintf(WARNING_TEMPLATE_IS_ACTIVE, zen_href_link(FILENAME_TEMPLATE_SELECT), BOX_TOOLS_TEMPLATE_SELECT)
-                        );
+                    }
+                    if ($this->setParentTemplateWarning($plugin_template_key) === true) {
+                        $btn_type = 'warning';
                     }
                 }
             }
@@ -191,6 +175,40 @@ class PluginManagerController extends BaseController
                 ) . '" class="btn btn-primary" role="button">' . TEXT_CLEANUP . '</a>'
             );
         }
+    }
+
+    /**
+     * @since ZC v3.0.0
+     */
+    protected function setActiveTemplateWarning(string $template): bool
+    {
+        $this->templateSelect ??= new TemplateSelect();
+        foreach ($this->templateSelect->getAllActiveTemplates() as $selectedTemplate) {
+            if (($selectedTemplate['template_dir'] ?? null) === $template) {
+                $this->setBoxContent(
+                    \zen_black_line() .
+                    sprintf(WARNING_TEMPLATE_IS_ACTIVE, zen_href_link(FILENAME_TEMPLATE_SELECT), BOX_TOOLS_TEMPLATE_SELECT)
+                );
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @since ZC v3.0.0
+     */
+    protected function setParentTemplateWarning(string $template): bool
+    {
+        $this->templateSelect ??= new TemplateSelect();
+        if ($this->templateSelect->isActiveParentTemplate($template) === true) {
+            $this->setBoxContent(
+                \zen_black_line() .
+                sprintf(WARNING_TEMPLATE_IS_ACTIVE_PARENT, zen_href_link(FILENAME_TEMPLATE_SELECT), BOX_TOOLS_TEMPLATE_SELECT)
+            );
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -303,6 +321,14 @@ class PluginManagerController extends BaseController
         $additional_content = $installer->processPreUninstall($unique_key, $version);
         foreach ($additional_content as $content) {
             $this->setBoxContent($content);
+        }
+
+        if ($this->isSelectableTemplate($unique_key, $version)) {
+            $plugin_template_key = $this->getSelectableTemplateKey($unique_key, $version);
+            if ($plugin_template_key !== null) {
+                $this->setActiveTemplateWarning($plugin_template_key);
+                $this->setParentTemplateWarning($plugin_template_key);
+            }
         }
 
         $this->setBoxContent(
@@ -508,7 +534,8 @@ class PluginManagerController extends BaseController
      */
     protected function processActionConfirmCleanUp(): void
     {
-        if (!$this->request->has('version') || !is_array($this->request->input('version'))) {
+        $versions = $this->selectedCleanupVersions();
+        if (empty($versions)) {
             zen_redirect(
                 zen_href_link(
                     FILENAME_PLUGIN_MANAGER,
@@ -525,8 +552,10 @@ class PluginManagerController extends BaseController
             'class="form-horizontal"'
         ));
         $this->setBoxContent('<br>' . TEXT_INFO_CONFIRM_CLEAN . '<br>');
-        foreach ($this->request->input('version') as $version) {
-            $this->setBoxContent('<br>' . $version . zen_draw_hidden_field('version[]', $version));
+        foreach ($versions as $version) {
+            $this->setBoxContent(
+                '<br>' . zen_output_string_protected($version) . zen_draw_hidden_field('version[]', $version)
+            );
         }
         $this->setBoxContent(
             '<br><button type="submit" class="btn btn-danger">'
@@ -542,7 +571,8 @@ class PluginManagerController extends BaseController
      */
     protected function processActionDoCleanup(): void
     {
-        if (!$this->request->has('version') || !is_array($this->request->input('version'))) {
+        $versions = $this->selectedCleanupVersions();
+        if (empty($versions)) {
             zen_redirect(
                 zen_href_link(
                     FILENAME_PLUGIN_MANAGER,
@@ -551,11 +581,11 @@ class PluginManagerController extends BaseController
             );
         }
         $error = '';
-        foreach ($this->request->input('version') as $version) {
-            $path = DIR_FS_CATALOG . 'zc_plugins/' . $this->currentFieldValue('unique_key') . '/' . $version;
-            (new FileSystem())->deleteDirectory($path);
-            if (is_dir($path)) {
-                $error .= " :" . $path;
+        foreach ($versions as $version) {
+            $path = $this->cleanupVersionPath($version);
+            if ($path === null || !(new FileSystem())->deleteDirectory($path) || is_dir($path)) {
+                $error .= " :" . DIR_FS_CATALOG . 'zc_plugins/'
+                    . $this->currentFieldValue('unique_key') . '/' . $version;
             }
         }
         if ($error === '') {
@@ -563,9 +593,73 @@ class PluginManagerController extends BaseController
         } else {
             $this->messageStack->add_session(TEXT_CLEANUP_ERROR . $error, 'error');
         }
-        $this->notify('NOTIFY_PLUGINMANAGER_DO_CLEANUP', ['plugin_key' => $this->currentFieldValue('unique_key'), 'version' => $this->request->input('version')]);
+        $this->notify(
+            'NOTIFY_PLUGINMANAGER_DO_CLEANUP',
+            ['plugin_key' => $this->currentFieldValue('unique_key'), 'version' => $versions]
+        );
 
         zen_redirect(zen_href_link(FILENAME_PLUGIN_MANAGER, $this->pageLink()));
+    }
+
+    /**
+     * @since ZC v2.3.0
+     *
+     * @return list<string>
+     */
+    protected function selectedCleanupVersions(): array
+    {
+        if (!$this->request->has('version') || !is_array($this->request->input('version'))) {
+            return [];
+        }
+
+        $allowedVersions = array_column(
+            $this->pluginManager->getPluginVersionsToClean(
+                $this->currentFieldValue('unique_key'),
+                $this->currentFieldValue('version')
+            ),
+            'version'
+        );
+        $allowedVersions = array_flip($allowedVersions);
+
+        $versions = [];
+        foreach ($this->request->input('version') as $version) {
+            if (!is_string($version) || !isset($allowedVersions[$version]) || !$this->isSafeCleanupVersion($version)) {
+                continue;
+            }
+            $versions[] = $version;
+        }
+
+        return array_values(array_unique($versions));
+    }
+
+    /**
+     * @since ZC v2.3.0
+     */
+    protected function isSafeCleanupVersion(string $version): bool
+    {
+        return $version !== ''
+            && $version !== '.'
+            && $version !== '..'
+            && !str_contains($version, '/')
+            && !str_contains($version, '\\');
+    }
+
+    /**
+     * @since ZC v2.3.0
+     */
+    protected function cleanupVersionPath(string $version): ?string
+    {
+        $pluginRoot = realpath(DIR_FS_CATALOG . 'zc_plugins/' . $this->currentFieldValue('unique_key'));
+        if ($pluginRoot === false) {
+            return null;
+        }
+
+        $path = realpath($pluginRoot . DIRECTORY_SEPARATOR . $version);
+        if ($path === false || dirname($path) !== $pluginRoot) {
+            return null;
+        }
+
+        return $path;
     }
 
     /**

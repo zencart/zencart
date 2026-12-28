@@ -75,6 +75,13 @@ class shoppingCart extends base
     protected const MAX_UPLOAD_COUNT = 50;
 
     /**
+     * Hard ceiling on the number of distinct line items (uprids) which a single
+     * cart may hold. Guards against traffic floods that add many distinct items
+     * which balloon the session record and per-item queries.
+     */
+    protected const MAX_CART_DISTINCT_LINE_ITEMS = 200;
+
+    /**
      * Instantiate a new shopping cart object
      */
     public function __construct()
@@ -125,11 +132,13 @@ class shoppingCart extends base
 
                     if (isset($data['attributes'])) {
                         foreach ($data['attributes'] as $option => $value) {
+                            $option_id = (int)$option;
+                            $value = (int)$value;
 
                             // include attribute value: needed for text attributes
-                            $attr_value = $data['attributes_values'][$option] ?? '';
+                            $attr_value = $data['attributes_values'][$option_id] ?? '';
 
-                            $products_options_sort_order = zen_get_attributes_options_sort_order(zen_get_prid($uprid), $option, $value);
+                            $products_options_sort_order = zen_get_attributes_options_sort_order(zen_get_prid($uprid), $option_id, $value);
                             if ($attr_value) {
                                 $attr_value = zen_db_input($attr_value);
                             }
@@ -137,7 +146,7 @@ class shoppingCart extends base
                                 "INSERT INTO " . TABLE_CUSTOMERS_BASKET_ATTRIBUTES . "
                                     (customers_id, products_id, products_options_id, products_options_value_id, products_options_value_text, products_options_sort_order)
                                  VALUES
-                                    (" . (int)$_SESSION['customer_id'] . ", '$uprid_db', '$option', '$value', '$attr_value', '$products_options_sort_order')";
+                                    (" . (int)$_SESSION['customer_id'] . ", '$uprid_db', '" . zen_db_input((string)$option) . "', $value, '$attr_value', '$products_options_sort_order')";
 
                             $db->Execute($sql);
                         }
@@ -280,15 +289,22 @@ class shoppingCart extends base
         }
         $this->notify('NOTIFIER_CART_ADD_CART_START', null, $product_id, $qty, $attributes, $notify);
         $uprid = zen_get_uprid($product_id, $attributes);
-        if ($notify) {
-            $_SESSION['new_products_id_in_cart'] = $uprid;
-        }
 
         $qty = $this->adjust_quantity($qty, $uprid, 'shopping_cart');
 
         if ($this->in_cart($uprid)) {
             $this->update_quantity($uprid, $qty, $attributes);
+            if ($notify) {
+                $_SESSION['new_products_id_in_cart'] = $uprid;
+            }
+        } elseif (count($this->contents) >= self::MAX_CART_DISTINCT_LINE_ITEMS) {
+            $messageStack->add_session('header', WARNING_CART_ITEM_LIMIT_REACHED, 'caution');
+            $this->notify('NOTIFIER_CART_ADD_CART_END', null, $product_id, $qty, $attributes, $notify);
+            return;
         } else {
+            if ($notify) {
+                $_SESSION['new_products_id_in_cart'] = $uprid;
+            }
             $this->contents[] = [$uprid];  // @TODO - why is this line here? Appears to be removed in the call to cleanup(), so doesn't really serve any purpose here.
             $this->contents[$uprid] = ['qty' => (float)$qty];
 
@@ -332,17 +348,22 @@ class shoppingCart extends base
                     }
 
                     if ($blank_value === false) {
+                        $option = (int)$option;
                         if (is_array($value)) {
+                            $sanitizedValues = [];
                             foreach ($value as $opt => $val) {
+                                $val = (int)$val;
+                                $sanitizedValues[$opt] = $val;
                                 $this->contents[$uprid]['attributes'][$option . '_chk' . $val] = $val;
                             }
+                            $value = $sanitizedValues;
                         } else {
+                            $value = (int)$value;
                             $this->contents[$uprid]['attributes'][$option] = $value;
                         }
 
                         if (zen_is_logged_in() && !zen_in_guest_checkout()) {
                             $customer_id = (int)$_SESSION['customer_id'];
-                            $option = (int)$option;
                             if (is_array($value)) {
                                 foreach ($value as $opt => $val) {
                                     $products_options_sort_order = zen_get_attributes_options_sort_order($prid, $option, $opt);
@@ -452,11 +473,17 @@ class shoppingCart extends base
                 }
 
                 if ($blank_value === false) {
+                    $option = (int)$option;
                     if (is_array($value)) {
+                        $sanitizedValues = [];
                         foreach ($value as $opt => $val) {
+                            $val = (int)$val;
+                            $sanitizedValues[$opt] = $val;
                             $this->contents[$uprid]['attributes'][$option . '_chk' . $val] = $val;
                         }
+                        $value = $sanitizedValues;
                     } else {
+                        $value = (int)$value;
                         $this->contents[$uprid]['attributes'][$option] = $value;
                     }
 
@@ -1941,7 +1968,12 @@ class shoppingCart extends base
                 //
                 foreach ($_POST['id'] as $key => $value) {
                     if (zen_get_attributes_valid($_POST['products_id'], $key, $value) === false) {
-                        if (str_starts_with($key, zen_config('TEXT_PREFIX', '')) === true && $value === '') {
+                        // -----
+                        // PHP itself converts "integer string" array keys (e.g. '2') to ints, so $key is an
+                        // int for every option except TEXT ones (txt_N). Cast it, since this file uses
+                        // strict_types and str_starts_with() requires a string.
+                        //
+                        if (str_starts_with((string)$key, zen_config('TEXT_PREFIX', '')) === true && $value === '') {
                             $selection_text = '';
                             $value_text = ' ' . ltrim(TEXT_INVALID_USER_INPUT, ' ');
                         } else {

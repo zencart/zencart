@@ -10,6 +10,7 @@ $define = [
     'TABLE_HEADING_NEW_PAYMENT_ADDRESS' => '...Or Choose From Your Address Book Entries',
     'TITLE_CONTINUE_CHECKOUT_PROCEDURE' => 'Continue',
     'TEXT_CONTINUE_CHECKOUT_PROCEDURE' => '- to payment method.',
+    'ERROR_ADDRESS_BOOK_FULL' => 'Your address book is full. Please delete an unneeded address to save a new one.',
 ];
 
 return $define;

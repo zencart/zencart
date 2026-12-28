@@ -65,7 +65,7 @@ if (!empty($action)) {
         $artists_url_array = $_POST['artists_url'];
         $language_id = $languages[$i]['id'];
 
-        $sql_data_array = array('artists_url' => zen_db_prepare_input($artists_url_array[$language_id]));
+        $sql_data_array = array('artists_url' => zen_db_prepare_input($artists_url_array[$language_id] ?? ''));
 
         if ($action == 'insert') {
           $insert_sql_data = array(
@@ -90,9 +90,9 @@ if (!empty($action)) {
         $manufacturer = $db->Execute("SELECT artists_image
                                       FROM " . TABLE_RECORD_ARTISTS . "
                                       WHERE artists_id = " . (int)$artists_id);
-        $image_location = DIR_FS_CATALOG_IMAGES . $manufacturer->fields['artists_image'];
+        $image_location = zen_get_catalog_image_file($manufacturer->fields['artists_image']);
 
-        if (file_exists($image_location))
+        if ($image_location !== false)
           @unlink($image_location);
       }
 

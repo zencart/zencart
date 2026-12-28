@@ -50,6 +50,9 @@ class Installer
      */
     public function executeInstallers($pluginDir): ?bool
     {
+        if ($this->minimumZcVersionIsMet($pluginDir) === false) {
+            return false;
+        }
         $patch_status = $this->executePatchInstaller($pluginDir);
         if ($patch_status !== null) {
             return $patch_status;
@@ -82,6 +85,9 @@ class Installer
      */
     public function executeUpgraders($pluginDir, $oldVersion): ?bool
     {
+        if ($this->minimumZcVersionIsMet($pluginDir) === false) {
+            return false;
+        }
         return $this->executeScriptedUpgrader($pluginDir, $oldVersion);
     }
 
@@ -123,6 +129,47 @@ class Installer
     public function executeEnablers(string $pluginDir): ?bool
     {
         return $this->executeScriptedEnabler($pluginDir);
+    }
+
+    /**
+     * Refuses an install or upgrade on a Zen Cart older than the plugin's declared minimum.
+     *
+     * @since ZC v3.0.0
+     */
+    protected function minimumZcVersionIsMet(string $pluginDir): bool
+    {
+        $required = $this->getMinimumZcVersion($pluginDir);
+        if ($required === null) {
+            return true;
+        }
+        return MinimumZcVersion::check($required, $this->errorContainer, $this->getRunningZcVersion());
+    }
+
+    /**
+     * The manifest's 'minZcVersion' is authoritative. Failing that, a MIN_ZC_VERSION constant
+     * on the plugin's ScriptedInstaller is honored.
+     *
+     * @since ZC v3.0.0
+     */
+    protected function getMinimumZcVersion(string $pluginDir): ?string
+    {
+        $pluginDir = rtrim($pluginDir, '/\\');
+        $manifest = (new PluginManifest(dirname($pluginDir, 2)))->get(basename(dirname($pluginDir)), basename($pluginDir));
+
+        $declared = $manifest['minZcVersion'] ?? null;
+        if ($declared !== null && $declared !== '') {
+            return is_string($declared) ? $declared : (string)json_encode($declared);
+        }
+
+        return $this->scriptedSetup($pluginDir)?->getMinZcVersionConstant();
+    }
+
+    /**
+     * @since ZC v3.0.0
+     */
+    protected function getRunningZcVersion(): string
+    {
+        return MinimumZcVersion::runningVersion();
     }
 
     /**

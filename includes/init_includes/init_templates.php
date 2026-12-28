@@ -50,6 +50,8 @@ if ($templateRecord === null) {
 }
 $template_dir = $templateRecord['template_key'];
 
+$template = new template_func($template_dir);
+
 /**
  * Now that we've established which template to use, initialize all its components
  */
@@ -91,13 +93,19 @@ if (empty($tpl_settings) || !is_array($tpl_settings)) {
 }
 
 /**
- * Load any template override settings from db
+ * Load any template override settings from db. Note that
+ * any $tpl_settings values specified in the template's
+ * template_settings.php file take precedence over the
+ * database values.
+ *
+ * The inheritance-chain returned starts with the current template and works
+ * its way back through its ancestors, so the current loop's template directory
+ * can **add to** the template-settings but cannot override any previous settings.
  */
-if (!empty($templateSelect->getActiveTemplateSettings())) {
-    $tmp = json_decode($templateSelect->getActiveTemplateSettings(), true);
-    if (is_array($tmp)) {
-        $tmp = zen_normalize_scalar_template_settings($tmp);
-        $tpl_settings = array_merge($tmp, $tpl_settings);
+foreach (zen_get_template_inheritance_chain($template_dir, includeTemplateDefault: false) as $next_tmp_dir) {
+    $tmp = $templateSelect->getTemplateSettings($next_tmp_dir);
+    if ($tmp !== null) {
+        $tpl_settings = array_merge(zen_normalize_scalar_template_settings($tmp), $tpl_settings);
     }
 }
 $tpl_settings['template_dir'] = $template_dir;

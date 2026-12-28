@@ -259,7 +259,7 @@ class order_total
      *
      * @since ZC v1.0.3
      */
-    public function pre_confirmation_check(bool|string $returnOrderTotalOnly = false): array|string|null
+    public function pre_confirmation_check(bool|string $returnOrderTotalOnly = false): array|int|float|null
     {
         global $order, $credit_covers;
 
@@ -274,7 +274,7 @@ class order_total
             }
             $reCalculatedOrderTotal = $order->info['total'];
             $orderInfo = $order->info;
-            if ($reCalculatedOrderTotal <= 0.009 && !(isset($_SESSION['payment']) && $_SESSION['payment'] === 'freecharger')) {
+            if ($reCalculatedOrderTotal <= 0.009 && (empty($_SESSION['payment']) || $_SESSION['payment'] !== 'freecharger')) {
                 $credit_covers = true;
             }
             $order->info = $orderInfoSaved;

@@ -8,6 +8,12 @@
  * @version $Id: JSWebSteve 2026 Jan 30 Modified in v2.2.1 $
  */
 
+const ZC_INSTALL_SESSION_NAME = 'zenInstallerId';
+const ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY = 'zcInstallUpgradeAuth';
+const ZC_INSTALL_UPGRADE_AUTH_TTL = 600;
+const ZC_INSTALL_ADMIN_SETUP_MODE_DIRECTORY = 'directory';
+const ZC_INSTALL_ADMIN_SETUP_MODE_ADMIN_USER = 'admin_user';
+
 if (!defined('TABLE_UPGRADE_EXCEPTIONS')) {
     define('TABLE_UPGRADE_EXCEPTIONS', 'upgrade_exceptions');
 }
@@ -16,11 +22,11 @@ function zen_get_select_options(array $optionList, string|int $setDefault): stri
 {
     $optionString = "";
     foreach ($optionList as $option) {
-        $optionString .= '<option value="' . $option['id'] . '"';
+        $optionString .= '<option value="' . zc_install_escape_html($option['id']) . '"';
         if ((string)$setDefault === (string)$option['id']) {
             $optionString .= " selected ";
         }
-        $optionString .= '>' . $option['text'];
+        $optionString .= '>' . zc_install_escape_html($option['text']);
         $optionString .= '</option>';
     }
     return $optionString;
@@ -119,7 +125,83 @@ function zen_sanitize_request(): void
  */
 function zen_output_string_protected(string $string): string
 {
-    return htmlspecialchars($string, ENT_COMPAT, 'utf-8', true);
+    return zc_install_escape_html($string);
+}
+
+/**
+ * Escape a value for HTML text or for a quoted attribute.
+ */
+function zc_install_escape_html(mixed $value): string
+{
+    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function zc_install_normalize_admin_directory(mixed $adminDir): ?string
+{
+    if (!is_string($adminDir)) {
+        return null;
+    }
+
+    $adminDir = trim(stripslashes($adminDir));
+    if (!zc_install_is_safe_admin_directory($adminDir)) {
+        return null;
+    }
+
+    return $adminDir;
+}
+
+/**
+ * The fields the installer's pages hand on to the next page as hidden inputs. Anything else posted to
+ * a page is not echoed back into it.
+ *
+ * @return string[]
+ */
+function zc_install_allowed_hidden_post_fields(): array
+{
+    return [
+        'lng',
+        'adminDir',
+        'changedDir',
+        'adminNewDir',
+        'upgrade_mode',
+        'updateConfigure',
+        'agreeLicense',
+        'dir_ws_http_catalog',
+        'detected_http_server_catalog',
+        'db_type',
+        'http_server_catalog',
+        'http_url_catalog',
+        'physical_path',
+        'db_host',
+        'db_user',
+        'db_password',
+        'db_name',
+        'demoData',
+        'db_charset',
+        'db_prefix',
+        'sql_cache_method',
+        'debug',
+    ];
+}
+
+/**
+ * Hidden inputs for the allowed fields that were posted, with name and value escaped.
+ *
+ * @param string[] $exclude field names to leave out
+ */
+function zc_install_render_hidden_post_fields(array $post, array $exclude = []): string
+{
+    $fields = '';
+    $excludedFields = array_flip($exclude);
+    foreach (zc_install_allowed_hidden_post_fields() as $fieldName) {
+        if (isset($excludedFields[$fieldName]) || !isset($post[$fieldName]) || !is_scalar($post[$fieldName])) {
+            continue;
+        }
+        $fields .= '<input type="hidden" name="' . zc_install_escape_html($fieldName) . '" value="'
+            . zc_install_escape_html($post[$fieldName]) . '">' . PHP_EOL;
+    }
+
+    return $fields;
 }
 
 function zen_get_install_languages_list(string $lng): string
@@ -127,11 +209,11 @@ function zen_get_install_languages_list(string $lng): string
     global $languagesInstalled;
     $optionString = "";
     foreach ($languagesInstalled as $code => $language) {
-        $optionString .= '<option value="' . $code . '"';
+        $optionString .= '<option value="' . zc_install_escape_html($code) . '"';
         if ((string)$code === $lng) {
             $optionString .= " selected ";
         }
-        $optionString .= '>' . $language['displayName'];
+        $optionString .= '>' . zc_install_escape_html($language['displayName']);
         $optionString .= "</option>";
     }
     return $optionString;
@@ -145,14 +227,179 @@ function getDetectedURIs($adminDir = 'admin'): array
 {
     global $request_type;
     if (isset($_POST['adminDir'])) {
-        $adminDir = zen_output_string_protected($_POST['adminDir']);
+        $adminDir = zc_install_normalize_admin_directory($_POST['adminDir']) ?? $adminDir;
     }
     $documentRoot = zen_get_document_root();
     $url = ($request_type === 'SSL' ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . str_replace('/zc_install/index.php', '', $_SERVER['SCRIPT_NAME']);
     $httpServer = zen_parse_url($url, 'host', true);
     $catalogHttpServer = 'https://' . $httpServer;
     $catalogHttpUrl = 'https://' . $httpServer . '/' . zen_parse_url($url, 'path', true);
-    $dir_ws_http_catalog = str_replace($catalogHttpServer, '', $catalogHttpUrl) . '/';
+    $dir_ws_http_catalog = rtrim(str_replace($catalogHttpServer, '', $catalogHttpUrl), '/') . '/';
 
     return [$adminDir, $documentRoot, $catalogHttpServer, $catalogHttpUrl, $dir_ws_http_catalog];
+}
+
+function zc_install_start_installer_session(): bool
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return true;
+    }
+
+    if (session_status() === PHP_SESSION_DISABLED) {
+        return false;
+    }
+
+    session_name(ZC_INSTALL_SESSION_NAME);
+    return @session_start();
+}
+
+/**
+ * @return list<string>
+ */
+function zc_install_upgrade_versions_for_db_version(?string $dbVersion, array $versionArray): array
+{
+    if ($dbVersion === null || $dbVersion === '') {
+        return [];
+    }
+
+    $upgradeableVersions = array_keys($versionArray);
+    $key = array_search($dbVersion, $upgradeableVersions, true);
+    if ($key === false) {
+        return [];
+    }
+
+    return array_values(array_slice($upgradeableVersions, $key + 1));
+}
+
+function zc_install_create_upgrade_authorization(int $adminId, ?string $dbVersion, array $versionArray): string
+{
+    $allowedVersions = zc_install_upgrade_versions_for_db_version($dbVersion, $versionArray);
+    if (empty($allowedVersions)) {
+        return '';
+    }
+
+    // Issue a fresh session id (discarding the old one) before binding the nonce to it.
+    if (session_status() === PHP_SESSION_ACTIVE && !session_regenerate_id(true)) {
+        return '';
+    }
+
+    $nonce = bin2hex(random_bytes(32));
+    $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY] = [
+        'admin_id' => $adminId,
+        'nonce' => $nonce,
+        'db_version' => $dbVersion,
+        'allowed_versions' => $allowedVersions,
+        'expires_at' => time() + ZC_INSTALL_UPGRADE_AUTH_TTL,
+    ];
+
+    return $nonce;
+}
+
+function zc_install_is_upgrade_request_authorized(string $nonce, string $updateVersion): bool
+{
+    $auth = $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY] ?? null;
+    if (!is_array($auth)) {
+        return false;
+    }
+
+    if (!is_string($auth['nonce'] ?? null) || !hash_equals($auth['nonce'], $nonce)) {
+        return false;
+    }
+
+    if (!is_int($auth['expires_at'] ?? null) || $auth['expires_at'] < time()) {
+        unset($_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]);
+        return false;
+    }
+
+    if (!is_array($auth['allowed_versions'] ?? null)) {
+        return false;
+    }
+
+    if (!in_array($updateVersion, $auth['allowed_versions'], true)) {
+        return false;
+    }
+
+    /**
+     * Slide the window on each authorized step. One request runs an entire version's SQL
+     * file and the steps run serially under a single nonce, so a multi-step upgrade of a
+     * large store would otherwise have to finish inside a window that began when the admin
+     * credentials were entered. Only an authorized step extends it; a rejected one does not.
+     */
+    $_SESSION[ZC_INSTALL_UPGRADE_AUTH_SESSION_KEY]['expires_at'] = time() + ZC_INSTALL_UPGRADE_AUTH_TTL;
+
+    return true;
+}
+
+function zc_install_is_safe_admin_directory(string $adminDir): bool
+{
+    return preg_match('/\A[A-Za-z0-9_][A-Za-z0-9_-]{0,127}\z/', $adminDir) === 1;
+}
+
+function zc_install_admin_setup_request_mode(array $post): string
+{
+    if (isset($post['admin_user']) || isset($post['admin_email']) || isset($post['admin_email2'])) {
+        return ZC_INSTALL_ADMIN_SETUP_MODE_ADMIN_USER;
+    }
+
+    return ZC_INSTALL_ADMIN_SETUP_MODE_DIRECTORY;
+}
+
+function zc_install_error_text_admin_email(): string
+{
+    return defined('TEXT_ADMIN_SETUP_MATCHING_EMAIL')
+        ? TEXT_ADMIN_SETUP_MATCHING_EMAIL
+        : 'A matching valid email address is required.';
+}
+
+/**
+ * @return array<string, string>
+ */
+function zc_install_validate_admin_setup_request(array $post): array
+{
+    $errorList = [];
+    $adminDir = zc_install_normalize_admin_directory($post['adminDir'] ?? null);
+    if ($adminDir === null) {
+        $errorList['adminDir'] = 'Admin directory is required';
+    }
+
+    if (zc_install_admin_setup_request_mode($post) === ZC_INSTALL_ADMIN_SETUP_MODE_ADMIN_USER) {
+        if (empty($post['admin_user']) || !is_string($post['admin_user'])) {
+            $errorList['admin_user'] = 'Username is required';
+        }
+        if (
+            empty($post['admin_email'])
+            || empty($post['admin_email2'])
+            || !is_string($post['admin_email'])
+            || !is_string($post['admin_email2'])
+            || $post['admin_email'] !== $post['admin_email2']
+            || filter_var($post['admin_email'], FILTER_VALIDATE_EMAIL) === false
+        ) {
+            $errorList['admin_email2'] = zc_install_error_text_admin_email();
+        }
+
+        return $errorList;
+    }
+
+    $requiredInstallFields = [
+        'action',
+        'physical_path',
+        // No http_server_admin here: v3.0 has no admin-specific configure.php, so the installer never posts it.
+        'http_server_catalog',
+        'db_type',
+        'db_host',
+        'db_user',
+        'db_name',
+        'sql_cache_method',
+    ];
+    foreach ($requiredInstallFields as $field) {
+        if (!isset($post[$field]) || !is_scalar($post[$field]) || trim((string)$post[$field]) === '') {
+            $errorList[$field] = 'Required installer field is missing';
+        }
+    }
+
+    if (($post['action'] ?? '') !== 'process') {
+        $errorList['action'] = 'Invalid installer action';
+    }
+
+    return $errorList;
 }

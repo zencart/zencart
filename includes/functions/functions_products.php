@@ -26,7 +26,7 @@ function zen_get_product_details($product_id, $language_id = null): Product
  */
 function zen_product_set_header_response(int|string $product_id, ?Product $product_info = null): void
 {
-    global $zco_notifier, $breadcrumb, $robotsNoIndex;
+    global $zco_notifier, $breadcrumb, $robotsNoIndex, $current_category_id;
 
     // make sure we got a Product-class instance and it's for the current product
     if ($product_info === null || get_class($product_info) !== 'Product' || $product_info->getID() !== (int)$product_id) {
@@ -82,6 +82,14 @@ function zen_product_set_header_response(int|string $product_id, ?Product $produ
         $robotsNoIndex = true;
         header('HTTP/1.1 410 Gone');
         return;
+    }
+
+    // normalize a malformed/fabricated category path so that one URL serves the product
+    if (isset($_GET['cPath']) && is_string($_GET['cPath'])) {
+        $valid_cPath = zen_get_valid_cpath_for_product($product_info, (int)($current_category_id ?? 0));
+        if ($valid_cPath !== '' && $_GET['cPath'] !== $valid_cPath) {
+            zen_redirect_to_valid_cpath($valid_cPath, (int)$product_id);
+        }
     }
 }
 
@@ -850,14 +858,11 @@ function zen_remove_product($product_id, $ptc = 'true'): void
             $filename_medium = 'medium/' . $products_image_base . zen_config('IMAGE_SUFFIX_MEDIUM') . $products_image_extension;
             $filename_large = 'large/' . $products_image_base . zen_config('IMAGE_SUFFIX_LARGE') . $products_image_extension;
 
-            if (file_exists(DIR_FS_CATALOG_IMAGES . $products_image)) {
-                @unlink(DIR_FS_CATALOG_IMAGES . $products_image);
-            }
-            if (file_exists(DIR_FS_CATALOG_IMAGES . $filename_medium)) {
-                @unlink(DIR_FS_CATALOG_IMAGES . $filename_medium);
-            }
-            if (file_exists(DIR_FS_CATALOG_IMAGES . $filename_large)) {
-                @unlink(DIR_FS_CATALOG_IMAGES . $filename_large);
+            foreach ([$products_image, $filename_medium, $filename_large] as $image_name) {
+                $image_file = zen_get_catalog_image_file($image_name);
+                if ($image_file !== false) {
+                    @unlink($image_file);
+                }
             }
         }
     }
@@ -876,8 +881,8 @@ function zen_remove_product($product_id, $ptc = 'true'): void
 
             // If not used elsewhere, delete the file
             if ($check_query->fields['total'] == 0 && !empty($image_name)) {
-                $file_path = DIR_FS_CATALOG_IMAGES . $image_name;
-                if (file_exists($file_path)) {
+                $file_path = zen_get_catalog_image_file($image_name);
+                if ($file_path !== false) {
                     @unlink($file_path);
                 }
             }

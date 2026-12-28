@@ -11,6 +11,8 @@ $define = [
     'ERROR_CANT_REMOVE_DIR' => 'Unable to remove  directory: %s',
     'ERROR_INVALID_SYNTAX' => 'The table cannot be identified as syntax is invalid in: ',
     'ERROR_NOT_FOUND_IN_SQL_FUNCTIONS_MAP' => 'Check your SQL statement. A SQL function map cannot be found for : ',
+    'ERROR_PLUGIN_MINIMUM_ZC_VERSION' => 'This plugin requires Zen Cart v%1$s or later; this site is running v%2$s.',
+    'ERROR_PLUGIN_MINIMUM_ZC_VERSION_INVALID' => 'This plugin declares an invalid minimum Zen Cart version (%s), so it cannot be installed. Please contact the plugin author.',
     'ERROR_REMOVE_FILES_CANT_DELETE' => 'Unable to remove file: %s',
     'ERROR_REMOVE_FILES_CONTEXT' => 'Invalid context supplied (%s), it must be either "catalog" or "admin".',
     'ERROR_SQL_PATCH' => 'Error while processing SQL install. ',
@@ -59,11 +61,13 @@ $define = [
     'TEXT_UNINSTALL_SUCCESS' => 'Plugin un-installed successfully',
     'TEXT_UPGRADE' => 'Upgrade',
     'TEXT_UPGRADE_AVAILABLE' => 'Upgrade Available',
+    'TEXT_CAUTION_PLUGIN_UPGRADE_AVAILABLE' => '%1$s: version %2$s is installed, but version %3$s is present in its plugin folder. Select the plugin and click <strong>Upgrade Available</strong> to upgrade it.',
     'TEXT_UPGRADE_SUCCESS' => 'Plugin upgraded successfully',
     'TEXT_VERSION_INSTALLED' => '<strong>Version Installed:</strong> %s',
 
     'WARNING_NONENCAPSULATED_REMOVAL' => '<b>Note:</b> Installing this plugin will result in files provided by a non-encapsulated version (if present) being <b>permanently</b> removed!',
-    'WARNING_TEMPLATE_IS_ACTIVE' => 'This plugin contains the template currently selected by the <a href="%1$s">%2$s</a> tool. Uninstalling the plugin prior to selecting a different template will have unwanted consequences!',
+    'WARNING_TEMPLATE_IS_ACTIVE' => 'This plugin contains a template that is currently selected by the <a href="%1$s">%2$s</a> tool. Uninstalling the plugin prior to selecting a different template will have unwanted consequences!',
+    'WARNING_TEMPLATE_IS_ACTIVE_PARENT' => 'This plugin contains a template that is the <em>parent</em> of one or more templates that are currently selected by the <a href="%1$s">%2$s</a> tool. Uninstalling the plugin prior to selecting a different template will have unwanted consequences!',
 ];
 
 return $define;

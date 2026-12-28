@@ -71,7 +71,7 @@ if (!empty($action)) {
                 }
 
                 // Run any configuration validation checks
-                $checks = $db->Execute("SELECT configuration_title, val_function FROM " . TABLE_CONFIGURATION . " WHERE configuration_key = '" . $key . "'");
+                $checks = $db->Execute("SELECT configuration_title, val_function FROM " . TABLE_CONFIGURATION . " WHERE configuration_key = '" . zen_db_input($key) . "'");
                 if (!$checks->EOF && $checks->fields['val_function'] !== null) {
                     require_once 'includes/functions/configuration_checks.php';
                     if (!zen_validate_configuration_entry($value, $checks->fields['val_function'], $checks->fields['configuration_title'])) {
@@ -192,6 +192,7 @@ foreach ($modules_found as $module_name => $module_file_dir) {
     // check if module passes the "check()" test (ie: enabled and valid, determined by each module individually)
     $check = $module->check();
     $modules_for_display[$class]['status'] = $check;
+    $modules_for_display[$class]['retired'] = $module->retired ?? false;
     $modules_for_display[$class]['code'] = $module->code ?? '';
     $modules_for_display[$class]['title'] = $module->title ?? '**BROKEN**';
     $modules_for_display[$class]['module'] = $module;
@@ -324,6 +325,7 @@ if ($set === 'payment') {
 
         // show current status
             echo match (true) {
+                !empty($detail['retired']) && $detail['retired'] === true => zen_icon('status-gray'),
                 !empty($detail['enabled']) && is_numeric($detail['sort_order']) => zen_icon('status-green'),
                 empty($detail['enabled']) && is_numeric($detail['sort_order']) => zen_icon('status-yellow'),
                 default => zen_icon('status-red')
@@ -410,7 +412,9 @@ switch ($action) {
             }
             $keys .= '<b>' . $displayKey . zen_lookup_admin_menu_language_override('configuration_key_title', $key, $value['title']) . '</b><br>' . zen_lookup_admin_menu_language_override('configuration_key_description', $key, $value['description']) . '<br>';
             if ($value['set_function']) {
-                eval('$keys .= ' . $value['set_function'] . '"' . zen_output_string($value['value'], ['"' => '&quot;', '`' => 'null;return;exit;']) . '", "' . $key . '");');
+                // single-quoted and addslashes()'d so the stored value can't break out or trigger ${...} interpolation in eval()
+                $safe_value = addslashes(zen_output_string($value['value']));
+                eval('$keys .= ' . $value['set_function'] . '\'' . $safe_value . '\', \'' . addslashes($key) . '\');');
             } else {
                 $keys .= zen_draw_input_field('configuration[' . $key . ']', htmlspecialchars($value['value'], ENT_COMPAT, CHARSET, true), 'class="form-control"');
             }

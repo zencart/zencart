@@ -37,6 +37,7 @@ $sql = "SELECT date_format(o.date_purchased, '%Y-%m-%d')
           AS date_purchased_day, opd.download_maxdays, opd.download_count, opd.download_maxdays, opd.orders_products_filename, o.*
           FROM " . TABLE_ORDERS . " o, " . TABLE_ORDERS_PRODUCTS . " op, " . TABLE_ORDERS_PRODUCTS_DOWNLOAD . " opd
           WHERE o.orders_id = :ordersID
+          " . zen_downloads_order_status_clause('o') . "
           " . $lookup_clause . "
           AND o.orders_id = op.orders_id
           AND op.orders_products_id = opd.orders_products_id
@@ -79,7 +80,7 @@ $file_exists = zen_download_filename_within_basedir($origin_filename, $source_di
 $downloadFilesize = $file_exists ? (int)@filesize($source_directory . $origin_filename) : 0;
 
 // calculate days
-list($dt_year, $dt_month, $dt_day) = explode('-', $downloads->fields['date_purchased_day']);
+[$dt_year, $dt_month, $dt_day] = explode('-', $downloads->fields['date_purchased_day']);
 $download_timestamp = mktime(23, 59, 59, $dt_month, $dt_day + (int)$downloads->fields['download_maxdays'], $dt_year);
 // determine limits
 $unlimited = (int)$downloads->fields['download_maxdays'] == 0;
