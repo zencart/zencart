@@ -8,7 +8,8 @@
  *   rejection must not be nested inside any condition derived from the request (such as the
  *   Express Checkout marker in "custom");
  * - new orders may only be created for an enabled ('True') PayPal module;
- * - a transaction lookup prefers a txn_id match over an invoice match.
+ * - a transaction lookup prefers a txn_id match over an invoice match;
+ * - a field that PayPal leaves out of a notification is stored as an empty string, not as NULL.
  */
 
 namespace Tests\Unit\testsSundry;
@@ -153,6 +154,23 @@ class PayPalIpnNotificationTest extends zcUnitTestCase
 
         $this->assertSame('unique', $lookup['txn_type']);
         $this->assertStringContainsString("ORDER BY (txn_id = 'TXN123') DESC, order_id DESC", preg_replace('/\s+/', ' ', $executedSql));
+    }
+
+    /**
+     * PayPal only sends parent_txn_id when a transaction follows an earlier one, as a refund does. The status history
+     * doesn't accept NULL for it, and the modules search for '' to find an order's original payment.
+     */
+    public function testFieldsMissingFromANotificationAreStoredAsEmptyStrings(): void
+    {
+        $_POST = ['txn_id' => 'TXN123', 'payment_status' => 'Completed', 'payment_type' => 'echeck'];
+
+        $history = ipn_create_order_history_array(1);
+        $update = ipn_create_order_update_array('cleared-echeck');
+
+        $this->assertSame('', $history['parent_txn_id']);
+        $this->assertSame('', $update['parent_txn_id']);
+        $this->assertNotContains(null, $history);
+        $this->assertNotContains(null, $update);
     }
 
     private function braceDepthAt(string $source, int $offset): int

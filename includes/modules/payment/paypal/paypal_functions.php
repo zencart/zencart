@@ -408,9 +408,9 @@ function ipn_create_order_history_array($insert_id)
 {
     $sql_data_array = [
         'paypal_ipn_id' => (int)$insert_id,
-        'txn_id' => $_POST['txn_id'],
-        'parent_txn_id' => $_POST['parent_txn_id'],
-        'payment_status' => $_POST['payment_status'],
+        'txn_id' => $_POST['txn_id'] ?? '',
+        'parent_txn_id' => $_POST['parent_txn_id'] ?? '',
+        'payment_status' => $_POST['payment_status'] ?? '',
         'pending_reason' => $_POST['pending_reason'] ?? '',
         'date_added' => 'now()',
     ];
@@ -422,18 +422,18 @@ function ipn_create_order_history_array($insert_id)
  * @since ZC v1.3.0
  */
   function ipn_create_order_update_array($txn_type) {
-    $sql_data_array = array('payment_type' => $_POST['payment_type'],
+    $sql_data_array = array('payment_type' => $_POST['payment_type'] ?? '',
                             'txn_type' => $txn_type,
-                            'parent_txn_id' => $_POST['parent_txn_id'],
-                            'payment_status' => $_POST['payment_status'],
-                            'pending_reason' => $_POST['pending_reason'],
-                            'payer_email' => $_POST['payer_email'],
-                            'payer_id' => $_POST['payer_id'],
-                            'business' => $_POST['business'],
-                            'receiver_email' => $_POST['receiver_email'],
-                            'receiver_id' => $_POST['receiver_id'],
-                            'notify_version' => $_POST['notify_version'],
-                            'verify_sign' => $_POST['verify_sign'],
+                            'parent_txn_id' => $_POST['parent_txn_id'] ?? '',
+                            'payment_status' => $_POST['payment_status'] ?? '',
+                            'pending_reason' => $_POST['pending_reason'] ?? '',
+                            'payer_email' => $_POST['payer_email'] ?? '',
+                            'payer_id' => $_POST['payer_id'] ?? '',
+                            'business' => $_POST['business'] ?? '',
+                            'receiver_email' => $_POST['receiver_email'] ?? '',
+                            'receiver_id' => $_POST['receiver_id'] ?? '',
+                            'notify_version' => $_POST['notify_version'] ?? '',
+                            'verify_sign' => $_POST['verify_sign'] ?? '',
                             'last_modified' => 'now()'
                          );
     if (isset($_POST['address_street']) && $_POST['address_street'] != '')

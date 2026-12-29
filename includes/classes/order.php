@@ -448,9 +448,14 @@ class order extends base
     /**
      * @since ZC v1.5.8
      */
-    protected function getCountryZoneId(int $countries_id, string $state): int|string
+    protected function getCountryZoneId(int $countries_id, ?string $state): int|string
     {
         global $db;
+
+        // An address without a state is in no zone.
+        if ($state === null) {
+            return '0';
+        }
 
         $sql =
             "SELECT zone_id
