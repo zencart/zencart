@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
@@ -37,6 +40,11 @@ class CheckoutOrderTotalSortOrderInProcessTest extends zcInProcessFeatureTestCas
         $this->followRedirect($this->confirmCheckoutOrder()->assertRedirect('main_page=checkout_success'))->assertOk();
 
         $orderId = (int)TestDb::selectValue('SELECT MAX(orders_id) FROM orders WHERE customers_id = :customer_id', [':customer_id' => $customerId]);
+        $this->assertSame(
+            'ot_shipping,ot_subtotal,ot_tax,ot_total',
+            TestDb::selectValue('SELECT GROUP_CONCAT(class ORDER BY class) FROM orders_total WHERE orders_id = :order_id', [':order_id' => $orderId]),
+            'The order must be stored with all of its totals.'
+        );
         $this->assertSame(
             '0',
             (string)TestDb::selectValue("SELECT sort_order FROM orders_total WHERE orders_id = :order_id AND class = 'ot_subtotal'", [':order_id' => $orderId])
