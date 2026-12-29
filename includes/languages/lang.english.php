@@ -500,6 +500,7 @@ $define = [
     'TEXT_PRODUCT_FEATURED_LISTING_MULTIPLE_ADD_TO_CART' => 'Add: ',
     'TEXT_PRODUCT_LISTING_MULTIPLE_ADD_TO_CART' => 'Add: ',
     'TEXT_PRODUCT_MANUFACTURER' => 'Manufactured by: ',
+    'TEXT_PRODUCT_COUNTRY_MFR' => 'Country of Manufacture: ',
     'TEXT_PRODUCT_MODEL' => 'Model: ',
     'TEXT_PRODUCT_NEW_LISTING_MULTIPLE_ADD_TO_CART' => 'Add: ',
     'TEXT_PRODUCT_NOT_FOUND' => 'Sorry, the product was not found.',

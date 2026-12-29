@@ -53,6 +53,8 @@ if (isset($_POST['edit']) && $_POST['edit'] === 'edit') {
         'products_length' => convertToFloat($_POST['products_length']),
         'products_width' => convertToFloat($_POST['products_width']),
         'products_height' => convertToFloat($_POST['products_height']),
+        'products_hstariff' => zen_db_prepare_input($_POST['products_hstariff']),
+        'products_cty_origin' => (int)$_POST['products_cty_origin'],
         'product_ships_in_own_box' => (int)($_POST['product_ships_in_own_box'] ?? 0),
 
         'products_status' => ($products_date_available === 'null') ? (int)$_POST['products_status'] : 0,

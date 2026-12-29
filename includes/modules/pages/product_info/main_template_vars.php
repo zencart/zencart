@@ -80,6 +80,7 @@ if ($product_not_found) {
     $products_date_available = $product_data['products_date_available'];
     $products_date_added = $product_data['products_date_added'];
     $products_manufacturer = $manufacturers_name;
+    $products_cty_of_origin = zen_get_country_name($product_data['products_cty_origin'], FALSE);
     $products_weight = $product_data['products_weight'];
     $products_quantity = $product_data['products_quantity'];
 
@@ -123,6 +124,7 @@ if ($product_not_found) {
     $flag_show_product_info_weight = zen_get_show_product_switch($products_id_current, 'weight');
     $flag_show_product_info_quantity = zen_get_show_product_switch($products_id_current, 'quantity');
     $flag_show_product_info_manufacturer = zen_get_show_product_switch($products_id_current, 'manufacturer');
+    $flag_show_product_info_country_origin = zen_get_show_product_switch($products_id_current, 'country_of_manufacture');
     $flag_show_product_info_in_cart_qty = zen_get_show_product_switch($products_id_current, 'in_cart_qty');
     $flag_show_product_info_reviews = zen_get_show_product_switch($products_id_current, 'reviews');
     $flag_show_product_info_reviews_count = zen_get_show_product_switch($products_id_current, 'reviews_count');

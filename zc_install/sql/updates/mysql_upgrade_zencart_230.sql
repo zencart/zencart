@@ -37,9 +37,11 @@ TRUNCATE TABLE db_cache;
 
 
 #PROGRESS_FEEDBACK:!TEXT=Updating table structures!
+ALTER TABLE `products` ADD `products_cty_origin` INT(11) NULL AFTER `products_height`;
+ALTER TABLE `products` ADD `products_hstariff` VARCHAR(32) NULL DEFAULT NULL AFTER `products_cty_origin`;
 
 #PROGRESS_FEEDBACK:!TEXT=Updating configuration settings...
-
+INSERT INTO product_type_layout (configuration_title, configuration_key, configuration_value, configuration_description, product_type_id, sort_order, set_function, date_added) VALUES ('Show Country of Manufacture', 'SHOW_PRODUCT_INFO_COUNTRY_OF_MANUFACTURE', '1', 'Display Country of Original Manufacture 0= off 1= on', '0', '15', 'zen_cfg_select_drop_down(array(array(\'id\'=>\'1\', \'text\'=>\'True\'), array(\'id\'=>\'0\', \'text\'=>\'False\')), ', now());
 
 #PROGRESS_FEEDBACK:!TEXT=Finalizing ... Done!
 

@@ -25,6 +25,8 @@ $parameters = [
   'products_length' => '',
   'products_width' => '',
   'products_height' => '',
+  'products_cty_origin' => 0,
+  'products_hstariff' => '',
   'product_ships_in_own_box' => '',
   'products_date_added' => '',
   'products_last_modified' => '',
@@ -175,6 +177,8 @@ if (zen_get_categories_status($current_category_id) == 0 && $pInfo->products_sta
        zen_draw_hidden_field('products_length', $pInfo->products_length) .
        zen_draw_hidden_field('products_width', $pInfo->products_width) .
        zen_draw_hidden_field('products_height', $pInfo->products_height) .
+       zen_draw_hidden_field('products_cty_origin', $pInfo->products_cty_origin) .
+       zen_draw_hidden_field('products_hstariff', $pInfo->products_hstariff) . 
        zen_draw_hidden_field('product_ships_in_own_box', $pInfo->product_ships_in_own_box) .
        zen_draw_hidden_field('products_virtual', $pInfo->products_virtual) .
        zen_draw_hidden_field('products_tax_class_id', $pInfo->products_tax_class_id) .

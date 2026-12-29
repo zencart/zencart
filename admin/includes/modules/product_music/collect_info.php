@@ -25,6 +25,8 @@ $parameters = [
   'products_length' => '',
   'products_width' => '',
   'products_height' => '',
+  'products_cty_origin' => 0,
+  'products_hstariff' => '',
   'product_ships_in_own_box' => '',
   'products_date_added' => '',
   'products_last_modified' => '',
@@ -237,6 +239,12 @@ if (zen_get_categories_status($current_category_id) == 0 && $pInfo->products_sta
       <?php echo zen_draw_label(TEXT_PRODUCTS_MUSIC_GENRE, 'music_genre_id', 'class="col-sm-3 control-label"'); ?>
     <div class="col-sm-9 col-md-6">
         <?php echo zen_draw_pull_down_menu('music_genre_id', $music_genre_array, $pInfo->music_genre_id, 'class="form-control" id="music_genre_id"'); ?>
+    </div>
+  </div>
+  <div class="form-group">
+    <?php echo zen_draw_label(TEXT_PRODUCTS_COUNTRY_MFR, 'products_cty_origin', 'class="col-sm-3 control-label"'); ?>
+    <div class="col-sm-9 col-md-6">
+    <?php echo zen_draw_pull_down_menu('products_cty_origin', zen_get_countries_for_admin_pulldown(TEXT_NONE), $pInfo->products_cty_origin, 'class="form-control"');?>
     </div>
   </div>
   <div class="form-group">
@@ -763,6 +771,12 @@ if (zen_get_categories_status($current_category_id) == 0 && $pInfo->products_sta
         <?php echo zen_get_translated_config_setting('SHIPPING_DIMENSION_UNITS', 'TEXT_SHIPPING_', SHIPPING_DIMENSION_UNITS); ?>
     <div class="col-sm-6 col-md-4">
     <?php echo zen_draw_input_field('products_height', $pInfo->products_height, 'class="form-control" id="products_height" inputmode="decimal"'); ?>
+    </div>
+  </div>
+  <div class="form-group">
+    <?php echo zen_draw_label(TEXT_PRODUCTS_HSTARIFF, 'products_hstariff', 'class="col-sm-3 control-label"'); ?>
+    <div class="col-sm-6 col-md-4">
+    <?php echo zen_draw_input_field('products_hstariff', $pInfo->products_hstariff, 'class="form-control" id="products_hstariff"'); ?>
     </div>
   </div>
   <div class="form-group">

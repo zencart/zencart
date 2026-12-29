@@ -1457,7 +1457,8 @@ class shoppingCart extends base
                 'width' => $product['products_width'] ?? null, // float
                 'height' => $product['products_height'] ?? null, // float
                 'ships_in_own_box' => $product['product_ships_in_own_box'] ?? $product['products_ready_to_ship'] ?? null, // [0,1]
-
+                'origin' => $product['products_cty_origin'] ?? null,
+                'hstariff' => $product['products_hstariff'] ?? null,
                 'final_price' => $products_price + $this->attributes_price($uprid),
                 'onetime_charges' => $this->attributes_price_onetime_charges($uprid, $new_qty),
                 'tax_class_id' => $product['products_tax_class_id'],
