@@ -40,6 +40,12 @@ TRUNCATE TABLE db_cache;
 
 #PROGRESS_FEEDBACK:!TEXT=Updating configuration settings...
 
+# Removing PA-DSS mentions and replacing them with PCI-DSS mentions
+UPDATE configuration SET configuration_title = 'PCI-DSS Admin Session Timeout Enforced?', configuration_description = 'PCI-DSS Compliance requires that any Admin login sessions expire after 15 minutes of inactivity. <strong>Disabling this makes your site NON-COMPLIANT with PCI-DSS rules, thus invalidating any certification.</strong>' WHERE configuration_key = 'PADSS_ADMIN_SESSION_TIMEOUT_ENFORCED' LIMIT 1;
+UPDATE configuration SET configuration_title = 'PCI-DSS Strong Password Rules Enforced?', configuration_description = 'PCI-DSS Compliance requires that admin passwords must be changed after 90 days and cannot re-use the last 4 passwords. <strong>Disabling this makes your site NON-COMPLIANT with PCI-DSS rules, thus invalidating any certification.</strong>' WHERE configuration_key = 'PADSS_PWD_EXPIRY_ENFORCED' LIMIT 1;
+UPDATE configuration SET configuration_title = 'PCI-DSS Ajax Checkout?', configuration_description = 'PCI-DSS Compliance requires that for some inbuilt payment methods, that we use ajax to draw the checkout confirmation screen. While this will only happen if one of those payment methods is actually present, some people may want the traditional checkout flow <strong>Disabling this makes your site NON-COMPLIANT with PCI-DSS rules, thus invalidating any certification.</strong>' WHERE configuration_key = 'PADSS_AJAX_CHECKOUT' LIMIT 1;
+
+
 
 #PROGRESS_FEEDBACK:!TEXT=Finalizing ... Done!
 
