@@ -956,7 +956,7 @@ class order extends base
                 'text' => $zf_ot_modules[$i]['text'],
                 'value' => (is_numeric($zf_ot_modules[$i]['value'])) ? $zf_ot_modules[$i]['value'] : '0',
                 'class' => $zf_ot_modules[$i]['code'],
-                'sort_order' => $zf_ot_modules[$i]['sort_order'],
+                'sort_order' => (int)$zf_ot_modules[$i]['sort_order'],
             ];
 
             zen_db_perform(TABLE_ORDERS_TOTAL, $sql_data_array);
