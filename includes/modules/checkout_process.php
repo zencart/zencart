@@ -48,6 +48,11 @@ if (!isset($_SESSION['shipping'], $_SESSION['payment'])) {
     zen_redirect(zen_href_link(FILENAME_DEFAULT));
 }
 
+// If no shipping method is available for the address, redirect the customer to the shipping method selection page
+if (empty($_SESSION['shipping'])) {
+    zen_redirect(zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'));
+}
+
 $credit_covers ??= false;
 
 // load selected payment module
