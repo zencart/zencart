@@ -6,7 +6,7 @@ Zen Cart&reg; - The Art of E-Commerce
 
 Zen Cart&reg; was the first Open Source e-Commerce web application to be fully PA-DSS Certified.
 
-Zen Cart v2.2.2 is the latest major update to the project.  It contains bugfixes and updates for PHP8 applied on top of the PA-DSS Certified version v1.5.4.
+Zen Cart v2.2.3 is the latest major update to the project.  It contains bugfixes and updates for PHP8 applied on top of the PA-DSS Certified version v1.5.4.
 
 Zen Cart is free and open source software, with free community-driven support available 24/7 on the Zen Cart&reg; Support Site forums at [zen-cart.com/forum](https://www.zen-cart.com/forum.php)
 
@@ -23,7 +23,7 @@ YOU ARE CURRENTLY VIEWING CODE FOR THE UNRELEASED IN-DEVELOPMENT "NEXT VERSION",
 Compatibility
 -------------
 Zen Cart v3.0.0 is being designed for:
- * PHP 8.3 to PHP 8.5
+ * PHP 8.3 to PHP 8.6
  * MySQL 5.7.8+ or MariaDB 10.2.7+
  * Apache 2.4
  
@@ -111,5 +111,5 @@ Subscribe to [Critical News Updates And Release Announcements](https://www.zen-c
 
 &nbsp;  
 
-*&copy;Copyright 2003-2026, Zen Cart&reg;. All rights reserved.*
+*&copy;Copyright 2003-2027, Zen Cart&reg;. All rights reserved.*
 

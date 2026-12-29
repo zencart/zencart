@@ -426,7 +426,7 @@ if (empty($_SESSION['hide_linked_categories'])) {
     $target_subcategory_count = count($categories_info);
     $max_input_vars = @ini_get("max_input_vars");
     if ($target_subcategory_count > $max_input_vars) { //warning when in excess of POST limit
-        $messageStack->add(sprintf(WARNING_MAX_INPUT_VARS_LIMIT, $target_subcategory_count, $max_input_vars, 'caution'));
+        $messageStack->add(sprintf(WARNING_MAX_INPUT_VARS_LIMIT, $target_subcategory_count, $max_input_vars), 'caution');
     }
 }
 ?>

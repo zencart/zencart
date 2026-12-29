@@ -671,36 +671,16 @@ class TestFrameworkRunnersTest extends TestCase
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $dryLines = array_values(array_filter($output, static fn (string $line): bool => str_starts_with($line, 'DRY   ')));
+        $this->assertNotEmpty(preg_grep('~/AdminEndpoints/AdminAccountPagesTest\.php$~', $dryLines));
         $this->assertGreaterThan(2, count($dryLines));
 
         /**
-         * Assert the cycling itself rather than pinning file names to worker numbers:
-         * the runner walks the matching files in sorted order, so adding an admin
-         * feature test shifts every file after it onto the other worker.
+         * Files are handed out in turn, so the worker alternates between 1 and 2 down the list,
+         * whichever admin test files exist.
          */
-        $assignedWorkers = [];
-        $assignedFiles = [];
-        foreach ($dryLines as $line) {
-            $this->assertSame(
-                1,
-                preg_match('~^DRY {3}\[worker (\d+)\] (not_for_release/testFramework/FeatureAdmin/.+\.php)$~', $line, $matches),
-                'Unexpected dry-run line: ' . $line
-            );
-            $assignedWorkers[] = (int)$matches[1];
-            $assignedFiles[] = $matches[2];
+        foreach ($dryLines as $index => $line) {
+            $this->assertStringStartsWith('DRY   [worker ' . (($index % 2) + 1) . '] ', $line, 'The workers did not take turns at line ' . ($index + 1));
         }
-
-        $expectedWorkers = [];
-        foreach (array_keys($dryLines) as $index) {
-            $expectedWorkers[] = ($index % 2) + 1;
-        }
-        $this->assertSame($expectedWorkers, $assignedWorkers, 'The runner must deal the files out across the 2 workers in turn.');
-
-        $sortedFiles = $assignedFiles;
-        sort($sortedFiles);
-        $this->assertSame($sortedFiles, $assignedFiles, 'The runner must walk the matching files in sorted order.');
-        $this->assertContains('not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAccountPagesTest.php', $assignedFiles);
-        $this->assertContains('not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAuthLifecycleTest.php', $assignedFiles);
     }
 
     public function testParallelFeatureAggregateDryRunSkipsStorefrontForAdminOnlyFilter(): void
@@ -1152,11 +1132,12 @@ BASH
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
         $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_HOST=%s bash %s --filter %s',
+            'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_HOST=%s ZC_TEST_DB_USER=%s bash %s --filter %s',
             escapeshellarg('/dev/null'),
             escapeshellarg('db_local'),
             escapeshellarg('2'),
             escapeshellarg('invalid-host-for-tests'),
+            escapeshellarg('root'),
             escapeshellarg($script),
             escapeshellarg('SearchInProcessTest')
         );

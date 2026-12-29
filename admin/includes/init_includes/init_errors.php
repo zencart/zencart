@@ -71,9 +71,9 @@ zen_define_default('WARN_DATABASE_VERSION_PROBLEM','true');
 
 // check if the installer directory exists, and warn of its existence
 if (WARN_INSTALL_EXISTENCE === 'true') {
-    $check_path = realpath(DIR_FS_CATALOG . '/zc_install');
-    if (is_dir($check_path)) {
-        $messageStack->add(sprintf(WARNING_INSTALL_DIRECTORY_EXISTS, ($check_path == '' ? '..../zc_install' : $check_path)), 'warning');
+    // includes a renamed copy of zc_install
+    foreach (zen_find_installer_directories() as $check_path) {
+        $messageStack->add(sprintf(WARNING_INSTALL_DIRECTORY_EXISTS, $check_path), 'warning');
     }
 }
 
@@ -189,6 +189,17 @@ if ((int)zen_config('EZPAGES_STATUS_SIDEBOX') === 2 && zen_is_whitelisted_admin_
 // Editor alerts
 if (zen_config('HTML_EDITOR_PREFERENCE') !== 'NONE' && !is_dir(DIR_FS_CATALOG . DIR_WS_EDITORS)) {
     $messageStack->add(ERROR_EDITORS_FOLDER_NOT_FOUND, 'caution');
+}
+
+// check for a store behind a proxy or CDN whose configure.php has no TRUSTED_PROXIES setting (added in v2.2.3)
+if (!defined('TRUSTED_PROXIES')) {
+    foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED_PROTO', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP'] as $forwarded_header) {
+        if (!empty($_SERVER[$forwarded_header])) {
+            $messageStack->add(WARNING_TRUSTED_PROXIES_NOT_DEFINED, 'warning');
+            break;
+        }
+    }
+    unset($forwarded_header);
 }
 
 // check activity log size for authorized admins

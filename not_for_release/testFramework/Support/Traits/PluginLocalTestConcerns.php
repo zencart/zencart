@@ -104,6 +104,8 @@ trait PluginLocalTestConcerns
 
         $this->definePluginInstallerConstant('PLUGIN_INSTALL_SQL_FAILURE', 'one or more database errors occurred');
         $this->definePluginInstallerConstant('ERROR_REMOVE_FILES_CONTEXT', 'Invalid context supplied (%s), it must be either "catalog" or "admin".');
+        $this->definePluginInstallerConstant('ERROR_PLUGIN_MINIMUM_ZC_VERSION', 'This plugin requires Zen Cart v%1$s or later; this site is running v%2$s.');
+        $this->definePluginInstallerConstant('ERROR_PLUGIN_MINIMUM_ZC_VERSION_INVALID', 'This plugin declares an invalid minimum Zen Cart version (%s), so it cannot be installed. Please contact the plugin author.');
         $this->definePluginInstallerConstant('ERROR_UNKNOWN_FAILURE_INSTALL', 'install');
         $this->definePluginInstallerConstant('ERROR_UNKNOWN_FAILURE_UNINSTALL', 'un-install');
         $this->definePluginInstallerConstant('ERROR_UNKNOWN_FAILURE_UPGRADE', 'upgrade');

@@ -479,11 +479,12 @@ class Email
         $valid_ip4_form = '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}';
         $valid_email_pattern = '^([\w\!\#$\%\&\'\*\+\-\/\=\?\^\`{\|\}\~]+\.)*[\w\!\#$\%\&\'\*\+\-\/\=\?\^\`{\|\}\~]+@((((([a-z0-9]{1}[a-z0-9\-]{0,62}[a-z0-9]{1})|[a-z])\.)+(XN\-\-[a-z0-9]{2,20}|[a-z]{2,20}))|(\d{1,3}\.){3}\d{1,3}(\:\d{1,5})?)$';
 
-        if (str_starts_with($user, '"') && str_ends_with($user, '"')) {
-            $user = trim($user, '"');
-            $user = str_replace(' ', '', $user);
-            $email = $user . '@' . $domain;
-        }
+        /**
+         * Quoted local parts (RFC 5321 quoted-string) are not accepted: they permit
+         * quotes, whitespace and other characters that are unsafe when the address
+         * is later rendered, and are not used by real-world customer mailboxes.
+         * The pattern below rejects any '"' or whitespace in the address.
+         */
 
         if (str_contains($domain, ' ')) {
             return false;

@@ -138,6 +138,12 @@ if (isset($_POST['action']) && ($_POST['action'] === 'submit')) {
             $messageStack->add('checkout_address', ENTRY_COUNTRY_ERROR);
         }
 
+        // the new-address form is hidden once the address book is full, but the POST can still be sent directly
+        if (zen_customer_address_book_is_full((int)$_SESSION['customer_id'])) {
+            $error = true;
+            $messageStack->add('checkout_address', ERROR_ADDRESS_BOOK_FULL);
+        }
+
         $zco_notifier->notify('NOTIFY_MODULE_CHECKOUT_NEW_ADDRESS_VALIDATION', [], $error);
 
         if ($error === false) {
