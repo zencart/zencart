@@ -43,6 +43,13 @@ ALTER TABLE `products` ADD `products_hstariff` VARCHAR(32) NULL DEFAULT NULL AFT
 #PROGRESS_FEEDBACK:!TEXT=Updating configuration settings...
 INSERT INTO product_type_layout (configuration_title, configuration_key, configuration_value, configuration_description, product_type_id, sort_order, set_function, date_added) VALUES ('Show Country of Manufacture', 'SHOW_PRODUCT_INFO_COUNTRY_OF_MANUFACTURE', '1', 'Display Country of Original Manufacture 0= off 1= on', '0', '15', 'zen_cfg_select_drop_down(array(array(\'id\'=>\'1\', \'text\'=>\'True\'), array(\'id\'=>\'0\', \'text\'=>\'False\')), ', now());
 
+# Removing PA-DSS mentions and replacing them with PCI-DSS mentions
+UPDATE configuration SET configuration_title = 'PCI-DSS Admin Session Timeout Enforced?', configuration_description = 'PCI-DSS Compliance requires that any Admin login sessions expire after 15 minutes of inactivity. <strong>Disabling this makes your site NON-COMPLIANT with PCI-DSS rules, thus invalidating any certification.</strong>' WHERE configuration_key = 'PADSS_ADMIN_SESSION_TIMEOUT_ENFORCED' LIMIT 1;
+UPDATE configuration SET configuration_title = 'PCI-DSS Strong Password Rules Enforced?', configuration_description = 'PCI-DSS Compliance requires that admin passwords must be changed after 90 days and cannot re-use the last 4 passwords. <strong>Disabling this makes your site NON-COMPLIANT with PCI-DSS rules, thus invalidating any certification.</strong>' WHERE configuration_key = 'PADSS_PWD_EXPIRY_ENFORCED' LIMIT 1;
+UPDATE configuration SET configuration_title = 'PCI-DSS Ajax Checkout?', configuration_description = 'PCI-DSS Compliance requires that for some inbuilt payment methods, that we use ajax to draw the checkout confirmation screen. While this will only happen if one of those payment methods is actually present, some people may want the traditional checkout flow <strong>Disabling this makes your site NON-COMPLIANT with PCI-DSS rules, thus invalidating any certification.</strong>' WHERE configuration_key = 'PADSS_AJAX_CHECKOUT' LIMIT 1;
+
+
+
 #PROGRESS_FEEDBACK:!TEXT=Finalizing ... Done!
 
 #### VERSION UPDATE STATEMENTS
