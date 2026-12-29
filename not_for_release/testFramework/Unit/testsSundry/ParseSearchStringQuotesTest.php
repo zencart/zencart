@@ -8,6 +8,7 @@ declare(strict_types=1);
  * Regression coverage for #6746: a quoted search with a space after the opening quote
  * (e.g. '" life"') was split into the keywords '"' and 'life"', which matched nothing.
  * A single quoted word (e.g. '"life"') was likewise searched with its quotes still on.
+ * A quote that does not surround anything is part of the search: it is usually an inch mark.
  */
 
 namespace Tests\Unit\testsSundry;
@@ -31,7 +32,13 @@ class ParseSearchStringQuotesTest extends zcUnitTestCase
         return [
             'space after opening quote (#6746)' => ['" life"', ['life']],
             'single quoted word' => ['"life"', ['life']],
-            'stray closing quote' => ['life"', ['life']],
+            'single quoted word ending in an inch mark' => ['"12""', ['12"']],
+            'inch mark' => ['12" ruler', ['12"', 'and', 'ruler']],
+            'inch mark after a space' => ['12 " ruler', ['12', 'and', '"', 'and', 'ruler']],
+            'two inch marks after a space' => ['12 " x 24 "', ['12', 'and', '"', 'and', 'x', 'and', '24', 'and', '"']],
+            'inch mark after a space, then a quoted phrase' => ['24 " "stainless steel"', ['24', 'and', '"', 'and', 'stainless steel']],
+            'empty phrase' => ['life " "', ['life']],
+            'space after opening quote, in brackets' => ['(" life")', ['(', 'life', ')']],
             'quoted phrase' => ['"bug\'s life"', ["bug's life"]],
             'quoted phrase with space before closing quote' => ['"bug\'s life "', ["bug's life"]],
             'unquoted words' => ['bug life', ['bug', 'and', 'life']],

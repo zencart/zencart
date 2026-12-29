@@ -57,14 +57,20 @@ function zen_parse_search_string($search_str = '', &$objects = [])
 // Add this word to the $tmpstring, starting the $tmpstring
             $tmpstring = trim(preg_replace('/"/', ' ', $pieces[$k]));
 
+// A quote on its own opens a phrase if a later word closes it. After a number, it is an inch mark.
+            $opens_phrase = $pieces[$k] === '"'
+                && !preg_match('/\d$/', $pieces[$k - 1] ?? '')
+                && preg_grep('/"\)*$/', array_slice($pieces, $k + 1)) !== [];
+
 // Check for one possible exception to the rule. That there is a single quoted word.
-            if (strlen($pieces[$k]) > 1 && substr($pieces[$k], -1) == '"') {
+            if (!$opens_phrase && substr($pieces[$k], -1) == '"') {
 // Turn the flag off for future iterations
                 $flag = 'off';
 
-// Push the word with its quotes stripped; an empty "" adds nothing
-                if ($tmpstring !== '') {
-                    $objects[] = $tmpstring;
+// Take off the quotes around the word. One that is only at its end stays, as it may be an inch mark.
+                $word = preg_replace('/^"(.*)"$/', '$1', $pieces[$k]);
+                if ($word !== '') {
+                    $objects[] = $word;
                 }
 
                 for ($j=0, $n=count($post_objects); $j<$n; $j++) {
@@ -111,7 +117,9 @@ function zen_parse_search_string($search_str = '', &$objects = [])
                     $tmpstring .= ' ' . trim(preg_replace('/"/', ' ', $pieces[$k]));
 
 // Push the $tmpstring onto the array of stuff to search for
-                    $objects[] = trim($tmpstring);
+                    if (trim($tmpstring) !== '') {
+                        $objects[] = trim($tmpstring);
+                    }
 
                     for ($j=0, $n=count($post_objects); $j<$n; $j++) {
                         $objects[] = $post_objects[$j];
