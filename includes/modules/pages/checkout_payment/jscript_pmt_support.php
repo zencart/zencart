@@ -44,6 +44,13 @@ function doCollectsCardDataOnsite()
    $('#navBreadCrumb').html(response.breadCrumbHtml);
    $('#checkoutPayment').before(response.confirmationHtml);
    $(document).attr('title', response.pageTitle);
+ }).fail(function( jqXHR ) {
+   // If the payment is refused, e.g. for a mistyped card number, the request is redirected to a page with the reason.
+   if (jqXHR.status === 200) {
+     document.open();
+     document.write(jqXHR.responseText);
+     document.close();
+   }
  });
 }
 
