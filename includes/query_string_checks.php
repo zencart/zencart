@@ -62,7 +62,7 @@ function zen_query_string_exceeds_limits(string $clientQueryString, string $main
         return false;
     }
 
-    $longQueryPages = ['checkout_process', 'checkout_payment', 'checkout', 'checkout_one', 'checkout_one_confirmation'];
+    $longQueryPages = ['checkout_process', 'checkout_payment', 'checkout', 'checkout_one', 'checkout_one_confirmation', 'checkout_success'];
     $maxQueryLength = in_array($mainPage, $longQueryPages, true) ? 2048 : 256;
 
     return strlen($clientQueryString) > $maxQueryLength

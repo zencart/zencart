@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
@@ -12,7 +15,7 @@ use Tests\Support\zcInProcessFeatureTestCaseStore;
  * Some off-site gateways confirm payment server-to-server and then send the
  * shopper straight back to checkout_success with long gateway-appended GET
  * parameters. That return must not be rejected by the 256-byte query-string
- * cap in application_top.php's inoculation block (issue #8032).
+ * cap that application_top.php applies to most pages (issue #8032).
  */
 #[\PHPUnit\Framework\Attributes\Group('parallel-candidate')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]

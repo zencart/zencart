@@ -87,6 +87,7 @@ class QueryStringChecksTest extends zcUnitTestCase
             ['checkout'],
             ['checkout_one'],
             ['checkout_one_confirmation'],
+            ['checkout_success'],
         ];
     }
 
