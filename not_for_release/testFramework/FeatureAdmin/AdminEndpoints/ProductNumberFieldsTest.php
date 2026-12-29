@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
@@ -6,6 +9,7 @@
 
 namespace Tests\FeatureAdmin\AdminEndpoints;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Database\TestDb;
 use Tests\Support\zcInProcessFeatureTestCaseAdmin;
@@ -19,37 +23,47 @@ class ProductNumberFieldsTest extends zcInProcessFeatureTestCaseAdmin
     protected $runTestInSeparateProcess = true;
     protected $preserveGlobalState = false;
 
-    public function testDownloadsManagerSavesBlankLimitsAsZero(): void
+    /**
+     * The store's defaults are 7 days and 5 downloads.
+     */
+    #[DataProvider('downloadLimits')]
+    public function testDownloadsManagerSavesTheLimits(string $days, string $count, array $expected): void
     {
         $this->completeInitialAdminSetup();
         $id = (int)TestDb::selectValue('SELECT MIN(products_attributes_id) FROM products_attributes_download');
+        TestDb::update(
+            'products_attributes_download',
+            ['products_attributes_maxdays' => 2, 'products_attributes_maxcount' => 3],
+            'products_attributes_id = :id',
+            [':id' => $id]
+        );
 
         $page = $this->getAdmin('/admin/index.php?cmd=downloads_manager&page=1&padID=' . $id . '&action=edit')->assertOk();
         $this->submitAdminForm($page, 'products_downloads_edit', [
-            'products_attributes_maxdays' => '',
-            'products_attributes_maxcount' => '',
+            'products_attributes_maxdays' => $days,
+            'products_attributes_maxcount' => $count,
         ])->assertOk();
 
         $this->assertEquals(
-            ['products_attributes_maxdays' => 0, 'products_attributes_maxcount' => 0],
+            $expected,
             TestDb::selectOne(
-                'SELECT products_attributes_maxdays, products_attributes_maxcount FROM products_attributes_download WHERE products_attributes_id = :id',
+                'SELECT products_attributes_maxdays AS days, products_attributes_maxcount AS count FROM products_attributes_download WHERE products_attributes_id = :id',
                 [':id' => $id]
             )
         );
     }
 
-    public function testOptionNameManagerSavesBlankTextSizesAsTheDefault(): void
+    public static function downloadLimits(): array
     {
-        $this->assertOptionSizesAfterSaving(['length' => '', 'size' => ''], ['length' => 32, 'size' => 32]);
+        return [
+            'both blank' => ['', '', ['days' => 7, 'count' => 5]],
+            'blank count' => ['30', '', ['days' => 30, 'count' => 5]],
+            'entered, with 0 for no expiry' => ['0', '9', ['days' => 0, 'count' => 9]],
+        ];
     }
 
-    public function testOptionNameManagerSavesEnteredTextSizes(): void
-    {
-        $this->assertOptionSizesAfterSaving(['length' => '120', 'size' => '45'], ['length' => 120, 'size' => 45]);
-    }
-
-    private function assertOptionSizesAfterSaving(array $entered, array $expected): void
+    #[DataProvider('optionNumbers')]
+    public function testOptionNameManagerSavesTheNumbers(array $entered, array $expected): void
     {
         $this->completeInitialAdminSetup();
         $option = TestDb::selectOne(
@@ -59,10 +73,10 @@ class ProductNumberFieldsTest extends zcInProcessFeatureTestCaseAdmin
         $language = (int)$option['language_id'];
 
         $page = $this->getAdmin('/admin/index.php?cmd=options_name_manager&page=1&action=update_option&option_id=' . $id)->assertOk();
-        $fields = array_merge($page->formDefaults('option'), [
-            'products_options_length[' . $language . ']' => $entered['length'],
-            'products_options_size[' . $language . ']' => $entered['size'],
-        ]);
+        $fields = $page->formDefaults('option');
+        foreach ($entered as $name => $value) {
+            $fields[$name . '[' . $language . ']'] = $value;
+        }
         // As a browser submission would, turn names such as "products_options_size[1]" into arrays.
         parse_str(http_build_query($fields), $data);
         $this->postAdmin('/admin/index.php?cmd=options_name_manager&page=1&action=update_option_name', $data)->assertRedirect();
@@ -70,9 +84,23 @@ class ProductNumberFieldsTest extends zcInProcessFeatureTestCaseAdmin
         $this->assertEquals(
             $expected,
             TestDb::selectOne(
-                'SELECT products_options_length AS length, products_options_size AS size FROM products_options WHERE products_options_id = :id AND language_id = :language',
+                'SELECT products_options_length, products_options_size, products_options_comment_position FROM products_options WHERE products_options_id = :id AND language_id = :language',
                 [':id' => $id, ':language' => $language]
             )
         );
+    }
+
+    public static function optionNumbers(): array
+    {
+        return [
+            'blank' => [
+                ['products_options_length' => '', 'products_options_size' => '', 'products_options_comment_position' => ''],
+                ['products_options_length' => 32, 'products_options_size' => 32, 'products_options_comment_position' => 0],
+            ],
+            'entered' => [
+                ['products_options_length' => '120', 'products_options_size' => '45', 'products_options_comment_position' => '1'],
+                ['products_options_length' => 120, 'products_options_size' => 45, 'products_options_comment_position' => 1],
+            ],
+        ];
     }
 }

@@ -22,14 +22,17 @@ if (!empty($action)) {
     case 'save':
       $db_filename = zen_sanitize_download_filename($_POST['products_attributes_filename']);
       $db_filename = zen_limit_image_filename($db_filename, TABLE_PRODUCTS_ATTRIBUTES_DOWNLOAD, 'products_attributes_filename');
+      // A blank box gets the store's default. A count of 0 would block the download, unless the days are 0 as well.
+      $max_days = trim($_POST['products_attributes_maxdays']) === '' ? zen_config('DOWNLOAD_MAX_DAYS') : $_POST['products_attributes_maxdays'];
+      $max_count = trim($_POST['products_attributes_maxcount']) === '' ? zen_config('DOWNLOAD_MAX_COUNT') : $_POST['products_attributes_maxcount'];
       $sql = "UPDATE " . TABLE_PRODUCTS_ATTRIBUTES_DOWNLOAD . "
               SET products_attributes_filename=:filename:,
                   products_attributes_maxdays=:maxdays:,
                   products_attributes_maxcount=:maxcount:
               WHERE products_attributes_id = " . (int)$_GET['padID'];
       $sql = $db->bindVars($sql, ':filename:', $db_filename, 'string');
-      $sql = $db->bindVars($sql, ':maxdays:', $_POST['products_attributes_maxdays'], 'integer');
-      $sql = $db->bindVars($sql, ':maxcount:', $_POST['products_attributes_maxcount'], 'integer');
+      $sql = $db->bindVars($sql, ':maxdays:', $max_days, 'integer');
+      $sql = $db->bindVars($sql, ':maxcount:', $max_count, 'integer');
       $db->Execute($sql);
       zen_record_admin_activity('Downloads-manager details added/updated for ' . $_POST['products_attributes_filename'], 'info');
       zen_redirect(zen_href_link(FILENAME_DOWNLOADS_MANAGER, ($currentPage != 0 ? 'page=' . $currentPage . '&' : '') . 'padID=' . (int)$_GET['padID']));
