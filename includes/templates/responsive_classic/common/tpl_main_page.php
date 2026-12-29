@@ -151,7 +151,7 @@ if (!$flag_disable_left) {
 }
 ?>
 
-  <div class="<?php echo 'col' . $center_column_width; ?>">
+  <div class="<?php echo 'col' . $center_column_width; ?>" role="main">
 
 <!-- bof  breadcrumb -->
 <?php if (!$breadcrumb->isEmpty() && ($tplSetting->DEFINE_BREADCRUMB_STATUS === '1' || ($tplSetting->DEFINE_BREADCRUMB_STATUS === '2' && !$this_is_home_page))) { ?>
