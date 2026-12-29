@@ -672,8 +672,15 @@ class TestFrameworkRunnersTest extends TestCase
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $dryLines = array_values(array_filter($output, static fn (string $line): bool => str_starts_with($line, 'DRY   ')));
         $this->assertContains('DRY   [worker 1] not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAccountPagesTest.php', $dryLines);
-        $this->assertContains('DRY   [worker 2] not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAuthLifecycleTest.php', $dryLines);
         $this->assertGreaterThan(2, count($dryLines));
+
+        /**
+         * Files are handed out in turn, so the worker alternates between 1 and 2 down the list,
+         * whichever admin test files exist.
+         */
+        foreach ($dryLines as $index => $line) {
+            $this->assertStringStartsWith('DRY   [worker ' . (($index % 2) + 1) . '] ', $line, 'The workers did not take turns at line ' . ($index + 1));
+        }
     }
 
     public function testParallelFeatureAggregateDryRunSkipsStorefrontForAdminOnlyFilter(): void
@@ -1125,11 +1132,12 @@ BASH
     {
         $script = $this->rootPath . '/not_for_release/testFramework/run-parallel-storefront-feature-tests.sh';
         $command = sprintf(
-            'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_HOST=%s bash %s --filter %s',
+            'ZC_TEST_ENV_FILE=%s ZC_TEST_DB_BASE_NAME=%s ZC_TEST_DB_WORKERS=%s ZC_TEST_DB_HOST=%s ZC_TEST_DB_USER=%s bash %s --filter %s',
             escapeshellarg('/dev/null'),
             escapeshellarg('db_local'),
             escapeshellarg('2'),
             escapeshellarg('invalid-host-for-tests'),
+            escapeshellarg('root'),
             escapeshellarg($script),
             escapeshellarg('SearchInProcessTest')
         );

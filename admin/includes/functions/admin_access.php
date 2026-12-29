@@ -149,6 +149,23 @@ function zen_is_superuser(): bool
 }
 
 /**
+ * Admin pages that only a superuser may use, as page key => page filename. Each one lets its user make themselves a
+ * superuser (managing admin accounts or profiles, running arbitrary SQL, or writing PHP that the storefront runs), so
+ * these pages are refused to everyone else, never granted to a profile and never shown on a non-superuser's menu.
+ * @since ZC v2.2.3
+ */
+function zen_get_superuser_only_pages(): array
+{
+    return [
+        'users' => FILENAME_USERS,
+        'profiles' => FILENAME_PROFILES,
+        'sqlPatch' => FILENAME_SQLPATCH,
+        'definePagesEditor' => FILENAME_DEFINE_PAGES_EDITOR,
+        'developersToolKit' => FILENAME_DEVELOPERS_TOOL_KIT,
+    ];
+}
+
+/**
  * Get array of registered admin users
  * @param ?int $limit
  * @return array of Admin Users
@@ -377,6 +394,82 @@ function zen_read_user(string $name): bool|array
 }
 
 /**
+ * Record a failed admin login attempt and apply the login-slamming lockout.
+ *
+ * Called by every path that accepts an admin password, so that a failure on one of them
+ * counts towards the lockout on all of them.
+ *
+ * @return bool whether this attempt resulted in a slamming-lockout
+ * @since ZC v2.2.3
+ */
+function zen_record_admin_login_failure(string $admin_name, false|array $admin_user_info): bool
+{
+    if (!isset($_SESSION['login_attempt'])) {
+        $_SESSION['login_attempt'] = 0;
+    }
+    $_SESSION['login_attempt']++;
+
+    $admin_login_lockout_timer = (int)ADMIN_LOGIN_LOCKOUT_TIMER;
+    $admin_login_lockout_limit = (int)ADMIN_LOGIN_LOCKOUT_LIMIT;
+    $admin_login_slamming_threshold = (int)ADMIN_LOGIN_SLAMMING_THRESHOLD;
+
+    global $db;
+    if ($admin_user_info !== false) {
+        $sql = "UPDATE " . TABLE_ADMIN . " SET failed_logins = failed_logins + 1, last_failed_attempt = now(), last_failed_ip = :ip: WHERE admin_name = :adminname: ";
+        $sql = $db->bindVars($sql, ':adminname:', $admin_name, 'stringIgnoreNull');
+        $sql = $db->bindVars($sql, ':ip:', $_SERVER['REMOTE_ADDR'], 'string');
+        $db->Execute($sql, 1);
+
+        if (
+            ($_SESSION['login_attempt'] >= $admin_login_slamming_threshold || $admin_user_info['failed_logins'] >= $admin_login_slamming_threshold)
+            && !empty($admin_user_info['admin_email'])
+            && ADMIN_SWITCH_SEND_LOGIN_FAILURE_EMAILS === 'Yes'
+        ) {
+            $multiple_login_failure_message = sprintf(TEXT_EMAIL_MULTIPLE_LOGIN_FAILURES, $admin_login_lockout_limit, $admin_login_lockout_timer / 60, $_SERVER['REMOTE_ADDR']);
+
+            $html_msg['EMAIL_CUSTOMERS_NAME'] = $admin_user_info['admin_name'];
+            $html_msg['EMAIL_MESSAGE_HTML'] = $multiple_login_failure_message;
+            zen_mail(
+                $admin_user_info['admin_name'],
+                $admin_user_info['admin_email'],
+                TEXT_EMAIL_SUBJECT_LOGIN_FAILURES,
+                $multiple_login_failure_message,
+                zen_config('STORE_NAME'),
+                zen_config('EMAIL_FROM'),
+                $html_msg,
+                'no_archive'
+            );
+
+            zen_record_admin_activity($multiple_login_failure_message, 'warning');
+        }
+    }
+
+    $in_slamming_lockout = $_SESSION['login_attempt'] > $admin_login_lockout_limit || ($admin_user_info !== false && $admin_user_info['failed_logins'] > $admin_login_lockout_limit);
+    if ($in_slamming_lockout === false) {
+        sleep(4);
+    } else {
+        $sql = "UPDATE " . TABLE_ADMIN . " SET lockout_expires = " . (time() + $admin_login_lockout_timer) . " WHERE admin_name = :adminname: ";
+        $sql = $db->bindVars($sql, ':adminname:', $admin_name, 'stringIgnoreNull');
+        $db->Execute($sql, 1);
+
+        /**
+         * Destroy and then restart the session so that the session-based copy of
+         * the login-attempt counter remains.  That value is also used by the
+         * password_forgotten.php script.
+         */
+        $login_attempts = (int)max($_SESSION['login_attempt'], ($admin_user_info['failed_logins'] ?? 0));
+        zen_session_destroy();
+        zen_session_start();
+        $_SESSION['login_attempt'] = $login_attempts;
+
+        zen_record_admin_activity('Too many login failures. Account locked for ' . $admin_login_lockout_timer / 60 . ' minutes', 'warning');
+        sleep(15);
+    }
+
+    return $in_slamming_lockout;
+}
+
+/**
  * Verify login according to security requirements
  *
  * Note: ADMIN_LOGIN_LOCKOUT_TIMER and ADMIN_LOGIN_LOCKOUT_LIMIT are defined in
@@ -386,80 +479,6 @@ function zen_read_user(string $name): bool|array
  */
 function zen_validate_user_login(string $admin_name, string $admin_pass): array
 {
-    /**
-     * An anonymous function (i.e. known only to zen_validate_user_login) that checks
-     * for and handles the login-slamming lockout for the admin.
-     *
-     * Returns a boolean indicator as to whether the current login attempt has
-     * resulted in a slamming-lockout.
-     */
-    $inSlammingLockout = function(string $admin_name, false|array $admin_user_info): bool
-    {
-        if (!isset($_SESSION['login_attempt'])) {
-            $_SESSION['login_attempt'] = 0;
-        }
-        $_SESSION['login_attempt']++;
-
-        $admin_login_lockout_timer = (int)ADMIN_LOGIN_LOCKOUT_TIMER;
-        $admin_login_lockout_limit = (int)ADMIN_LOGIN_LOCKOUT_LIMIT;
-        $admin_login_slamming_threshold = (int)ADMIN_LOGIN_SLAMMING_THRESHOLD;
-
-        global $db;
-        if ($admin_user_info !== false) {
-            $sql = "UPDATE " . TABLE_ADMIN . " SET failed_logins = failed_logins + 1, last_failed_attempt = now(), last_failed_ip = :ip: WHERE admin_name = :adminname: ";
-            $sql = $db->bindVars($sql, ':adminname:', $admin_name, 'stringIgnoreNull');
-            $sql = $db->bindVars($sql, ':ip:', $_SERVER['REMOTE_ADDR'], 'string');
-            $db->Execute($sql, 1);
-
-            if (
-                ($_SESSION['login_attempt'] >= $admin_login_slamming_threshold || $admin_user_info['failed_logins'] >= $admin_login_slamming_threshold)
-                && !empty($admin_user_info['admin_email'])
-                && ADMIN_SWITCH_SEND_LOGIN_FAILURE_EMAILS === 'Yes'
-            ) {
-                $multiple_login_failure_message = sprintf(TEXT_EMAIL_MULTIPLE_LOGIN_FAILURES, $admin_login_lockout_limit, $admin_login_lockout_timer / 60, $_SERVER['REMOTE_ADDR']);
-
-                $html_msg['EMAIL_CUSTOMERS_NAME'] = $admin_user_info['admin_name'];
-                $html_msg['EMAIL_MESSAGE_HTML'] = $multiple_login_failure_message;
-                zen_mail(
-                    $admin_user_info['admin_name'],
-                    $admin_user_info['admin_email'],
-                    TEXT_EMAIL_SUBJECT_LOGIN_FAILURES,
-                    $multiple_login_failure_message,
-                    zen_config('STORE_NAME'),
-                    zen_config('EMAIL_FROM'),
-                    $html_msg,
-                    'no_archive'
-                );
-
-                zen_record_admin_activity($multiple_login_failure_message, 'warning');
-            }
-        }
-
-        $in_slamming_lockout = $_SESSION['login_attempt'] > $admin_login_lockout_limit || ($admin_user_info !== false && $admin_user_info['failed_logins'] > $admin_login_lockout_limit);
-        if ($in_slamming_lockout === false) {
-            sleep(4);
-        } else {
-            $sql = "UPDATE " . TABLE_ADMIN . " SET lockout_expires = " . (time() + $admin_login_lockout_timer) . " WHERE admin_name = :adminname: ";
-            $sql = $db->bindVars($sql, ':adminname:', $admin_name, 'stringIgnoreNull');
-            $db->Execute($sql, 1);
-
-            /**
-             * Destroy and then restart the session so that the session-based copy of
-             * the login-attempt counter remains.  That value is also used by the
-             * password_forgotten.php script.
-             */
-            $login_attempts = (int)max($_SESSION['login_attempt'], ($admin_user_info['failed_logins'] ?? 0));
-            zen_session_destroy();
-            zen_session_start();
-            $_SESSION['login_attempt'] = $login_attempts;
-
-            zen_record_admin_activity('Too many login failures. Account locked for ' . $admin_login_lockout_timer / 60 . ' minutes', 'warning');
-            sleep(15);
-        }
-
-        return $in_slamming_lockout;
-    };
-
     global $db;
     $camefrom = $_GET['camefrom'] ?? FILENAME_DEFAULT;
     $error = false;
@@ -477,7 +496,7 @@ function zen_validate_user_login(string $admin_name, string $admin_pass): array
         $message = ERROR_WRONG_LOGIN;
         zen_record_admin_activity(TEXT_ERROR_FAILED_ADMIN_LOGIN_FOR_USER . ' ' . $admin_name, 'warning');
 
-        if ($inSlammingLockout($admin_name, $result) === true) {
+        if (zen_record_admin_login_failure($admin_name, $result) === true) {
             $redirect = zen_href_link(FILENAME_LOGIN);
         }
         return [$error, $expired, $message, $redirect];
@@ -492,7 +511,7 @@ function zen_validate_user_login(string $admin_name, string $admin_pass): array
             $message = ERROR_SECURITY_ERROR; // account locked. Simply give generic error, since otherwise we alert that the account name is correct
             zen_record_admin_activity(TEXT_ERROR_ATTEMPTED_TO_LOG_IN_TO_LOCKED_ACCOUNT . ' ' . $admin_name, 'warning');
 
-            if ($inSlammingLockout($admin_name, $result) === true) {
+            if (zen_record_admin_login_failure($admin_name, $result) === true) {
                 $redirect = zen_href_link(FILENAME_LOGIN);
             }
             return [$error, $expired, $message, $redirect];
@@ -555,7 +574,7 @@ function zen_validate_user_login(string $admin_name, string $admin_pass): array
     }
 
     if ($error === true) {
-        if ($inSlammingLockout($admin_name, $result) === true) {
+        if (zen_record_admin_login_failure($admin_name, $result) === true) {
             $redirect = zen_href_link(FILENAME_LOGIN);
         }
         return [$error, $expired, $message, $redirect];
@@ -732,41 +751,58 @@ function zen_validate_pwd_reset_request(string $admin_name, string $adm_old_pwd,
     $result = zen_read_user($admin_name);
     if (empty($result) || $admin_name !== $result['admin_name']) {
         $errors[] = ERROR_WRONG_LOGIN;
+        zen_record_admin_activity(TEXT_ERROR_FAILED_ADMIN_LOGIN_FOR_USER . ' ' . $admin_name, 'warning');
+        if (zen_record_admin_login_failure($admin_name, $result) === true) {
+            zen_redirect(zen_href_link(FILENAME_LOGIN, '', 'SSL'));
+        }
         return $errors;
     }
     if ($result['lockout_expires'] > time()) {
-        $errors[] = ERROR_SECURITY_ERROR;
+        // account locked. Same error as any other failure, since otherwise we confirm that the account name is correct
+        $errors[] = ERROR_WRONG_LOGIN;
+        zen_record_admin_activity(TEXT_ERROR_ATTEMPTED_TO_LOG_IN_TO_LOCKED_ACCOUNT . ' ' . $admin_name, 'warning');
+        if (zen_record_admin_login_failure($admin_name, $result) === true) {
+            zen_redirect(zen_href_link(FILENAME_LOGIN, '', 'SSL'));
+        }
         return $errors;
     }
     // if entered password doesn't match current password, check for reset token
     if (!zen_validate_password($adm_old_pwd, $result['admin_pass'])) {
+        $credential_accepted = false;
         if (!empty($result['reset_token'])) {
-            [$expired_token, $token] = explode('}', $result['reset_token']);
-            if ($expired_token > 0) {
-                if ($expired_token <= time()) {
-                    // reset the reset_token field to blank, since token has expired
+            $token_parts = explode('}', $result['reset_token']);
+            $expired_token = (int)($token_parts[0] ?? 0);
+            $token = (string)($token_parts[1] ?? '');
+            if ($expired_token > 0 && $expired_token <= time()) {
+                // reset the reset_token field to blank, since token has expired
+                $sql = "UPDATE " . TABLE_ADMIN . " SET reset_token = '' WHERE admin_name = :adminname: ";
+                $sql = $db->bindVars($sql, ':adminname:', $admin_name, 'stringIgnoreNull');
+                $db->Execute($sql);
+            } elseif ($expired_token > 0 && zen_validate_password($adm_old_pwd, $token)) {
+                // temporary password is good, so attempt to reset using new password
+                $credential_accepted = true;
+                $moreErrors = zen_reset_password($result['admin_id'], $adm_new_pwd, $adm_conf_pwd);
+                if (count($moreErrors)) {
+                    $errors = array_merge($errors, $moreErrors);
+                } else {
+                    // password change was accepted, so reset token
                     $sql = "UPDATE " . TABLE_ADMIN . " SET reset_token = '' WHERE admin_name = :adminname: ";
                     $sql = $db->bindVars($sql, ':adminname:', $admin_name, 'stringIgnoreNull');
-                    $db->Execute($sql);
-                } else { // if we have a token and it hasn't expired, check password against token
-                    if (!zen_validate_password($adm_old_pwd, $token)) {
-                        $errors[] = ERROR_WRONG_LOGIN;
-                    } else { // temporary password is good, so attempt to reset using new password
-                        $moreErrors = zen_reset_password($result['admin_id'], $adm_new_pwd, $adm_conf_pwd);
-                        if (count($moreErrors)) {
-                            $errors = array_merge($errors, $moreErrors);
-                        } else {
-                            // password change was accepted, so reset token
-                            $sql = "UPDATE " . TABLE_ADMIN . " SET reset_token = '' WHERE admin_name = :adminname: ";
-                            $sql = $db->bindVars($sql, ':adminname:', $admin_name, 'stringIgnoreNull');
-                            $db->Execute($sql, 1);
-                        }
-                    }
+                    $db->Execute($sql, 1);
                 }
             }
-        } else {
-            // There is no reset-token on file, so the Old Password simply did not match.
+        }
+        /**
+         * Neither the current password nor a live reset token matched. This form takes an
+         * admin password, so a failure here counts towards the same lockout the login form
+         * applies, and reports the same way in every case.
+         */
+        if ($credential_accepted === false) {
             $errors[] = ERROR_WRONG_LOGIN;
+            zen_record_admin_activity(TEXT_ERROR_FAILED_ADMIN_LOGIN_FOR_USER . ' ' . $admin_name, 'warning');
+            if (zen_record_admin_login_failure($admin_name, $result) === true) {
+                zen_redirect(zen_href_link(FILENAME_LOGIN, '', 'SSL'));
+            }
         }
     } else { // password matched, so proceed with reset
         $moreErrors = zen_reset_password($result['admin_id'], $adm_new_pwd, $adm_conf_pwd);
@@ -1028,6 +1064,9 @@ function zen_insert_pages_into_profile($profile_id, array $pages): void
     }
 
     foreach ($pages as $page) {
+        if (isset(zen_get_superuser_only_pages()[$page])) {
+            continue;
+        }
         $sql = "INSERT INTO " . TABLE_ADMIN_PAGES_TO_PROFILES . "
                 SET page_key=:page:,
                     profile_id=:profileId:";
@@ -1061,6 +1100,9 @@ function zen_get_admin_menu_for_user(): array
         $sql = $db->bindVars($sql, ':user:', $_SESSION['admin_id'], 'integer');
         $result = $db->Execute($sql);
         foreach ($result as $row) {
+            if (isset(zen_get_superuser_only_pages()[$row['page_key']])) {
+                continue;
+            }
             if (defined($row['pageName']) && defined($row['main_page'])) {
                 $retVal[$row['menu_key']][$row['page_key']] = [
                     'name' => constant($row['pageName']),

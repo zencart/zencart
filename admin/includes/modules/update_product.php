@@ -145,7 +145,8 @@ if (isset($_POST['edit']) && $_POST['edit'] === 'edit') {
 
         // Insert each additional image
         foreach ($additional_images as $sort_order => $img) {
-            if (!empty($img)) {
+            // only names of image files already uploaded into the images directory, as the preview step sends
+            if (!empty($img) && is_string($img) && zen_get_catalog_image_file($img) !== false) {
                 $db->Execute(
                     "INSERT INTO " . TABLE_PRODUCTS_ADDITIONAL_IMAGES . " (products_id, additional_image, sort_order)
                  VALUES (" . (int)$products_id . ", '" . zen_db_input($img) . "', " . (int)$next_sort_order . ")"
@@ -176,8 +177,8 @@ if (isset($_POST['edit']) && $_POST['edit'] === 'edit') {
 
                 // delete file if not used by another product
                 if ($img_to_delete->RecordCount() < 1) {
-                    $img_file = DIR_FS_CATALOG_IMAGES . $img_name;
-                    if (file_exists($img_file)) {
+                    $img_file = zen_get_catalog_image_file($img_name);
+                    if ($img_file !== false) {
                         @unlink($img_file);
                     }
                 } else {

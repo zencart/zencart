@@ -64,23 +64,11 @@ if (isset($_GET['gv_no'])) {
   zen_redirect(zen_href_link(FILENAME_DEFAULT));
 }
 if (!$error) {
-  // Update redeem status
-  $gv_query = "INSERT INTO  " . TABLE_COUPON_REDEEM_TRACK . "(coupon_id, customer_id, redeem_date, redeem_ip)
-               VALUES (:couponID, :customersID, now(), :remoteADDR)";
-
-  $gv_query = $db->bindVars($gv_query, ':customersID', $_SESSION['customer_id'], 'integer');
-  $gv_query = $db->bindVars($gv_query, ':couponID', $coupon->fields['coupon_id'], 'integer');
-  $gv_query = $db->bindVars($gv_query, ':remoteADDR', zen_get_ip_address(), 'string');
-  $db->Execute($gv_query);
-
-  $gv_update = "UPDATE " . TABLE_COUPONS . "
-                SET coupon_active = 'N'
-                WHERE coupon_id = :couponID";
-
-  $gv_update = $db->bindVars($gv_update, ':couponID', $coupon->fields['coupon_id'], 'integer');
-  $db->Execute($gv_update);
-
-  zen_gv_account_update($_SESSION['customer_id'], $_SESSION['gv_id']);
+  // checks again under a lock on the GV, so simultaneous requests can't redeem it more than once
+  if (!zen_gv_redeem((int)$coupon->fields['coupon_id'], (int)$_SESSION['customer_id'])) {
+    $error = true;
+    $message = TEXT_INVALID_GV;
+  }
   $_SESSION['gv_id'] = '';
 }
 
