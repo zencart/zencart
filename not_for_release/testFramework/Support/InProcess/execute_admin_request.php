@@ -22,7 +22,7 @@ if (!is_array($payload)) {
     exit(1);
 }
 
-require $payload['root_cwd'] . 'vendor/autoload.php';
+$composerLoader = require $payload['root_cwd'] . 'vendor/autoload.php';
 require_once $payload['root_cwd'] . 'not_for_release/testFramework/Support/configs/runtime_config.php';
 
 $normalizeProcessLocale = static function (): void {
@@ -83,6 +83,16 @@ $request = new FeatureRequest(
 $entrypoint = $payload['entrypoint'];
 $documentRoot = rtrim($payload['document_root'], '/');
 $adminInfo = zc_test_config_admin_directory($documentRoot);
+
+/**
+ * A real admin has no Composer autoloader. Here, Composer's classmap would supply the catalog version of
+ * the classes that exist in both includes/classes and admin/includes/classes, so point it at the admin ones.
+ */
+$composerLoader->addClassMap([
+    'messageStack' => $adminInfo['path'] . 'includes/classes/message_stack.php',
+    'splitPageResults' => $adminInfo['path'] . 'includes/classes/split_page_results.php',
+]);
+
 $capturedHeaders = [];
 
 $normalizeHeaders = static function (array $headers): array {

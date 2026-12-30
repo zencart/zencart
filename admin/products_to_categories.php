@@ -392,8 +392,7 @@ if (!empty($action)) {
                     if ($current_category_id === (int)$new_categories_sort_array[$i]) { // is the product still linked to the displayed category?
                         $verify_current_category_id = true;
                     }
-
-                    $db->Execute("INSERT INTO " . TABLE_PRODUCTS_TO_CATEGORIES . " (products_id, categories_id) VALUES (" . $products_filter . ", " . (int)$new_categories_sort_array[$i] . ")");
+                    zen_link_product_to_category($products_filter, (int)$new_categories_sort_array[$i]);
                 }
             }
             // recalculate price based on new master_categories_id
@@ -427,7 +426,7 @@ if (empty($_SESSION['hide_linked_categories'])) {
     $target_subcategory_count = count($categories_info);
     $max_input_vars = @ini_get("max_input_vars");
     if ($target_subcategory_count > $max_input_vars) { //warning when in excess of POST limit
-        $messageStack->add(sprintf(WARNING_MAX_INPUT_VARS_LIMIT, $target_subcategory_count, $max_input_vars, 'caution'));
+        $messageStack->add(sprintf(WARNING_MAX_INPUT_VARS_LIMIT, $target_subcategory_count, $max_input_vars), 'caution');
     }
 }
 ?>

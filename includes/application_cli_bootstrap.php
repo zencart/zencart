@@ -27,7 +27,8 @@ if (!defined('IS_ADMIN_FLAG')) {
     define('IS_ADMIN_FLAG', false);
 }
 
-$catalogRoot = preg_replace('#/includes/$#', '/', realpath(__DIR__) . '/');
+// realpath() returns backslash separators on Windows; normalise so the '/includes/' suffix is stripped there too.
+$catalogRoot = preg_replace('#/includes/$#', '/', str_replace(DIRECTORY_SEPARATOR, '/', realpath(__DIR__)) . '/');
 $includesRoot = $catalogRoot . 'includes/';
 /**
  * @param string[] $configureFiles

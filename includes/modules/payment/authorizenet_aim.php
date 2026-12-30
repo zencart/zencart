@@ -593,7 +593,7 @@ class authorizenet_aim extends base {
    */
   function get_error() {
     $error = array('title' => MODULE_PAYMENT_AUTHORIZENET_AIM_TEXT_ERROR,
-                   'error' => stripslashes(urldecode($_GET['error'])));
+                   'error' => htmlspecialchars(stripslashes((string)($_GET['error'] ?? '')), ENT_QUOTES, CHARSET, false));
     return $error;
   }
   /**

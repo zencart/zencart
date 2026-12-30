@@ -51,6 +51,8 @@ return [
 ];
 ```
 
+Optional `minZcVersion` (for example `'minZcVersion' => '2.2.0'`) is the oldest Zen Cart a plugin version supports. The Plugin Manager refuses to install or upgrade it on anything older, before any installer runs, so it works for plugins without a `ScriptedInstaller` too. Use `X.Y` or `X.Y.Z`, optionally with a leading `v`. Pre-release builds (`-dev`, `-alpha`, `-beta`, `-rc`) count as their release, so `3.0.0` is met by `3.0.0-dev`. A value that is not a version blocks the install and says so. Do not use `zcVersions` for this: it is informational, is not enforced, and is often left empty. A plugin with a condition more specific than a floor can call `meetsMinimumZcVersion()` from its own `validateInstall()` / `validateUpgrade()`.
+
 ## Installers
 
 - Installation scripts live in `zc_plugins/<unique_key>/<version>/Installer/`. They must be idempotent, i.e. self-upgrading across missing updates from prior versions.

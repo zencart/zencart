@@ -15,5 +15,6 @@ parameters:
         -
             identifier: include.fileNotFound
             message: '#Path in include\(\) "(\.\./)?includes/local/configure\.php" is not a file or it does not exist\.#'
+            reportUnmatched: false
 
 

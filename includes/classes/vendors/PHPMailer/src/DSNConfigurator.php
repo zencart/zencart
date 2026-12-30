@@ -46,7 +46,7 @@ class DSNConfigurator
         static $configurator = null;
 
         if (null === $configurator) {
-            $configurator = new DSNConfigurator();
+            $configurator = new self();
         }
 
         return $configurator->configure(new PHPMailer($exceptions), $dsn);
@@ -54,6 +54,9 @@ class DSNConfigurator
 
     /**
      * Configure PHPMailer instance with DSN string.
+     * Warning: *all* PHPMailer properties can be set through this mechanism,
+     * including those that have security consequences, so do not use
+     * user-provided DSN strings without strict validation of all parameters.
      *
      * @param PHPMailer $mailer PHPMailer instance
      * @param string    $dsn    DSN
@@ -96,12 +99,12 @@ class DSNConfigurator
     /**
      * Apply configuration to mailer.
      *
-     * @param PHPMailer $mailer PHPMailer instance
-     * @param array     $config Configuration
+     * @param PHPMailer            $mailer PHPMailer instance
+     * @param array<string, mixed> $config Configuration
      *
      * @throws Exception If scheme is invalid
      */
-    private function applyConfig(PHPMailer $mailer, $config)
+    private function applyConfig(PHPMailer $mailer, array $config)
     {
         switch ($config['scheme']) {
             case 'mail':
@@ -133,12 +136,10 @@ class DSNConfigurator
     }
 
     /**
-     * Configure SMTP.
-     *
-     * @param PHPMailer $mailer PHPMailer instance
-     * @param array     $config Configuration
+     * @param PHPMailer            $mailer PHPMailer instance
+     * @param array<string, mixed> $config Configuration
      */
-    private function configureSMTP($mailer, $config)
+    private function configureSMTP(PHPMailer $mailer, array $config)
     {
         $isSMTPS = 'smtps' === $config['scheme'];
 
@@ -157,21 +158,19 @@ class DSNConfigurator
         $mailer->SMTPAuth = isset($config['user']) || isset($config['pass']);
 
         if (isset($config['user'])) {
-            $mailer->Username = $config['user'];
+            $mailer->Username = rawurldecode($config['user']);
         }
 
         if (isset($config['pass'])) {
-            $mailer->Password = $config['pass'];
+            $mailer->Password = rawurldecode($config['pass']);
         }
     }
 
     /**
-     * Configure options.
-     *
      * @param PHPMailer $mailer  PHPMailer instance
      * @param array     $options Options
      *
-     * @throws Exception If option is unknown
+     * @throws Exception If option is unknown, or a boolean option has an invalid value
      */
     private function configureOptions(PHPMailer $mailer, $options)
     {
@@ -179,6 +178,7 @@ class DSNConfigurator
 
         unset($allowedOptions['Mailer']);
         unset($allowedOptions['SMTPAuth']);
+        unset($allowedOptions['UseSMTPUTF8']);
         unset($allowedOptions['Username']);
         unset($allowedOptions['Password']);
         unset($allowedOptions['Hostname']);
@@ -206,10 +206,23 @@ class DSNConfigurator
                 case 'UseSendmailOptions':
                 case 'do_verp':
                 case 'DKIM_copyHeaderFields':
-                    $mailer->$key = (bool) $value;
+                    $boolean = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                    if (null === $boolean) {
+                        //Don't guess: a typo such as "ture" would otherwise silently become false
+                        throw new Exception(
+                            sprintf(
+                                'Invalid value for option "%s": "%s". Allowed values: "true", "false", "on", ' .
+                                '"off", "yes", "no", "1", "0"',
+                                $key,
+                                $value
+                            )
+                        );
+                    }
+                    $mailer->$key = $boolean;
                     break;
                 case 'Priority':
                 case 'SMTPDebug':
+                case 'Timeout':
                 case 'WordWrap':
                     $mailer->$key = (int) $value;
                     break;
@@ -235,14 +248,11 @@ class DSNConfigurator
         }
 
         $chunks = explode('?', $url);
-        if (is_array($chunks)) {
-            $result = parse_url($chunks[0]);
-            if (is_array($result)) {
-                $result['query'] = $chunks[1];
-            }
-            return $result;
+        $result = parse_url($chunks[0]);
+        if (is_array($result)) {
+            $result['query'] = $chunks[1];
         }
 
-        return false;
+        return $result;
     }
 }

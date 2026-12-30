@@ -644,7 +644,7 @@ if (!empty($action) && $order_exists === true) {
                             </tr>
                             <tr>
                                 <td><strong><?= ENTRY_EMAIL_ADDRESS ?></strong></td>
-                                <td><?= '<a href="mailto:' . $order->customer['email_address'] . '">' . $order->customer['email_address'] . '</a>' ?></td>
+                                <td><?= '<a href="mailto:' . zen_output_string_protected($order->customer['email_address']) . '">' . zen_output_string_protected($order->customer['email_address']) . '</a>' ?></td>
                             </tr>
                             <tr>
                                 <td><strong><?= TEXT_INFO_IP_ADDRESS ?></strong></td>
@@ -1146,11 +1146,12 @@ if ($show_orders_weights === true) {
 ?>
                                         <td>
 <?php
+                                                $osh_comments = $item['comments'] ?? '';
                                                 if ($first) {
-                                                     echo nl2br(zen_output_string_protected($item['comments'] ?? ''), false);
+                                                     echo !preg_match('/(<br|<p|<div|<dd|<li|<span)/i', $osh_comments) ? nl2br(zen_output_string_protected($osh_comments), false) : zen_output_string_protected($osh_comments);
                                                      $first = false;
                                                 } else {
-                                                     echo nl2br($item['comments'] ?? '', false);
+                                                     echo !preg_match('/(<br|<p|<div|<dd|<li|<span)/i', $osh_comments) ? nl2br($osh_comments, false) : $osh_comments;
                                                 }
 ?>
                                         </td>
@@ -1727,7 +1728,7 @@ if ($show_orders_weights === true) {
                                                 '</fieldset></form>' . "\n"];
 
                                         $contents[] = ['text' => '<br>' . TEXT_DATE_ORDER_CREATED . ' ' . zen_date_short($oInfo->date_purchased)];
-                                        $contents[] = ['text' => '<br>' . '<a href="' . zen_href_link(FILENAME_CUSTOMERS, 'cID=' . $oInfo->customers_id, 'NONSSL') . '">' . $oInfo->customers_email_address . '</a>' ];
+                                        $contents[] = ['text' => '<br>' . '<a href="' . zen_href_link(FILENAME_CUSTOMERS, 'cID=' . $oInfo->customers_id, 'NONSSL') . '">' . zen_output_string_protected($oInfo->customers_email_address) . '</a>' ];
                                         $contents[] = ['text' => TEXT_INFO_IP_ADDRESS . ' ' . $oInfo->ip_address];
                                         if (zen_not_null($oInfo->last_modified)) {
                                             $contents[] = ['text' => TEXT_DATE_ORDER_LAST_MODIFIED . ' ' . zen_date_short($oInfo->last_modified)];

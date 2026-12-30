@@ -45,7 +45,7 @@
 <!doctype html>
 <html <?php echo HTML_PARAMS; ?>>
 <head>
-<title><?php echo $page_title; ?></title>
+<title><?php echo zen_output_string_protected($page_title); ?></title>
 <script>
 function resize() {
   window.resizeTo(document.images[0].width + 30, document.images[0].height + 60);

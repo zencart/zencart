@@ -72,6 +72,48 @@ class AdminGiftVoucherHistoryTest extends zcInProcessFeatureTestCaseAdmin
             ->assertSee('Not Redeemed');
     }
 
+    public function testGiftVoucherHistoryAndRedemptionReportEscapeStoredValues(): void
+    {
+        $this->completeInitialAdminSetup();
+
+        $couponId = $this->insertGiftVoucherCoupon('XSS-CODE-1', '10.0000');
+        TestDb::insert('coupons_description', [
+            'coupon_id' => $couponId,
+            'language_id' => 1,
+            'coupon_name' => 'XSS voucher',
+            'coupon_description' => '',
+        ]);
+        TestDb::insert('coupon_email_track', [
+            'coupon_id' => $couponId,
+            'customer_id_sent' => 0,
+            'sent_firstname' => '<b>Evil</b>',
+            'sent_lastname' => 'Sender',
+            'emailed_to' => '"><img src=x onerror=alert(1)>',
+            'date_sent' => '2026-03-01 10:00:00',
+        ]);
+        TestDb::insert('coupon_redeem_track', [
+            'coupon_id' => $couponId,
+            'customer_id' => 0,
+            'redeem_date' => '2026-03-02 15:30:00',
+            'redeem_ip' => '<script>alert(2)</script>',
+            'order_id' => 0,
+        ]);
+
+        $history = $this->getAdmin('/admin/index.php?cmd=gv_sent&gid=' . $couponId . '&page=1')->assertOk()->content;
+
+        $this->assertStringContainsString('&lt;b&gt;Evil&lt;/b&gt; Sender', $history);
+        $this->assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $history);
+        $this->assertStringContainsString('&lt;script&gt;alert(2)&lt;/script&gt;', $history);
+        $this->assertStringNotContainsString('<b>Evil</b>', $history);
+        $this->assertStringNotContainsString('<img src=x onerror=alert(1)>', $history);
+        $this->assertStringNotContainsString('<script>alert(2)</script>', $history);
+
+        $report = $this->getAdmin('/admin/index.php?cmd=coupon_admin&action=voucherreport&cid=' . $couponId . '&reports_page=1')->assertOk()->content;
+
+        $this->assertStringContainsString('&lt;script&gt;alert(2)&lt;/script&gt;', $report);
+        $this->assertStringNotContainsString('<script>alert(2)</script>', $report);
+    }
+
     protected function insertGiftVoucherCoupon(string $couponCode, string $amount): int
     {
         return (int) TestDb::insert('coupons', [

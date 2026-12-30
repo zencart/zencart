@@ -122,6 +122,58 @@ class AddressBookManagementInProcessTest extends zcInProcessFeatureTestCaseStore
         $this->assertSame('0', (string) $remainingAddress);
     }
 
+    public function testAddressBookOffersDeleteOnlyForNonPrimaryAddresses(): void
+    {
+        $profile = $this->createCustomerAccountOrLogin('florida-basic1');
+        $customerId = $this->getCustomerIdFromEmail($profile['email_address']);
+
+        $this->assertNotNull($customerId);
+
+        $primaryId = (int) TestDb::selectValue(
+            'SELECT customers_default_address_id FROM customers WHERE customers_id = :customer_id LIMIT 1',
+            [':customer_id' => $customerId]
+        );
+
+        $secondaryId = (int) TestDb::insert('address_book', [
+            'customers_id' => $customerId,
+            'entry_firstname' => 'Second',
+            'entry_lastname' => 'Address',
+            'entry_street_address' => '456 Secondary St',
+            'entry_postcode' => '87101',
+            'entry_city' => 'Albuquerque',
+            'entry_country_id' => 223,
+            'entry_zone_id' => 42,
+            'entry_state' => '',
+            'entry_gender' => 'm',
+            'entry_company' => '',
+            'entry_suburb' => '',
+        ]);
+
+        $page = $this->getSslMainPage('address_book')
+            ->assertOk()
+            ->assertHeader('X-ZC-InProcess-Runner', 'storefront')
+            ->assertSee('(primary address)')
+            ->assertSee('Second Address');
+
+        // This customer may already have addresses from other tests, so check only the two known ones.
+        $editIds = $this->addressLinkIds($page->content, 'edit');
+        $deleteIds = $this->addressLinkIds($page->content, 'delete');
+        $this->assertContains($primaryId, $editIds);
+        $this->assertContains($secondaryId, $editIds);
+        $this->assertNotContains($primaryId, $deleteIds);
+        $this->assertContains($secondaryId, $deleteIds);
+    }
+
+    /**
+     * Address-book ids linked from the page for the given address_book_process action (edit or delete).
+     */
+    private function addressLinkIds(string $html, string $action): array
+    {
+        preg_match_all('/main_page=address_book_process(?:&amp;|&)' . $action . '=(\d+)/', $html, $matches);
+
+        return array_map('intval', $matches[1]);
+    }
+
     public function testCustomerCanEditSecondaryAddressAndSetItAsPrimary(): void
     {
         $profile = $this->createCustomerAccountOrLogin('florida-basic2');

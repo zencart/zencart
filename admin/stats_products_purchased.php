@@ -127,7 +127,7 @@ if ($start_dt === false || $start_dt->format('Y-m-d') !== $start_date
                                         AND op.orders_id = o.orders_id
                                         ORDER BY op.products_id, o.date_purchased DESC";
         }
-        $chk_orders_products_query_numrows = '';
+        $chk_orders_products_query_numrows = null;
         $chk_orders_products_split = new splitPageResults($_GET['page'], (int)zen_config('MAX_DISPLAY_SEARCH_RESULTS_REPORTS'), $chk_orders_products_query, $chk_orders_products_query_numrows);
 
         $chk_orders_products = $db->Execute($chk_orders_products_query);
@@ -202,7 +202,7 @@ if ($start_dt === false || $start_dt->format('Y-m-d') !== $start_date
                                GROUP BY op.products_id, op.products_name
                                ORDER BY products_ordered DESC, op.products_name";
 
-        $products_query_numrows = '';
+        $products_query_numrows = null;
         $products_split = new splitPageResults($_GET['page'], (int)zen_config('MAX_DISPLAY_SEARCH_RESULTS_REPORTS'), $products_query_raw, $products_query_numrows);
         $products = $db->Execute($products_query_raw);
         ?>

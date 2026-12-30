@@ -10,6 +10,13 @@
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
+
+// Included by home.php after application_top.php has run the admin login check.
+// admin/index.php can also load this file by name, skipping that check, so require a logged-in admin.
+if (empty($_SESSION['admin_id'])) {
+    die('Illegal Access');
+}
+
 $currencies ??= new currencies();
 
 // make sure Dashboard Layout Config exists
