@@ -10,10 +10,9 @@ use Tests\Support\zcUnitTestCase;
 use Zencart\Templates\TemplateSelect;
 
 /**
- * getSelectableTemplates() and templateIsSelectable() lazily trigger resolveTemplates(),
- * which scans the filesystem and can INSERT 'base' records - work that belongs to the admin
- * and must never be reachable from a storefront page load. Both methods are therefore gated
- * on IS_ADMIN_FLAG.
+ * templateIsSelectable() and getUnregisteredTemplateLanguages() are used only by the admin,
+ * so both are gated on IS_ADMIN_FLAG. getSelectableTemplates() isn't: the storefront's
+ * template override needs it (see StorefrontInitTemplatesOverrideTest).
  *
  * The unit bootstrap defines IS_ADMIN_FLAG as false, so no constant juggling is needed here;
  * the admin-side behaviour is covered by TemplateSelectInheritedSettingsTest.
@@ -48,6 +47,15 @@ class TemplateSelectStorefrontAccessTest extends zcUnitTestCase
         $templateSelect = new TemplateSelect();
 
         $this->assertFalse($templateSelect->templateIsSelectable('responsive_classic'));
+    }
+
+    public function testGetUnregisteredTemplateLanguagesIsEmptyAndQueryFreeOutsideTheAdmin(): void
+    {
+        $templateSelect = new TemplateSelect();
+        $queriesAfterConstruction = $this->executeCallCount;
+
+        $this->assertSame([], $templateSelect->getUnregisteredTemplateLanguages());
+        $this->assertSame($queriesAfterConstruction, $this->executeCallCount);
     }
 
     private function makeMockDb(): \queryFactory
