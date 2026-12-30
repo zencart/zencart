@@ -229,7 +229,7 @@ class PluginManagerController extends BaseController
         $removes_unencapsulated = false;
         if ($hasMultiple) {
             foreach ($versions as $version) {
-                $checked = ($version['version'] == $firstKey);
+                $checked = ((string)$version['version'] === (string)$firstKey);
                 $removes_footnote = '';
                 if ($this->removesUnencapsulatedVersion($unique_key, $version['version']) === true) {
                     $removes_unencapsulated = true;
@@ -395,7 +395,7 @@ class PluginManagerController extends BaseController
         $this->setBoxContent('<br>' . TEXT_INFO_UPGRADE . '<br>');
         $firstKey = key($versions);
         foreach ($versions as $version) {
-            $checked = ($version == $firstKey);
+            $checked = ((string)$version === (string)$firstKey);
             $this->setBoxContent('<br><label class="radio-inline">' . zen_draw_radio_field('version', $version, $checked) . $version);
         }
 
