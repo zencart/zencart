@@ -115,7 +115,7 @@ $upperMenuArray['admin-account-link'] = [
 ];
 $upperMenuArray['version-info-link'] = [
     'a' => zen_href_link(FILENAME_SERVER_INFO),
-    'title' => HEADER_TITLE_VERSION,
+    'title' => BOX_TOOLS_SERVER_INFO,
     'icon' => 'fa-server',
     'enabled' => true,
 ];
@@ -226,8 +226,8 @@ if (!empty($upperMenuOverrideArray) && is_array($upperMenuOverrideArray)) {
 
                     <?php if (check_page(FILENAME_SERVER_INFO, '') && (basename($PHP_SELF) === FILENAME_SERVER_INFO . '.php' || $upperMenuArray['version-indicator-icon']['enabled'] ?? false)) { ?>
                     <li class="dropdown" id="nav-version-info">
-                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" title="<?= HEADER_TITLE_VERSION ?>">
-                            <i id="versionCheckPill" class="fa fa-server"></i> <span class="visible-xs-inline"> <?= HEADER_TITLE_VERSION ?></span>
+                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" title="<?= BOX_TOOLS_SERVER_INFO ?>">
+                            <i id="versionCheckPill" class="fa fa-server"></i> <span class="visible-xs-inline"> <?= BOX_TOOLS_SERVER_INFO ?></span>
                             <span id="versionCheckNotifyBadge" class="badge-notify" style="display:none"></span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-right">
