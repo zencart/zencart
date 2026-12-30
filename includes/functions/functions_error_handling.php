@@ -64,14 +64,55 @@ function zen_debug_error_handler($errno, $errstr, $errfile, $errline)
         $last_log_suffix = $this_log_suffix;
     }
 
-    ob_start();
-    debug_print_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
-    $backtrace = ob_get_contents();
-    ob_end_clean();
-    // The following line removes the call to this zen_debug_error_handler function (as it's not relevant)
-    $backtrace = preg_replace ('/^#0\s+' . __FUNCTION__ . "[^\n]*\n/", '', $backtrace, 1);
-    if (!empty($backtrace)) {
-        $backtrace = PHP_EOL . rtrim($backtrace);
+    /**
+     * Per location (type, file, line): log the first few occurrences in full. Past that, log each new
+     * message once without a backtrace, up to a second limit; count the rest and report the count once
+     * at shutdown (see zen_debug_error_handler_report_repeats). Without this, a warning inside runaway
+     * recursion writes a backtrace one frame longer per call. Fatal errors are always logged.
+     */
+    $repeat_limit = defined('DEBUG_LOG_REPEAT_LIMIT') ? (int)DEBUG_LOG_REPEAT_LIMIT : 10;
+    $distinct_limit = defined('DEBUG_LOG_DISTINCT_MESSAGE_LIMIT') ? (int)DEBUG_LOG_DISTINCT_MESSAGE_LIMIT : 50;
+    $include_backtrace = true;
+    if ($error_type !== 'Fatal error' && $repeat_limit > 0) {
+        $repeats = &zen_debug_error_handler_repeats();
+        $location_key = $errno . '|' . $errfile . '|' . $errline;
+        if (!isset($repeats[$location_key])) {
+            $repeats[$location_key] = ['count' => 0, 'distinct_logged' => 0, 'skipped' => 0, 'messages' => [], 'error_type' => $error_type, 'errfile' => $errfile, 'errline' => $errline];
+        }
+        $location = &$repeats[$location_key];
+        $location['count']++;
+        $message_key = md5($errstr);
+        $is_new_message = !isset($location['messages'][$message_key]);
+        if ($location['count'] > $repeat_limit) {
+            $include_backtrace = false;
+            if (!$is_new_message || $location['distinct_logged'] >= $distinct_limit) {
+                $location['skipped']++;
+                $location['logfile'] = $GLOBALS['debug_logfile_path'];
+                if ($location['skipped'] === 1) {
+                    register_shutdown_function('zen_debug_error_handler_report_repeats');
+                }
+                return true;
+            }
+            $location['distinct_logged']++;
+        }
+        $location['messages'][$message_key] = true;
+    }
+
+    $backtrace = '';
+    if ($include_backtrace) {
+        $max_frames = defined('DEBUG_LOG_BACKTRACE_MAX_FRAMES') ? (int)DEBUG_LOG_BACKTRACE_MAX_FRAMES : 50;
+        ob_start();
+        debug_print_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, $max_frames > 0 ? $max_frames + 1 : 0);
+        $backtrace = ob_get_contents();
+        ob_end_clean();
+        // The following line removes the call to this zen_debug_error_handler function (as it's not relevant)
+        $backtrace = preg_replace ('/^#0\s+' . __FUNCTION__ . "[^\n]*\n/", '', $backtrace, 1);
+        if ($max_frames > 0 && substr_count($backtrace, "\n") > $max_frames) {
+            $backtrace = implode("\n", array_slice(explode("\n", $backtrace), 0, $max_frames)) . "\n#... backtrace truncated after $max_frames frames";
+        }
+        if (!empty($backtrace)) {
+            $backtrace = PHP_EOL . rtrim($backtrace);
+        }
     }
     $language_info = ', Language id ' . ($_SESSION['languages_id'] ?? 'not set');
     $message = date('[d-M-Y H:i:s e]') . ' Request URI: ' . ($_SERVER['REQUEST_URI'] ?? 'not set') . ', IP address: ' . ($_SERVER['REMOTE_ADDR'] ?? 'not set')  . $language_info . $backtrace;
@@ -81,6 +122,35 @@ function zen_debug_error_handler($errno, $errstr, $errfile, $errline)
     error_log($message . PHP_EOL . PHP_EOL, 3, $GLOBALS['debug_logfile_path']);
 
     return true;    //-Indicate that we've handled this error-type.
+}
+
+/**
+ * Per-request occurrence counts used by zen_debug_error_handler, keyed by error type, file and line.
+ * @since ZC v3.0.0
+ */
+function &zen_debug_error_handler_repeats(): array
+{
+    static $repeats = [];
+    return $repeats;
+}
+
+/**
+ * Shutdown function: write one line per location saying how many of its occurrences were not logged.
+ * Also runs after a max_execution_time fatal.
+ * @since ZC v3.0.0
+ */
+function zen_debug_error_handler_report_repeats(): void
+{
+    $repeats = &zen_debug_error_handler_repeats();
+    foreach ($repeats as $key => $location) {
+        if ($location['skipped'] === 0 || empty($location['logfile'])) {
+            continue;
+        }
+        $message = date('[d-M-Y H:i:s e]') . ' Request URI: ' . ($_SERVER['REQUEST_URI'] ?? 'not set') . ', IP address: ' . ($_SERVER['REMOTE_ADDR'] ?? 'not set');
+        $message .= PHP_EOL . "--> PHP {$location['error_type']} in {$location['errfile']} on line {$location['errline']}: {$location['skipped']} more occurrences were not logged.";
+        error_log($message . PHP_EOL . PHP_EOL, 3, $location['logfile']);
+        $repeats[$key]['skipped'] = 0;
+    }
 }
 
 /**
