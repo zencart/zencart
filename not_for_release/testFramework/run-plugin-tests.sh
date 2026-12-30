@@ -296,11 +296,11 @@ fi
 REPORT="$(mktemp)"
 trap 'rm -f "$REPORT"' EXIT
 
-method_filter=0
+selection=0
 runs_tests=1
 for argument in "${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}"; do
     case "$argument" in
-        --filter|--filter=*) method_filter=1 ;;
+        --filter|--filter=*|--group|--group=*|--exclude-group|--exclude-group=*) selection=1 ;;
         --list-*|--help|--version) runs_tests=0 ;;
     esac
 done
@@ -310,8 +310,8 @@ for file in "${TEST_FILES[@]+"${TEST_FILES[@]}"}"; do
     : > "$REPORT"
     status=0
     "$ROOT_DIR/vendor/bin/phpunit" "${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}" --log-junit "$REPORT" "$file" || status=$?
-    # PHPUnit 10 and later fail a file that has no test matching --filter. The other files still run.
-    if [ "$status" -eq 1 ] && [ "$method_filter" -eq 1 ] && [ -s "$REPORT" ] && ! grep -q '<testcase' "$REPORT"; then
+    # PHPUnit 10 and later fail a file with no test matching --filter or a group option. The other files still run.
+    if [ "$status" -eq 1 ] && [ "$selection" -eq 1 ] && [ -s "$REPORT" ] && ! grep -q '<testcase' "$REPORT"; then
         continue
     fi
     [ "$status" -eq 0 ] || exit "$status"

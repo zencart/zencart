@@ -130,6 +130,13 @@ overlay_kit() {
         sed -i.bak 's#/home/runner/work/zencart/zencart/#/var/www/html/#' "$config"
         rm -f "$config.bak"
     done
+
+    # v2.2.3 prints a debug line from the test bootstrap into every page, before the headers.
+    local bootstrap="$framework/Support/application_testing.php"
+    if [ -f "$bootstrap" ]; then
+        sed -i.bak "/^echo 'This branch family = '/d" "$bootstrap"
+        rm -f "$bootstrap.bak"
+    fi
 }
 
 copy_tree() {
@@ -290,6 +297,8 @@ fi
 DOCKER_MAJOR="$(docker version --format '{{.Server.Version}}' 2>/dev/null | cut -d. -f1 || true)"
 if [ "$INTERNAL_NETWORK" = true ] && [[ "$DOCKER_MAJOR" =~ ^[0-9]+$ ]] && [ "$DOCKER_MAJOR" -lt 28 ]; then
     echo "WARNING: Docker older than 28 cannot stop plugin tests reaching services on this machine." >&2
+    # Docker 27 refuses to create a network in "isolated" mode. The network stays internal.
+    GATEWAY_MODE=nat
 fi
 
 RESULTS=()

@@ -36,7 +36,7 @@ composer plugin-test -- /path/to/my-plugin --suite unit
 composer plugin-test -- /path/to/my-plugin --filter Storefront
 ```
 
-`--filter` matches file paths. To pick a test method, pass PHPUnit's own filter: `-- --filter testName`.
+`--filter` matches file paths. To pick tests, pass PHPUnit's own options: `-- --filter testName` or `-- --group name`.
 The tests cannot reach the internet or your machine
 unless you add `--allow-network`.
 

@@ -18,10 +18,12 @@ esac
 FILES="$4"
 shift 4
 
-# With a PHPUnit filter of the user's own, a file may rightly have nothing to run.
-method_filter=0
+# With a PHPUnit filter or group of the user's own, a file may rightly have nothing to run.
+selection=0
 for argument in "$@"; do
-    [[ "$argument" != --filter && "$argument" != --filter=* ]] || method_filter=1
+    case "$argument" in
+        --filter|--filter=*|--group|--group=*|--exclude-group|--exclude-group=*) selection=1 ;;
+    esac
 done
 
 cd "${ZCKIT_ROOT:-/var/www/html}"
@@ -45,7 +47,7 @@ for suite in "${suites[@]}"; do
     ran=$((ran + 1))
     "${runner[@]}" --suite "$suite" "$@" 2>&1 | tee "$output" || failed=1
     # PHPUnit exits successfully when a file yields no tests, which would read as a pass.
-    if [ "$method_filter" -eq 1 ]; then
+    if [ "$selection" -eq 1 ]; then
         ! grep -qE "^${colour}(OK \(|OK, but|Tests: [0-9])" "$output" || matched=1
     elif grep -qE "No tests (found in class|executed)" "$output"; then
         echo "A ${suite} test file ran no tests." >&2
@@ -60,9 +62,9 @@ if [ "$ran" -eq 0 ]; then
     exit 1
 fi
 
-# The method asked for may be in one suite only, but it must be somewhere.
-if [ "$method_filter" -eq 1 ] && [ "$matched" -eq 0 ]; then
-    echo "The filter matched no test." >&2
+# The tests asked for may be in one suite only, but they must be somewhere.
+if [ "$selection" -eq 1 ] && [ "$matched" -eq 0 ]; then
+    echo "The filter or group matched no test." >&2
     failed=1
 fi
 

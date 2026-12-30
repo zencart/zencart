@@ -129,6 +129,8 @@ class PluginTestDiscoveryTest extends zcUnitTestCase
         return [
             'no test matches the filter' => ['--filter testOne', $empty, 0, 2],
             'no test at all' => ['', $empty, 1, 1],
+            'no test in the group' => ['--group slow', $empty, 0, 2],
+            'every test in the excluded group' => ['--exclude-group=slow', $empty, 0, 2],
             'a filtered test fails' => ['--filter testOne', 'echo "<testcase/>" > "$report"; exit 1', 1, 1],
             'listing runs nothing' => ['--list-tests', 'true', 0, 2],
         ];

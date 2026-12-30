@@ -34,6 +34,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
             work="{$this->work}"
             echo "\$*" >> "\$work/docker.log"
             [ "\$1" = compose ] && echo "internal=\$ZCKIT_INTERNAL_NETWORK gateway=\$ZCKIT_GATEWAY_MODE" >> "\$work/network.log"
+            [ "\$1" != version ] || cat "\$work/docker-version" 2>/dev/null
             if [ "\$1" = run ]; then
                 if [[ "\$*" == *resolve-targets.php* ]]; then
                     cat "\$work/resolved"
@@ -156,6 +157,19 @@ class PluginKitRunnerTest extends zcUnitTestCase
         );
 
         $this->assertStringContainsString($expected, (string)file_get_contents($this->work . '/network.log'));
+    }
+
+    public function testDockerWithoutIsolatedGatewaysStillGetsAnInternalNetwork(): void
+    {
+        file_put_contents($this->work . '/docker-version', '27.5.1');
+        [$status, $output] = $this->kit(
+            "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
+            '--core-repo ' . escapeshellarg($this->coreRepository())
+        );
+
+        $this->assertSame(0, $status, $output);
+        $this->assertStringContainsString('WARNING: Docker older than 28', $output);
+        $this->assertStringContainsString('internal=true gateway=nat', (string)file_get_contents($this->work . '/network.log'));
     }
 
     public function testKeptCheckoutHasNoGitDataAndTheFullPlugin(): void
@@ -358,6 +372,23 @@ class PluginKitRunnerTest extends zcUnitTestCase
         $this->assertStringContainsString('--suite is unit or feature', $output);
     }
 
+    public function testDebugOutputIsRemovedFromTheTestBootstrap(): void
+    {
+        $repo = $this->coreRepository();
+        $bootstrap = '/not_for_release/testFramework/Support/application_testing.php';
+        file_put_contents($repo . $bootstrap, "<?php\necho 'This branch family = ' . 'none' . PHP_EOL;\nrequire 'config.php';\n");
+        $git = 'git -C ' . escapeshellarg($repo) . ' -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false ';
+        exec($git . 'add -A && ' . $git . 'commit -qm bootstrap', $output, $status);
+        $this->assertSame(0, $status);
+
+        $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", '--keep --core-repo ' . escapeshellarg($repo));
+
+        $this->assertSame(
+            "<?php\nrequire 'config.php';\n",
+            file_get_contents(glob($this->work . '/cache/core-*/checkout')[0] . $bootstrap)
+        );
+    }
+
     public function testAnOlderHelperInTheCheckoutIsReplaced(): void
     {
         $repo = $this->coreRepository();
@@ -382,6 +413,8 @@ class PluginKitRunnerTest extends zcUnitTestCase
             'one file without the method asked for' => ['echo "No tests executed!"; echo "OK (1 test, 1 assertion)"', 0, '"" --filter testOne'],
             'a coloured summary' => ['echo "No tests executed!"; printf "\\033[30;42mOK (1 test, 1 assertion)\\033[0m\\n"', 0, '"" --filter testOne'],
             'no file with the method asked for' => ['echo "No tests executed!"', 1, '"" --filter testOne'],
+            'one file outside the group asked for' => ['echo "No tests executed!"; echo "OK (1 test, 1 assertion)"', 0, '"" --group slow'],
+            'every test in the excluded group' => ['echo "No tests executed!"', 1, '"" --exclude-group=slow'],
         ];
     }
 
