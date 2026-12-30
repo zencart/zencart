@@ -34,7 +34,7 @@ class zcAjaxPayment extends base
     $retVal = false;
     $payment = new payment ($_POST['paymentValue']);
     if (isset ($payment->selected_module)) {
-      if (!empty($payment->paymentClass->collectsCardDataOnsite)) {
+      if (($payment->paymentClass->collectsCardDataOnsite ?? false) === true) {
         $retVal = true;
       }
     }
