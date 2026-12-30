@@ -421,7 +421,8 @@ class PluginManagerController extends BaseController
         if (!$this->request->has('version')) {
             $error = true;
         }
-        if (!in_array($this->request->input('version'), $versions)) {
+        // strict: loose in_array() treats '1.1' and '1.10' as equal
+        if (!in_array((string)$this->request->input('version'), $versions, true)) {
             $error = true;
         }
         if ($error) {
@@ -472,7 +473,8 @@ class PluginManagerController extends BaseController
         if ((!$this->request->has('version'))) {
             $error = true;
         }
-        if (!in_array($this->request->input('version'), $versions)) {
+        // strict: loose in_array() treats '1.1' and '1.10' as equal
+        if (!in_array((string)$this->request->input('version'), $versions, true)) {
             $error = true;
         }
         if ($error) {
