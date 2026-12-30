@@ -152,7 +152,7 @@ class category_tree extends base {
       }
     }
     $row = 0;
-    return $this->zen_show_category($first_element, $row);
+    return $this->zen_show_category($first_element ?? null, $row);
   }
 
   /**
@@ -160,6 +160,11 @@ class category_tree extends base {
    */
   function zen_show_category($counter,$ii) {
     global $cPath_array;
+
+    // Nothing to render, e.g. no top-level category is named in the session language.
+    if ($counter === null || !isset($this->tree[$counter])) {
+      return $this->box_categories_array;
+    }
 
     $this->categories_string = "";
 
