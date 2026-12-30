@@ -57,7 +57,7 @@ if (zen_is_whitelisted_admin_ip()) {
  * If no valid override was requested, lookup the template for the current language
  * The 'choice' aliases help with weighting for fallback to default selection
  */
-if (!isset($_SESSION['tpl_override'])) {
+if (!isset($template_dir)) {
     $templateResolver = new TemplateResolver();
     $template_dir = $templateSelect->getActiveTemplateDir();
 
