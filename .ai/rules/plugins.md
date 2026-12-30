@@ -106,3 +106,4 @@ VALUES
 - Verify the layout above, `manifest.php`, `filenames.php`, `database_tables.php`, PSR-4 mappings, and installer patterns.
 - Installer scripts must be idempotent and use Plugin Manager conventions.
 - A new plugin must be allowlisted in `zc_plugins/.gitignore`.
+- If a plugin version starts relying on core behavior that older releases lack (a class, function, observer, or manifest key), its manifest must raise `minZcVersion` to match; otherwise older stores can install it and fatal.

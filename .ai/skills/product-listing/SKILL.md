@@ -26,7 +26,7 @@ Start from this map, then read the files the task actually touches.
 
 - `includes/classes/Product.php`, `Category.php`, `ProductConfigurationSwitch.php`.
 - Legacy, accepted exceptions: `category_tree.php` (lowercase class), `products.php` (deprecated; do not use in new code).
-- `includes/functions/functions_products.php`, `functions_categories.php`, `functions_prices.php`, `functions_attributes.php`, `functions_product_images.php`. Several of these are reachable from admin as well as catalog; trace callers before changing signatures or relying on catalog-only globals.
+- `includes/functions/functions_products.php`, `functions_categories.php`, `functions_prices.php`, `functions_attributes.php`, `functions_product_images.php`. All of these also load on admin, as does nearly all of `includes/functions/`; treat them as shared code and check both sides before changing signatures or relying on catalog-only globals.
 
 ## Templates (`includes/templates/template_default/templates/`)
 

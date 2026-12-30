@@ -59,7 +59,8 @@ not the repo root. `tmp/` is gitignored. Create it if it doesn't exist.
 - Security and input sanitation: `application_top.php` includes early request-sanitizing logic (rejects suspicious query strings, parameter pollution, crawler `buy_now` attempts). Changes to routing/inputs must preserve these checks. Call `zen_output_string_protected()` on any output that includes user input. Admin sanitization has its own whitelist system; see the admin guide.
 - Files that must never be edited directly: `includes/application_top.php`, `admin/includes/application_top.php`, `includes/defined_paths.php`, `admin/includes/defined_paths.php`. Use `extra_configures` and `init_includes` hooks instead.
 - Configuration values: `zen_config('KEY', $default)` works everywhere and is the default choice. `$tplSetting->KEY` (TemplateSettings) exists only in the catalog bootstrap and only for display/template-presentation settings; the templates guide has the full rules.
-- Ajax classes (`includes/classes/ajax/*`, dispatched via `ajax.php`) sit under catalog directories even when only invoked from admin; the handler checks `IS_ADMIN_FLAG`, not file location. Some functions (e.g. in `includes/functions/functions_products.php`) are reachable from both sides; trace callers before changing shared code.
+- Ajax classes (`includes/classes/ajax/*`, dispatched via `ajax.php`) sit under catalog directories even when only invoked from admin; the handler checks `IS_ADMIN_FLAG`, not file location.
+- Nearly every file in `includes/functions/` also loads on admin; treat changes there as shared code and check both sides before changing them.
 - Payment/webhook listeners at the repo root are PayPal-specific: `ipn_main_handler.php`, `ppr_listener.php`, `ppr_webhook.php`.
 
 ## Troubleshooting
