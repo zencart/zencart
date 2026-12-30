@@ -47,7 +47,7 @@
 
 <div id="reviewsWriteReviewsRate" class="center"><?php echo SUB_TITLE_RATING; ?></div>
 
-<div class="ratingRow">
+<div class="ratingRow" role="radiogroup" aria-labelledby="reviewsWriteReviewsRate">
 <?php echo zen_draw_radio_field('rating', '1', '', 'id="rating-1"'); ?>
 <?php echo '<label class="" for="rating-1">' . zen_image($template->get_template_dir(OTHER_IMAGE_REVIEWS_RATING_STARS_ONE, DIR_WS_TEMPLATE, $current_page_base,'images'). '/' . OTHER_IMAGE_REVIEWS_RATING_STARS_ONE, OTHER_REVIEWS_RATING_STARS_ONE_ALT) . '</label> '; ?>
 

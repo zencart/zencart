@@ -15,11 +15,11 @@ span.button_back{font-size: 1.0em;}
 span.button_back:hover{font-size: 1.0em;}
 a:active {color:#0000ff;}
 h2, h3, .cartAttribsList, #cart-box {color:#000000;}
-#navMain ul li a:hover, #navSupp ul li a:hover{color:#03a5ce;}
+#navMain ul li a:hover, #navSupp ul li a:hover{color:#5cd0ee;}
 .alert {color: #8b0000;}
 legend, .specialsListBoxContents a, .centerBoxContentsAlsoPurch a, .centerBoxContentsFeatured a, .centerBoxContentsSpecials a, .centerBoxContentsNew a, .centerBoxContentsFeaturedCategories a {color:#333;}
-.messageStackWarning, .messageStackError, #navMainWrapper, #navMain ul li a, #navCatTabsWrapper, #navCatTabs li a, #navCatTabs li a:hover, #navCatTabs li:hover, #navEZPagesTop, .pagination li a, #navSuppWrapper, #navSupp li a, #siteinfoIP, #siteinfoLegal, #bannerSix, #siteinfoLegal a:hover, h2.centerBoxHeading, h3.rightBoxHeading, h3.leftBoxHeading, h3.rightBoxHeading a, h3.leftBoxHeading a, .seDisplayedAddressLabel, TR.tableHeading, #shippingEstimatorContent h2, #shippingEstimatorContent th, #checkoutConfirmDefault .cartTableHeading, #filter-wrapper, .navSplitPagesLinks a, .current, .prod-list-wrap, #productQuantityDiscounts table tr:first-child td, #reviewsWriteHeading, #sendSpendWrapper h2, #accountDefault #sendSpendWrapper h2, #gvFaqDefaultSubHeading, #checkoutPayAddressDefaultAddress, #checkoutShipAddressDefaultAddress, #accountLinksWrapper h2, h2#addressBookDefaultPrimary, #myAccountPaymentInfo h3, #myAccountShipInfo h3, #myAccountPaymentInfo h4, #myAccountShipInfo h4, input.submit_button, input.submit_button:hover, input.cssButtonHover, span.normal_button, .fa-bars{color: #ffffff;}
-.cartNewItem {color:#DB3A00;}
+.messageStackWarning, .messageStackError, #navMainWrapper, #navMain ul li a, #navCatTabsWrapper, #navCatTabs li a, #navCatTabs li a:hover, #navCatTabs li:hover, #navEZPagesTop, .pagination li a, #navSuppWrapper, #navSupp li a, #siteinfoIP, #siteinfoLegal, #bannerSix, #siteinfoLegal a:hover, h2.centerBoxHeading, h3.rightBoxHeading, h3.leftBoxHeading, h3.rightBoxHeading a, h3.leftBoxHeading a, .seDisplayedAddressLabel, TR.tableHeading, #shippingEstimatorContent h2, #shippingEstimatorContent th, #checkoutConfirmDefault .cartTableHeading, #filter-wrapper, .navSplitPagesLinks a, .current, .prod-list-wrap, #productQuantityDiscounts caption, #reviewsWriteHeading, #sendSpendWrapper h2, #accountDefault #sendSpendWrapper h2, #gvFaqDefaultSubHeading, #checkoutPayAddressDefaultAddress, #checkoutShipAddressDefaultAddress, #accountLinksWrapper h2, h2#addressBookDefaultPrimary, #myAccountPaymentInfo h3, #myAccountShipInfo h3, #myAccountPaymentInfo h4, #myAccountShipInfo h4, input.submit_button, input.submit_button:hover, input.cssButtonHover, span.normal_button, .fa-bars{color: #ffffff;}
+.cartNewItem {color:#b83200;}
 #orderhistoryContent ul li a i.fa,
 .productSpecialPrice, .productSalePrice, .productSpecialPriceSale, .productPriceDiscount {color:#900404;}
 .categoryListBoxContents a:hover, .categoryListBoxContents:hover a{color:#364fb5;}
@@ -36,23 +36,24 @@ input:focus, select:focus, textarea:focus, #mainWrapper, .centerBoxContentsAlsoP
 .brandCell:hover,
 fieldset, .rowEven, #shippingEstimatorContent tr:nth-child(odd), #order-comments, ul.list-links li:hover, ol.list-links li:hover, #no-products, .listing-wrapper:nth-child(odd), #reviews-write-wrapper, #gvFaqDefaultContent, #checkoutPayAddressDefault .instructions, #checkoutShipAddressDefault .instructions, #addressBookDefault .instructions, #myAccountNotify, #myAccountGen, .reviews-wrapper, #accountHistInfo table td, #prevOrders td, #myAccountPaymentInfo, #myAccountShipInfo, #accountDefault #sendSpendWrapper{background:#eee;}
 .tableHeading{background-color:#e9e9e9;}
-#navEZPagesTOCWrapper, .cartBoxTotal, .productListing-even:hover, .productListing-odd:hover, #productQuantityDiscounts tr:nth-child(even) {background:#ddd;}
+#navEZPagesTOCWrapper, .cartBoxTotal, .productListing-even:hover, .productListing-odd:hover, #productQuantityDiscounts th, #productQuantityDiscounts tfoot td {background:#ddd;}
 #cartContentsDisplay .rowEven:hover, #cartContentsDisplay .rowOdd:hover {background:#e2e2e2;}
 #orderTotals{background:#ccc;}
 legend, #cart-box{background:#bbb;}
 #cart-box.add-to-cart-N { background: inherit; }
 #navMainWrapper, #navSuppWrapper, #shippingEstimatorContent h2, #checkoutConfirmDefault .cartTableHeading, .navSplitPagesLinks a, #navEZPagesTop, .productListing-rowheading a:hover, .list-more, #sendSpendWrapper h2, #accountDefault #sendSpendWrapper h2, #gvFaqDefaultSubHeading, #checkoutPayAddressDefaultAddress, #checkoutShipAddressDefaultAddress, #accountLinksWrapper h2, h2#addressBookDefaultPrimary, #reviewsWriteHeading, #myAccountPaymentInfo h3, #myAccountShipInfo h3, span.cssButton.normal_button.button.button_more_reviews, .button_more_reviews:hover, span.cssButton.normal_button.button.button_read_reviews, .button_read_reviews:hover {background:#333;}
 .rightBoxHeading, .leftBoxHeading, .centerBoxHeading {background:#444;}
-h3.rightBoxHeading a:hover, h3.leftBoxHeading a:hover {color: #03A9D3;}
+h3.rightBoxHeading a:hover, h3.leftBoxHeading a:hover {color: #5cd0ee;}
 span.cssButton.normal_button.button.button_logoff, span.cssButton.normal_button.button.small_edit, .seDisplayedAddressLabel, TR.tableHeading, .prod-list-wrap, #myAccountPaymentInfo h4, #myAccountShipInfo h4 {background:#666;}
 #siteinfoIP, #siteinfoLegal, #bannerSix{background:#666665;}
 #navEZPagesTop li a:hover, .pagination li a:hover {color:#000a06;}
 #navEZPagesTop li a {color:#FFFFFF;}
 .messageStackWarning, .messageStackError {background-color:#8b0000;}
 .messageStackSuccess {background-color:#99ff99;}
-#shippingEstimatorContent th, .navSplitPagesLinks a:hover, #navEZPagesTop li a:hover, .productListing-rowheading, #productQuantityDiscounts table tr:first-child td{background:#999;}
+#navEZPagesTop li a:hover{background:#999;}
+#shippingEstimatorContent th, .navSplitPagesLinks a:hover, .productListing-rowheading, #productQuantityDiscounts caption{background:#666;}
 #navCatTabsWrapper, .current, .productListing-rowheading a, .list-more:hover, input.submit_button, span.normal_button {background:#364fb5;}
-.button_goto_prod_details:hover{background:#05a5cb !important;}
+.button_goto_prod_details:hover{background:#04708a !important;}
 #navCatTabs li a:hover, input.submit_button:hover, input.cssButtonHover {background:#666666;}
 #filter-wrapper, span.normal_button:hover, span.cssButton.normal_button.button.button_goto_prod_details, .button_add_selected:hover{background:#000;}
 .button_in_cart:hover{background-color:#000;}
@@ -61,9 +62,10 @@ span.cssButton.normal_button.button.button_logoff, span.cssButton.normal_button.
 #navMain ul li a.navCartContentsIndicator {color: #000000;background: #ff662e;font-weight: bold;}
 
 /*bof border colors*/
-#cartAdd input[type=text], #navMainSearch input[type=text], input[type=file], input[type=image], fieldset, select, #productQuantityDiscounts td, #productQuantityDiscounts td:last-child {border:none}
+#navMainSearch input[type=text], input[type=file], input[type=image], fieldset, #productQuantityDiscounts td, #productQuantityDiscounts td:last-child {border:none}
 HR {border-bottom:1px solid #9a9a9a;}
-input, TEXTAREA{border:3px solid #ccc;}
+input, TEXTAREA{border:2px solid #595959;}
+select, #cartAdd input[type=text]{border:1px solid #595959;}
 #navMain ul li {border-right:1px solid #fff;}
 #navCatTabs li {border-left: 1px solid #05919f;}
 #navCatTabs ul li:last-child{border-right:1px solid #05919f;}
@@ -76,14 +78,14 @@ ol.list-links li{border-bottom:1px solid #ddd;}
 #shoppingcartContent hr{border-bottom:3px solid #666;}
 .tableHeading TH {border-bottom:1px solid #ccc;}
 #cartSubTotal {border-top: 3px solid #ddd;}
-#productQuantityDiscounts td{border-right:1px solid #eee;}
-#seQuoteResults td, .listBoxContentTable td, .tableBorder1 td {border: 1px solid #000;}
+#productQuantityDiscounts th, #productQuantityDiscounts td{border-right:1px solid #eee;}
+#seQuoteResults td, .listBoxContentTable td, .tableBorder1 td, .tableBorder1 th {border: 1px solid #000;}
 #productQuantityDiscounts table{border:none !important;border-spacing:0 !important;border-collapse:separate !important;}
-.last, #productQuantityDiscounts table tr:first-child td, #shippingEstimatorContent table, #shippingEstimatorContent td, #shippingEstimatorContent th {border:none !important;}
+.last, #shippingEstimatorContent table, #shippingEstimatorContent td, #shippingEstimatorContent th {border:none !important;}
 table, .tabTable{border:none;border-spacing:0;border-collapse:collapse;}
 
 /*bof placeholders*/
-::-moz-placeholder, :-moz-placeholder, ::-webkit-input-placeholder, :-ms-input-placeholder, :placeholder-shown {color: #D01;}
+::placeholder {color:#595959;opacity:1;}
 
 #siteinfoLegal a{color:#ffffff;}
 
@@ -101,3 +103,9 @@ th#seProductsHeading, th#seTotalHeading {background: #000000;}
 .blue{}
 .blue:hover{}
 
+/*bof accessibility*/
+/* links on the add-to-cart box and form headings, which have a mid-grey background */
+#cart-box a, legend a {color:#1f2f7a;}
+#skipToMainContent {color:#fff;background:#000;}
+/* a light and a dark ring, so that one of them shows on any background */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {outline:2px solid #fff;box-shadow:0 0 0 4px #000;}

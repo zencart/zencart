@@ -94,7 +94,13 @@ $body_id = ($this_is_home_page) ? 'indexHome' : str_replace('_', '', $_GET['main
 <body id="<?php echo $body_id . 'Body'; ?>"<?php if($zv_onload !='') echo ' onload="'.$zv_onload.'"'; ?> class="<?= 'tpl_' . $template_dir ?>">
 <?php /* add any start-of-body-section code via an observer class */
 $zco_notifier->notify('NOTIFY_PAGE_BODY_BEGIN', $current_page);
+
+/**
+ * The html_header's <base> tag makes a bare '#mainContent' link go to the home page, so the link includes the current URI.
+ * Leading slashes are reduced to one, so that the link can't be taken as the address of another site.
+ */
 ?>
+<a id="skipToMainContent" href="<?= zen_output_string_protected('/' . ltrim($_SERVER['REQUEST_URI'], '/')) ?>#mainContent"><?= ARIA_SKIP_TO_MAIN_CONTENT ?></a>
 
 <?php
  if ( $detect->isMobile() && !$detect->isTablet() || $_SESSION['layoutType'] == 'mobile' ) {
@@ -136,7 +142,8 @@ if (COLUMN_LEFT_STATUS == 0 || (CUSTOMERS_APPROVAL == '1' and !zen_is_logged_in(
 }
 if (!$flag_disable_left) {
 ?>
-  <div class="<?php echo $box_width_left_new; ?>">
+  <div class="<?php echo $box_width_left_new; ?>" role="complementary" aria-labelledby="leftSidebarHeading">
+    <h2 id="leftSidebarHeading" class="sr-only"><?= ARIA_LEFT_SIDEBAR ?></h2>
 <?php
  /**
   * prepares and displays left column sideboxes
@@ -150,7 +157,7 @@ if (!$flag_disable_left) {
 }
 ?>
 
-  <div class="<?php echo 'col' . $center_column_width; ?>" role="main">
+  <div class="<?php echo 'col' . $center_column_width; ?>" id="mainContent" role="main" tabindex="-1">
 
 <!-- bof  breadcrumb -->
 <?php if (!$breadcrumb->isEmpty() && (DEFINE_BREADCRUMB_STATUS == '1' || (DEFINE_BREADCRUMB_STATUS == '2' && !$this_is_home_page))) { ?>
@@ -201,7 +208,8 @@ if (COLUMN_RIGHT_STATUS == 0 || (CUSTOMERS_APPROVAL == '1' and !zen_is_logged_in
 }
 if (!isset($flag_disable_right) || !$flag_disable_right) {
 ?>
-  <div class="<?php echo $box_width_right_new; ?>">
+  <div class="<?php echo $box_width_right_new; ?>" role="complementary" aria-labelledby="rightSidebarHeading">
+    <h2 id="rightSidebarHeading" class="sr-only"><?= ARIA_RIGHT_SIDEBAR ?></h2>
 <?php
  /**
   * prepares and displays right column sideboxes

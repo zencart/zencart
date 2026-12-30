@@ -9,7 +9,7 @@ span.cssButton.normal_button.button.button_more_reviews, .button_more_reviews:ho
 span.cssButton.normal_button.button.button_write_review, .button_write_review, span.cssButton.normal_button.button.button_in_cart{display:block;text-align:center;font-size:130%;padding:12px 20px !important;}
 #indexBody span.cssButton.normal_button.button.button_in_cart, #indexBody .button_in_cart:hover{display:inline-block;}
 span.cssButton.normal_button.button.button_goto_prod_details{background:#000;}
-.button_goto_prod_details:hover{background:#05a5cb !important;}
+.button_goto_prod_details:hover{background:#04708a !important;}
 input.cssButton.submit_button.button.button_search, .button_search:hover{padding:8px 20px !important;font-size:1.0em;line-height:18px;}
 #advSearchDefault input.cssButton.submit_button.button.button_search, #advSearchDefault .button_search:hover{font-size:1.3em;}
 .button-left{margin-right:10px;}

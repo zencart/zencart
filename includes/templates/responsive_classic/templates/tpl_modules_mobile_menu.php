@@ -9,7 +9,7 @@
  */
 ?>
 
-<nav id="menu">
+<nav id="menu" aria-label="<?= ARIA_SITE_NAVIGATION ?>">
   <ul>
     <li><?php echo '<a href="' . HTTP_SERVER . DIR_WS_CATALOG . '">'; ?><?php echo HEADER_TITLE_CATALOG; ?></a></li>
 <?php  if (DEFINE_CONTACT_US_STATUS <= 1) { ?>
@@ -190,5 +190,66 @@ if ($flag_show_accessibility_sidebox_link === true) {
       }).on('click', 'a[href^="#/"]', function() {
         return false;
       });
+
+    // -----
+    // Make the menu usable from a keyboard and by screen readers.  The mmenu script blocks the Tab key while the
+    // menu is open, doesn't move the focus and doesn't name its submenu buttons.
+    //
+    var menu = $("#menu");
+    var menuApi = menu.data("mmenu");
+    var menuOpener = $('.header a[href="#menu"]');
+    var submenuButtons = menu.find("a.mm-next");
+    var updateSubmenuButtons = function() {
+      submenuButtons.each(function() {
+        $(this).attr("aria-expanded", $(this).parent().hasClass("mm-opened") ? "true" : "false");
+      });
+    };
+
+    $(window).off("keydown.mm-offCanvas");
+    menu.find("a.mm-subblocker").attr({"aria-hidden": "true", "tabindex": "-1"});
+    submenuButtons.each(function() {
+      var submenuName = $(this).nextAll("a, span").first().text();
+      $(this).attr({"role": "button", "aria-label": <?= json_encode(ARIA_SUBMENU_FOR, JSON_HEX_TAG) ?>.replace("%s", submenuName)});
+    });
+    updateSubmenuButtons();
+    menuOpener.attr("aria-expanded", "false");
+
+    menuApi.bind("openPanel", updateSubmenuButtons);
+    menuApi.bind("closePanel", updateSubmenuButtons);
+    menuApi.bind("opened", function() {
+      menuOpener.attr("aria-expanded", "true");
+      menu.find("a:visible").not(".mm-subblocker").first().trigger("focus");
+    });
+    menuApi.bind("closed", function() {
+      menuOpener.attr("aria-expanded", "false").trigger("focus");
+    });
+
+    $(document).on("keydown", function(event) {
+      if (!$("html").hasClass("mm-opened")) {
+        return;
+      }
+      if (event.key === "Escape") {
+        menuApi.close();
+        return;
+      }
+      if (event.key === " " && $(event.target).is("a.mm-next")) {
+        event.preventDefault();
+        event.target.click();
+        return;
+      }
+      if (event.key !== "Tab") {
+        return;
+      }
+      // Keep the focus in the menu; the page behind it is blocked.
+      var stops = menu.find("a, input, button").filter(":visible").not('[tabindex="-1"], [type="hidden"]');
+      var position = stops.index(document.activeElement);
+      if (event.shiftKey && position <= 0) {
+        event.preventDefault();
+        stops.last().trigger("focus");
+      } else if (!event.shiftKey && (position === -1 || position === stops.length - 1)) {
+        event.preventDefault();
+        stops.first().trigger("focus");
+      }
+    });
   });
 </script>

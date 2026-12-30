@@ -37,15 +37,15 @@ if (isset($flag_disable_header) && $flag_disable_header === true) {
 
 <!--bof-header logo and navigation display-->
 
-<div id="headerWrapper">
+<div id="headerWrapper" role="banner">
 
 <!--bof navigation display-->
 <div id="navMainWrapper" class="group onerow-fluid">
 <?php
  if ( $detect->isMobile() && !$detect->isTablet() || $_SESSION['layoutType'] == 'mobile' ) {
-echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid fa-bars"></i></a></div>';
+echo '<div class="header Fixed"><a href="#menu" title="' . ARIA_MENU . '" aria-label="' . ARIA_MENU . '"><i class="fa-solid fa-bars" aria-hidden="true"></i></a></div>';
  } else if ( $detect->isTablet() || $_SESSION['layoutType'] == 'tablet' ){
-echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid fa-bars"></i></a></div>';
+echo '<div class="header Fixed"><a href="#menu" title="' . ARIA_MENU . '" aria-label="' . ARIA_MENU . '"><i class="fa-solid fa-bars" aria-hidden="true"></i></a></div>';
 } else {
 //
 }
@@ -53,27 +53,27 @@ echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid 
 
 <?php if ( $detect->isMobile() && !$detect->isTablet() || $_SESSION['layoutType'] == 'mobile' ) { ?>
 
-<div id="navMain">
+<div id="navMain" role="navigation" aria-label="<?= ARIA_MAIN_NAVIGATION ?>">
   <ul>
-    <li><?php echo '<a href="' . HTTP_SERVER . DIR_WS_CATALOG . '">'; ?><i class="fa-solid fa-house" title="Home"></i></a></li>
-    <li><a href="#top"><i class="fa-solid fa-circle-arrow-up" title="Back to Top"></i></a></li>
+    <li><a href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>" title="<?= HEADER_TITLE_CATALOG ?>" aria-label="<?= HEADER_TITLE_CATALOG ?>"><i class="fa-solid fa-house" aria-hidden="true"></i></a></li>
+    <li><a href="#top" title="<?= ARIA_BACK_TO_TOP ?>" aria-label="<?= ARIA_BACK_TO_TOP ?>"><i class="fa-solid fa-circle-arrow-up" aria-hidden="true"></i></a></li>
 <?php
     if (zen_is_logged_in() && !zen_in_guest_checkout()) {
 ?>
-    <li><a href="<?php echo zen_href_link(FILENAME_LOGOFF, '', 'SSL'); ?>"><i class="fa-solid fa-arrow-right-from-bracket" title="Log Off"></i></a></li>
+    <li><a href="<?php echo zen_href_link(FILENAME_LOGOFF, '', 'SSL'); ?>" title="<?= HEADER_TITLE_LOGOFF ?>" aria-label="<?= HEADER_TITLE_LOGOFF ?>"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i></a></li>
 <?php if ($_SESSION['cart']->count_contents() != 0) { ?>
-    <li><a href="<?php echo zen_href_link(FILENAME_ACCOUNT, '', 'SSL'); ?>"><i class="fa-solid fa-user" title="My Account"></i></a></li>
+    <li><a href="<?php echo zen_href_link(FILENAME_ACCOUNT, '', 'SSL'); ?>" title="<?= HEADER_TITLE_MY_ACCOUNT ?>" aria-label="<?= HEADER_TITLE_MY_ACCOUNT ?>"><i class="fa-solid fa-user" aria-hidden="true"></i></a></li>
 <?php } else { ?>
-    <li class="last"><a href="<?php echo zen_href_link(FILENAME_ACCOUNT, '', 'SSL'); ?>"><i class="fa-solid fa-user" title="My Account"></i></a></li>
+    <li class="last"><a href="<?php echo zen_href_link(FILENAME_ACCOUNT, '', 'SSL'); ?>" title="<?= HEADER_TITLE_MY_ACCOUNT ?>" aria-label="<?= HEADER_TITLE_MY_ACCOUNT ?>"><i class="fa-solid fa-user" aria-hidden="true"></i></a></li>
 <?php } ?>
 <?php
       } else {
         if (STORE_STATUS == '0') {
 ?>
 <?php if ($_SESSION['cart']->count_contents() != 0) { ?>
-    <li><a href="<?php echo zen_href_link(FILENAME_LOGIN, '', 'SSL'); ?>"><i class="fa-solid fa-arrow-right-to-bracket" title="Log In"></i></a></li>
+    <li><a href="<?php echo zen_href_link(FILENAME_LOGIN, '', 'SSL'); ?>" title="<?= HEADER_TITLE_LOGIN ?>" aria-label="<?= HEADER_TITLE_LOGIN ?>"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i></a></li>
 <?php } else { ?>
-    <li class="last"><a href="<?php echo zen_href_link(FILENAME_LOGIN, '', 'SSL'); ?>"><i class="fa-solid fa-arrow-right-to-bracket" title="Log In"></i></a></li>
+    <li class="last"><a href="<?php echo zen_href_link(FILENAME_LOGIN, '', 'SSL'); ?>" title="<?= HEADER_TITLE_LOGIN ?>" aria-label="<?= HEADER_TITLE_LOGIN ?>"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i></a></li>
 <?php } ?>
 <?php
   }
@@ -81,8 +81,8 @@ echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid 
 ?>
 
 <?php if ($_SESSION['cart']->count_contents() != 0) { ?>
-    <li><a class="navCartContentsIndicator" href="<?php echo zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL'); ?>"><i class="fa-solid fa-cart-shopping" title="Shopping Cart"></i></a></li>
-    <li class="last"><a href="<?php echo zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'); ?>"><i class="fa-solid fa-square-check" title="Checkout"></i></a></li>
+    <li><a class="navCartContentsIndicator" href="<?php echo zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL'); ?>" title="<?= HEADER_TITLE_CART_CONTENTS ?>" aria-label="<?= HEADER_TITLE_CART_CONTENTS ?>"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></a></li>
+    <li class="last"><a href="<?php echo zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'); ?>" title="<?= HEADER_TITLE_CHECKOUT ?>" aria-label="<?= HEADER_TITLE_CHECKOUT ?>"><i class="fa-solid fa-square-check" aria-hidden="true"></i></a></li>
 <?php }?>
   </ul>
 <div id="navMainSearch" class="forward">
@@ -95,9 +95,9 @@ echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid 
 
 <?php  } else if ( $detect->isTablet() || $_SESSION['layoutType'] == 'tablet' ){ ?>
 
-<div id="navMain">
+<div id="navMain" role="navigation" aria-label="<?= ARIA_MAIN_NAVIGATION ?>">
     <ul>
-<li class="hide"><a href="#top"><i class="fa-solid fa-circle-arrow-up" title="Back to Top"></i></a></li>
+<li class="hide"><a href="#top" title="<?= ARIA_BACK_TO_TOP ?>" aria-label="<?= ARIA_BACK_TO_TOP ?>"><i class="fa-solid fa-circle-arrow-up" aria-hidden="true"></i></a></li>
     <li><?php echo '<a href="' . HTTP_SERVER . DIR_WS_CATALOG . '">'; ?><?php echo HEADER_TITLE_CATALOG; ?></a></li>
 <?php
         if (zen_is_logged_in() && !zen_in_guest_checkout()) {
@@ -122,7 +122,7 @@ echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid 
 <?php } } ?>
 
 <?php if ($_SESSION['cart']->count_contents() != 0) { ?>
-    <li><a class="navCartContentsIndicator" href="<?php echo zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL'); ?>"><i class="fa-solid fa-cart-shopping" title="Shopping Cart"></i>
+    <li><a class="navCartContentsIndicator" href="<?php echo zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL'); ?>"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
      <?php
         echo HEADER_TITLE_CART_CONTENTS;
         // Alternatively, if you want to display cart quantity and value, use the following line instead of the one above. Adapt for multiple languages if relevant.
@@ -141,7 +141,7 @@ echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid 
 <!--eof navigation display-->
 
 <?php  } else { ?>
-<div id="navMain">
+<div id="navMain" role="navigation" aria-label="<?= ARIA_MAIN_NAVIGATION ?>">
   <ul class="back">
     <li><?php echo '<a href="' . HTTP_SERVER . DIR_WS_CATALOG . '">'; ?><?php echo HEADER_TITLE_CATALOG; ?></a></li>
 <?php
@@ -169,7 +169,7 @@ echo '<div class="header Fixed"><a href="#menu" title="Menu"><i class="fa-solid 
 
 <?php if ($_SESSION['cart']->count_contents() != 0) { ?>
     <li>
-      <a class="navCartContentsIndicator" href="<?php echo zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL'); ?>"><i class="fa-solid fa-cart-shopping" title="Shopping Cart"></i>
+      <a class="navCartContentsIndicator" href="<?php echo zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL'); ?>"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
      <?php
         echo HEADER_TITLE_CART_CONTENTS;
         // Alternatively, if you want to display cart quantity and value, use the following line instead of the one above. Adapt for multiple languages if relevant.

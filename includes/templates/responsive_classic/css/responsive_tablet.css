@@ -77,7 +77,7 @@ div#productListing tr.productListing-odd {clear:both;}
 
 /*bof product info*/
 #navEZPageNextPrev i, .navNextPrevList i{font-size:300%;color:#333;}
-#navEZPageNextPrev i:hover, .navNextPrevList i:hover{color:#05a5bc;}
+#navEZPageNextPrev i:hover, .navNextPrevList i:hover{color:#04708a;}
 #navEZPageNextPrev .fa-list, .navNextPrevList .fa-list{margin:0 20px;}
 #cart-box{width:51.5%;}
 .wrapperAttribsOptions input[type=text]{width:80%;}
@@ -119,6 +119,7 @@ ul li a{padding:0 1.5em;}
 #menu-search input[type="text"]{border:none;padding:14px;font-size:80%;width:50% !important;max-width:65%;font-weight:normal;color:#666;height:auto;position:relative; top:-2px;margin-bottom:0;}
 input.cssButton.submit_button.button.button_search, .button_search:hover{padding:12px 30px 30px 30px !important;font-size:1.2em;}
 #menu-search{padding:10px 0;text-align:center;}
+html{scroll-padding-top:60px;}
 #navMain{width:85%;float:right;position:fixed;right:0;top:-3px;z-index:2;}
 #navMain ul{float:right;width:100%;padding:0.1em 0;}
 #navMain, #navMain ul{text-align:right !important;}
@@ -229,7 +230,7 @@ div#productListing tr.productListing-odd {clear:both;}
 .prod-list-wrap .buttonRow{margin-top:0;}
 .productListing-rowheading a{padding:10px;background:none;}
 #filter-wrapper{text-align:center;}
-#filter-wrapper .inputLabel{display:none;}
+#filter-wrapper .inputLabel{position:absolute;width:1px !important;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 #filter-wrapper select{width:25%;margin-top:10px;}
 
 
@@ -247,7 +248,7 @@ div#productListing tr.productListing-odd {clear:both;}
 #cart-box{padding:15px 0;margin-bottom:30px;}
 #productDescription{padding:0;}
 #navEZPageNextPrev i, .navNextPrevList i{font-size:300%;color:#333;}
-#navEZPageNextPrev i:hover, .navNextPrevList i:hover{color:#05a5bc;}
+#navEZPageNextPrev i:hover, .navNextPrevList i:hover{color:#04708a;}
 #navEZPageNextPrev .fa-list, .navNextPrevList .fa-list{margin:0 20px;}
 
 /*bof ezpages*/

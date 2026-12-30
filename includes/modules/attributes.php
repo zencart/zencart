@@ -594,7 +594,7 @@ foreach ($products_options_names as $next_option_name) {
                         // use text area or input box based on setting of products_options_rows in the products_options table
                         if ($next_option_name['products_options_rows'] > 1) {
                             $tmp_html =
-                                '  <input disabled="disabled" type="text" name="remaining' . TEXT_PREFIX . $products_options_id . '" size="3" maxlength="3" value="' . $next_option_name['products_options_length'] . '"> ' .
+                                '  <input disabled="disabled" type="text" aria-label="' . trim(TEXT_MAXIMUM_CHARACTERS_ALLOWED) . '" name="remaining' . TEXT_PREFIX . $products_options_id . '" size="3" maxlength="3" value="' . $next_option_name['products_options_length'] . '"> ' .
                                 TEXT_MAXIMUM_CHARACTERS_ALLOWED .
                                 '<br>';
                             $tmp_html .= '<textarea class="attribsTextarea" name="' . $option_form_name . '" rows="' . $next_option_name['products_options_rows'] . '" cols="' . $next_option_name['products_options_size'] . '" onkeydown="characterCount(this.form[\'' . $option_form_name . '\'],this.form.remaining' . TEXT_PREFIX . $products_options_id . ',' . $next_option_name['products_options_length'] . ');" onKeyUp="characterCount(this.form[\'' . $option_form_name . '\'],this.form.remaining' . TEXT_PREFIX . $products_options_id . ',' . $next_option_name['products_options_length'] . ');" id="' . $inputFieldId . '">' . stripslashes($value) . '</textarea>' . "\n";
@@ -609,7 +609,7 @@ foreach ($products_options_names as $next_option_name) {
                 $tmp_value = $_SESSION['cart']->contents[$_GET['products_id']]['attributes_values'][$products_options_id] ?? '';
                 // use text area or input box based on setting of products_options_rows in the products_options table
                 if ($next_option_name['products_options_rows'] > 1) {
-                    $tmp_html = '  <input disabled="disabled" type="text" name="remaining' . TEXT_PREFIX . $products_options_id . '" size="3" maxlength="3" value="' . $next_option_name['products_options_length'] . '"> ' . TEXT_MAXIMUM_CHARACTERS_ALLOWED . '<br>';
+                    $tmp_html = '  <input disabled="disabled" type="text" aria-label="' . trim(TEXT_MAXIMUM_CHARACTERS_ALLOWED) . '" name="remaining' . TEXT_PREFIX . $products_options_id . '" size="3" maxlength="3" value="' . $next_option_name['products_options_length'] . '"> ' . TEXT_MAXIMUM_CHARACTERS_ALLOWED . '<br>';
                     $tmp_html .= '<textarea class="attribsTextarea" name="' . $option_form_name . '" rows="' . $next_option_name['products_options_rows'] . '" cols="' . $next_option_name['products_options_size'] . '" onkeydown="characterCount(this.form[\'' . $option_form_name . '\'],this.form.remaining' . TEXT_PREFIX . $products_options_id . ',' . $next_option_name['products_options_length'] . ');" onkeyup="characterCount(this.form[\'' . $option_form_name . '\'],this.form.remaining' . TEXT_PREFIX . $products_options_id . ',' . $next_option_name['products_options_length'] . ');" id="' . $inputFieldId . '">' . stripslashes($tmp_value) . '</textarea>' . "\n";
                     // $tmp_html .= '  <input type="reset">';
                 } else {

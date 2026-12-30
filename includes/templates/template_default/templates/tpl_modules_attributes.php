@@ -22,15 +22,19 @@
 <div class="attribBlock">
 
 <?php
-  if ($options_comment[$i] != '' and $options_comment_position[$i] == '0') {
+  if (trim(str_replace('&nbsp;', ' ', $options_comment[$i] ?? '')) !== '' and $options_comment_position[$i] == '0') {
 ?>
 <h3 class="attributesComments"><?php echo $options_comment[$i]; ?></h3>
 <?php
   }
 ?>
 
-<div class="wrapperAttribsOptions" id="<?php echo $options_html_id[$i]; ?>">
-<h4 class="optionName back"><?php echo $options_name[$i]; ?></h4>
+<?php
+  // An option without its own label (e.g. radio buttons or checkboxes) uses its name to label the group.
+  $option_group_params = (strpos($options_name[$i], '<label') === false) ? ' role="group" aria-labelledby="' . $options_html_id[$i] . '-name"' : '';
+?>
+<div class="wrapperAttribsOptions" id="<?php echo $options_html_id[$i]; ?>"<?php echo $option_group_params; ?>>
+<h4 class="optionName back" id="<?php echo $options_html_id[$i]; ?>-name"><?php echo $options_name[$i]; ?></h4>
 <div class="back">
     <?php echo "\n" . $options_menu[$i]; ?>
 </div>

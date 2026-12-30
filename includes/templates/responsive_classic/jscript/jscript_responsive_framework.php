@@ -141,10 +141,10 @@ window.location = $(this).find("a").attr("href");
 return false;
 });
 
-$('.centeredContent').matchHeight();
-$('.specialsListBoxContents').matchHeight();
-$('.centerBoxContentsAlsoPurch').matchHeight();
-$('.categoryListBoxContents').matchHeight();
+$('.centeredContent').matchHeight({property: 'min-height'});
+$('.specialsListBoxContents').matchHeight({property: 'min-height'});
+$('.centerBoxContentsAlsoPurch').matchHeight({property: 'min-height'});
+$('.categoryListBoxContents').matchHeight({property: 'min-height'});
 
 $('.no-fouc').removeClass('no-fouc');
 });

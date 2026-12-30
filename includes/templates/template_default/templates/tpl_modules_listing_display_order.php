@@ -29,7 +29,7 @@ foreach($_GET as $key => $value) {
 echo zen_hide_session_id();
 ?>
 <label for="disp-order-sorter" class="inputLabel"><?= TEXT_INFO_SORT_BY; ?></label>
-<select name="disp_order" onchange="this.form.submit();" aria-label="<?= TEXT_INFO_SORT_BY;?>" id="disp-order-sorter">
+<select name="disp_order" aria-label="<?= TEXT_INFO_SORT_BY;?>" id="disp-order-sorter">
 <?php
 if (false && $disp_order > 0) { // reset to store default
 ?>
@@ -48,4 +48,5 @@ if (false && $disp_order > 0) { // reset to store default
     <option value="6" <?= ($disp_order === 6 ? 'selected="selected"' : ''); ?>><?= TEXT_INFO_SORT_BY_PRODUCTS_DATE_DESC ?></option>
     <option value="7" <?= ($disp_order === 7 ? 'selected="selected"' : ''); ?>><?= TEXT_INFO_SORT_BY_PRODUCTS_DATE ?></option>
 </select>
+<?= zen_image_submit(BUTTON_IMAGE_SUBMIT, BUTTON_SUBMIT_GO_ALT) ?>
 <?= '</form>';

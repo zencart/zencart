@@ -56,11 +56,11 @@
 <table id="cartContentsDisplay">
      <tr class="tableHeading">
         <th scope="col" id="scQuantityHeading"><?php echo TABLE_HEADING_QUANTITY; ?></th>
-        <th scope="col" id="scUpdateQuantity">&nbsp;</th>
+        <th scope="col" id="scUpdateQuantity"><span class="sr-only"><?php echo ICON_UPDATE_ALT; ?></span></th>
         <th scope="col" id="scProductsHeading"><?php echo TABLE_HEADING_PRODUCTS; ?></th>
         <th scope="col" id="scUnitHeading"><?php echo TABLE_HEADING_PRICE; ?></th>
         <th scope="col" id="scTotalHeading"><?php echo TABLE_HEADING_TOTAL; ?></th>
-        <th scope="col" id="scRemoveHeading">&nbsp;</th>
+        <th scope="col" id="scRemoveHeading"><span class="sr-only"><?php echo TABLE_HEADING_REMOVE; ?></span></th>
      </tr>
          <!-- Loop through all products /-->
 <?php
@@ -203,7 +203,7 @@ if (defined('MODULE_PAYMENT_PAYPALWPP_STATUS') && MODULE_PAYMENT_PAYPALWPP_STATU
   } else {
 ?>
 
-<h2 id="cartEmptyText"><?php echo TEXT_CART_EMPTY; ?></h2>
+<h1 id="cartEmptyText"><?php echo TEXT_CART_EMPTY; ?></h1>
 
 <?php
     // -----

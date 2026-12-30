@@ -58,6 +58,11 @@
     right: 10px;
     font-size: 24px;
     cursor: pointer;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    line-height: 1;
 }
 
 .imgmodal img {

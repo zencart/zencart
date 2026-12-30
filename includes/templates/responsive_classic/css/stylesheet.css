@@ -279,7 +279,8 @@ div#checkoutShippingContentChoose{margin-bottom:20px;}
 #cat-left{text-align:center;}
 #filter-wrapper{padding:10px;}
 #filter-wrapper .inputLabel {float:none;}
-#filter-wrapper select{width:25%;height:35px;}
+#filter-wrapper select{width:21%;height:35px;}
+#filter-wrapper input.submit_button, #filter-wrapper input.submit_button:hover{font-size:1em;height:35px;padding:0 12px !important;margin:0 5px;}
 .navSplitPagesLinks {display:inline-block;}
 .navSplitPagesLinks a{padding:10px;font-weight:bold;text-decoration:underline;}
 .navSplitPagesLinks a:hover{}
@@ -300,7 +301,7 @@ div#checkoutShippingContentChoose{margin-bottom:20px;}
 .list-more:hover{}
 #indexProductList .list-more{width:auto;margin-top:-50px;}
 #searchresultBody .list-more{width:auto;}
-.itemTitle{font-weight:normal;font-size:150%;margin:5px 0;width:80%;}
+.itemTitle{font-weight:normal;font-size:150%;line-height:inherit;margin:5px 0;width:80%;}
 .itemTitle a{text-decoration:underline;}
 .itemTitle a:hover{}
 .listingDescription{width:75%;margin:10px 0;}
@@ -308,7 +309,7 @@ div#checkoutShippingContentChoose{margin-bottom:20px;}
 .list-input{float:right;width:10%;}
 span.list-addtext{display:block;text-align:center;}
 .list-input input[type=text]{width:100%;}
-.prod-list-wrap{text-align:center;padding:20px 10px 10px 20px;clear:both;height:40px;}
+.prod-list-wrap{text-align:center;padding:20px 10px 10px 20px;clear:both;min-height:40px;}
 #productsListingListingBottomLinks, #allProductsListingTopLinks, #allProductsListingBottomLinks, #featuredProductsListingTopLinks, #featuredProductsListingBottomLinks, #newProductsDefaultListingTopLinks, #newProductsDefaultListingBottomLinks, #productsListingListingTopLinks{width:47%;margin-left:25%;text-align:center;}
 #productsListingBottomNumber, #allProductsListingBottomNumber, #allProductsListingTopNumber, #productsListingTopNumber {width:25%;margin-left:-74%;margin-top:0;}
 #newProductsDefaultListingTopNumber, #newProductsDefaultListingBottomNumber {width:25%;margin-left:-72.5%;margin-top:0;}
@@ -364,9 +365,10 @@ span.list-addtext{display:block;text-align:center;}
 #mediaManagerHeading{font-weight:normal;}
 #freeShippingIcon{margin:10px 0 10px 30px;}
 #productQuantityDiscounts table{margin:0 auto 20px auto;}
+#productQuantityDiscounts{overflow-x:auto;}
+#productQuantityDiscounts th{padding:10px 10px 0;font-weight:normal;}
 #productQuantityDiscounts td{padding:10px;}
-#productQuantityDiscounts tr:nth-child(even){}
-#productQuantityDiscounts table tr:first-child td{padding:5px 10px;}
+#productQuantityDiscounts caption{padding:5px 10px;}
 #mediaManager {width:50%;margin:0.2em 0 0.2em 30px;padding:0.5em 0;}
 .mediaTitle {float:left;}
 .mediaTypeLink {float:right;}
@@ -462,7 +464,7 @@ h2.greeting a:hover{}
 #loginDefault{margin-bottom:30px;}
 #loginDefault .inputLabel{margin-left:20px;}
 #loginDefault .alert{margin-right:20px;}
-#loginDefault .buttonRow.important a{display:inline-block;padding:8px 0;}
+#loginDefault .buttonRow.important a, #timeoutDefault .buttonRow.important a{display:inline-block;padding:8px 0;}
 .paypal-button-hidden{visibility:hidden;}
 
 /* markup for tables used to present tabular data */
@@ -489,3 +491,26 @@ table, .tabTable{width:100%;padding:0;margin:0;}
 .brandCell {height: 126px !important;}
 .brandImage {margin-top: 20px;}
 .brandCell a {text-decoration: none;}
+
+/*bof accessibility*/
+/* text for screen readers only */
+.sr-only, label.inputLabel.sr-only {position:absolute !important;width:1px !important;height:1px !important;margin:-1px !important;padding:0 !important;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
+/* the skip link shows when it has keyboard focus */
+#skipToMainContent {position:absolute;top:-100px;left:0;z-index:10000;padding:12px 20px;font-size:1.2em;}
+#skipToMainContent:focus {top:0;}
+#mainContent:focus {outline:none;box-shadow:none;}
+/* these links sit in containers that would clip an outline outside the link */
+#navCatTabs a:focus-visible, #navEZPagesTop a:focus-visible, #navSupp a:focus-visible, .pagination a:focus-visible, .sideBoxContent a:focus-visible, #productAdditionalImages a:focus-visible, .centerBoxWrapper a:focus-visible {outline-offset:-4px;box-shadow:inset 0 0 0 2px #000;}
+/* page titles inside a form's heading */
+legend h1 {margin:0;font:inherit;color:inherit;}
+#orderHistoryDetailedOrder {font-size:1.4em;}
+#createAcctDefaultLoginLink {margin:20px 0;padding:0;font-size:1.1em;font-weight:bold;}
+/* links are at least 24px high */
+#siteMapList a, #upcomingProductsTable a, #manufacturerinfoContent a, #searchContent a, #myAccountGen a, #myAccountNotify a, #gvFaqDefaultMainContent a {display:inline-block;min-height:24px;line-height:24px;}
+.cartRemoveItemDisplay input[type=checkbox] {width:24px;height:24px;margin:0;}
+/* narrow screens and zoomed pages */
+input[type=file], select, textarea {max-width:100%;box-sizing:border-box;}
+.wrapperAttribsOptions > .back {max-width:100%;}
+/* without this, a full-width button is painted behind the floated list */
+#siteMapList ~ .buttonRow {clear:both;}
+fieldset LABEL.inputLabel {box-sizing:border-box;max-width:calc(100% - 20px);}

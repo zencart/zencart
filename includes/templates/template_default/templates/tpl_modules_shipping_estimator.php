@@ -39,7 +39,8 @@ if (zen_is_logged_in() && !zen_in_guest_checkout()) {
 ?>
     <div class="se-address-container">
     <label for="seAddressPulldown"><?= CART_SHIPPING_METHOD_ADDRESS ?></label>
-    <?= zen_draw_pull_down_menu('address_id', $addresses_array, $selected_address, 'onchange="return shipincart_submit();" id="seAddressPulldown"') ?>
+    <?= zen_draw_pull_down_menu('address_id', $addresses_array, $selected_address, 'id="seAddressPulldown"') ?>
+    <?= zen_image_submit(BUTTON_IMAGE_UPDATE, BUTTON_UPDATE_ALT) ?>
 <?php
     }
 ?>
@@ -55,7 +56,7 @@ if (zen_is_logged_in() && !zen_in_guest_checkout()) {
     $flag_show_pulldown_states = (ACCOUNT_STATE_DRAW_INITIAL_DROPDOWN === 'true');
 ?>
     <label class="inputLabel" for="country"><?= ENTRY_COUNTRY ?></label>
-    <?= zen_get_country_list('zone_country_id', $selected_country, 'id="country"' . (($flag_show_pulldown_states) ? ' onchange="update_zone(this.form);"' : '')) ?>
+    <?= zen_get_country_list('zone_country_id', $selected_country, 'id="country" autocomplete="country-name"' . (($flag_show_pulldown_states) ? ' onchange="update_zone(this.form);"' : '')) ?>
     <br class="clearBoth">
 
     <a id="seView"></a>
@@ -63,19 +64,19 @@ if (zen_is_logged_in() && !zen_in_guest_checkout()) {
 <?php
     if ($flag_show_pulldown_states) {
 ?>
-    <?= zen_draw_pull_down_menu('zone_id', zen_prepare_country_zones_pull_down($selected_country), $state_zone_id, 'id="stateZone"') ?>
+    <?= zen_draw_pull_down_menu('zone_id', zen_prepare_country_zones_pull_down($selected_country), $state_zone_id, 'id="stateZone" autocomplete="address-level1"') ?>
     <br class="clearBoth" id="stBreak">
 <?php
     }
 ?>
     <label class="inputLabel" for="state" id="stateLabel"><?= ($state_field_label ?? '') ?></label>
-    <?= zen_draw_input_field('state', $selectedState, zen_set_field_length(TABLE_ADDRESS_BOOK, 'entry_state', '40') . ' id="state"') .'&nbsp;<span class="alert" id="stText">&nbsp;</span>' ?>
+    <?= zen_draw_input_field('state', $selectedState, zen_set_field_length(TABLE_ADDRESS_BOOK, 'entry_state', '40') . ' id="state" autocomplete="address-level1"') .'&nbsp;<span class="alert" id="stText">&nbsp;</span>' ?>
     <br class="clearBoth">
 <?php
     if (CART_SHIPPING_METHOD_ZIP_REQUIRED === 'true') {
 ?>
     <label class="inputLabel" for="postcode"><?= ENTRY_POST_CODE ?></label>
-    <?= zen_draw_input_field('postcode', $postcode, 'size="7" id="postcode"') ?>
+    <?= zen_draw_input_field('postcode', $postcode, 'size="7" id="postcode" autocomplete="postal-code"') ?>
     <br class="clearBoth">
 <?php
     }

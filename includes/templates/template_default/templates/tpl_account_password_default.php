@@ -15,7 +15,7 @@
 <?php echo zen_draw_form('account_password', zen_href_link(FILENAME_ACCOUNT_PASSWORD, '', 'SSL'), 'post', 'onsubmit="return check_form(account_password);"') . zen_draw_hidden_field('action', 'process'); ?>
 
 <fieldset>
-<legend><?php echo HEADING_TITLE; ?></legend>
+<legend><h1><?php echo HEADING_TITLE; ?></h1></legend>
 <div class="alert forward"><?php echo FORM_REQUIRED_INFORMATION; ?></div>
 <br class="clearBoth">
 

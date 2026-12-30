@@ -10,7 +10,8 @@
 ?>
 
 <body id="popupShippingEstimator">
-<div class="shippingEstimatorWrapper biggerText">
+<div class="shippingEstimatorWrapper biggerText" role="main">
+<h1 class="sr-only"><?php echo CART_SHIPPING_OPTIONS; ?></h1>
 <p><?php echo '<a href="javascript:window.close()">' . TEXT_CURRENT_CLOSE_WINDOW . '</a>'; ?></p>
       <?php require(DIR_WS_MODULES . zen_get_module_directory('shipping_estimator.php')); ?>
 <p><?php echo '<a href="javascript:window.close()">' . TEXT_CURRENT_CLOSE_WINDOW . '</a>'; ?></p>

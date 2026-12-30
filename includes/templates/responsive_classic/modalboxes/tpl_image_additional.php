@@ -7,11 +7,11 @@
 // Display the modal and the original image. Contained in the wrapping image-grid div.
 ?>
 <!-- Modal -->
-<div id="<?= $modal_id ?>" class="imgmodal">
+<div id="<?= $modal_id ?>" class="imgmodal" role="dialog" aria-modal="true" aria-label="<?= zen_output_string($image['products_name']) ?>">
     <div id="<?= $modal_content_id ?>" class="imgmodal-content">
         <div onclick="closeModal('<?= $modal_id ?>')">
             <?= zen_image($image['products_image_large'], $image['products_name'], '', '', 'class="centered-image"') ?>
-            <div class="imgmodal-close"><i class="fa-solid fa-circle-xmark"></i></div>
+            <button type="button" class="imgmodal-close" aria-label="<?= ARIA_CLOSE_LARGER_IMAGE ?>"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i></button>
             <div class="center"><?= $image['products_name'] ?></div>
             <?php /*
             <div class="imgLink center"><?= TEXT_CLOSE_WINDOW_IMAGE ?></div>

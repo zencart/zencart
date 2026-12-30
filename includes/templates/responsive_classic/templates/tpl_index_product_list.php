@@ -50,7 +50,7 @@ $check_for_alpha = $listing_sql;
 $check_for_alpha = $db->Execute($check_for_alpha);
 
 if ($do_filter_list || isset($_GET['alpha_filter_id']) || ($check_for_alpha->RecordCount() > 0 && PRODUCT_LIST_ALPHA_SORTER === 'true')) {
-    $form = zen_draw_form('filter', zen_href_link(FILENAME_DEFAULT), 'get') . '<label class="inputLabel">' . TEXT_SHOW . '</label>';
+    $form = zen_draw_form('filter', zen_href_link(FILENAME_DEFAULT), 'get');
 
     echo $form;
     echo zen_draw_hidden_field('main_page', FILENAME_DEFAULT);
@@ -99,11 +99,17 @@ if ($do_filter_list || isset($_GET['alpha_filter_id']) || ($check_for_alpha->Rec
 
     // draw filter_id (ie: category/mfg depending on $options)
     if ($do_filter_list) {
-        echo zen_draw_pull_down_menu('filter_id', $options, ($_GET['filter_id'] ?? ''), 'aria-label="' . TEXT_SHOW . '" onchange="this.form.submit()"');
+        echo '<label class="inputLabel" for="select-filter_id">' . TEXT_SHOW . '</label>';
+        echo zen_draw_pull_down_menu('filter_id', $options, ($_GET['filter_id'] ?? ''), 'id="select-filter_id"');
     }
 
     // draw alpha sorter
     require DIR_WS_MODULES . zen_get_module_directory(FILENAME_PRODUCT_LISTING_ALPHA_SORTER);
+
+    // The alpha sorter, when enabled, supplies the form's submit button.
+    if (PRODUCT_LIST_ALPHA_SORTER !== 'true') {
+        echo zen_image_submit(BUTTON_IMAGE_SUBMIT, BUTTON_SUBMIT_GO_ALT);
+    }
 
     echo '</form>';
 }

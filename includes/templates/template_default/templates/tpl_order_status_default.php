@@ -184,7 +184,7 @@ echo zen_draw_form('order_status', zen_href_link(FILENAME_ORDER_STATUS, 'action=
         <br>
 
         <label class="inputLabel" for="query_email_address"><?= ENTRY_EMAIL ?></label>
-        <?= zen_draw_input_field('query_email_address', $query_email_address, 'size="35" id="query_email_address" required', 'email') ?>
+        <?= zen_draw_input_field('query_email_address', $query_email_address, 'size="35" id="query_email_address" autocomplete="email" required', 'email') ?>
         <br>
 
         <?= zen_draw_input_field($spam_input_name, '', ' size="40" id="CUAS" style="visibility:hidden; display:none;" autocomplete="off"') ?>

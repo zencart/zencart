@@ -19,9 +19,10 @@ require DIR_WS_MODULES . zen_get_module_directory('footer.php');
 
 if (!isset($flag_disable_footer) || !$flag_disable_footer) {
 ?>
+<div id="footerWrapper" role="contentinfo">
 <!--bof-navigation display -->
 <div id="navSuppWrapper">
-    <div id="navSupp">
+    <div id="navSupp" role="navigation" aria-label="<?= ARIA_FOOTER_LINKS ?>">
         <ul>
             <li><a href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>"><?= HEADER_TITLE_CATALOG ?></a></li>
 <?php
@@ -64,6 +65,7 @@ if (!isset($flag_disable_footer) || !$flag_disable_footer) {
 <!--bof- site copyright display -->
 <div id="siteinfoLegal" class="legalCopyright"><?= FOOTER_TEXT_BODY ?></div>
 <!--eof- site copyright display -->
+</div>
 
 <?php
 } // flag_disable_footer

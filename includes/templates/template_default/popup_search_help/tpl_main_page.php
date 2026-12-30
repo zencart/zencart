@@ -9,6 +9,9 @@
  */
 ?>
 <body id="popupSearchHelp" onload="resize();">
+<div role="main">
+<h1><?php echo HEADING_SEARCH_HELP; ?></h1>
 <div><?php echo TEXT_SEARCH_HELP ?></div>
 <p><?php echo '<a href="javascript:window.close()">' . TEXT_CURRENT_CLOSE_WINDOW . '</a>'; ?></p>
+</div>
 </body>
