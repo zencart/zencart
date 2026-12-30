@@ -108,7 +108,7 @@ plugin_local_suite_has_matches() {
             found_any=0
             break
         fi
-    done < <(find "$ROOT_DIR/zc_plugins" -path '*/tests/FeatureAdmin/*Test.php' -type f | sort)
+    done < <(bash "$ROOT_DIR/not_for_release/testFramework/run-plugin-tests.sh" --list --suite FeatureAdmin)
 
     return "$found_any"
 }

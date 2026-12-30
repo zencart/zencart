@@ -152,7 +152,7 @@ list_plugin_local_suite_matches() {
         fi
 
         printf '%s\n' "$file"
-    done < <(find "$ROOT_DIR/zc_plugins" \( -path '*/tests/FeatureAdmin/*Test.php' -o -path '*/tests/FeatureStore/*Test.php' \) -type f | sort)
+    done < <({ bash "$ROOT_DIR/not_for_release/testFramework/run-plugin-tests.sh" --list --suite FeatureAdmin; bash "$ROOT_DIR/not_for_release/testFramework/run-plugin-tests.sh" --list --suite FeatureStore; } | sort)
 }
 
 plugin_local_suite_has_matches() {
