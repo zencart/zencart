@@ -21,7 +21,7 @@ if (!empty($title_link)) {
 }
 ?>
 <!--// bof: <?= $box_id ?> //-->
-<div class="leftBoxContainer" id="<?= str_replace('_', '-', $box_id) ?>" style="width:<?= $column_width ?>px;">
+<div class="leftBoxContainer" id="<?= str_replace('_', '-', $box_id) ?>" style="width: <?= $column_width ?>px;">
     <h3 class="leftBoxHeading" id="<?= str_replace('_', '-', $box_id) . 'Heading' ?>"><?= $title ?></h3>
     <?= $content ?>
 </div>
