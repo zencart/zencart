@@ -164,6 +164,9 @@ foreach ($products_options_names as $next_option_name) {
 
         $zco_notifier->notify('NOTIFY_ATTRIBUTES_MODULE_START_OPTIONS_LOOP', $i++, $next_option, $next_option_name, $data_properties, $field_disabled, $attributeDetailsArrayForJson);
 
+        // Use the option value's name as its image's alternate text; TEXT and FILE options don't have a meaningful one.
+        $attributes_image_title = ($option_is_text_or_file) ? '' : $next_option['products_options_values_name'];
+
         // DEAL WITH PRICE AND WEIGHT DISPLAY
         if (
             ((CUSTOMERS_APPROVAL === '2' && !zen_is_logged_in()) || STORE_STATUS === '1')
@@ -333,14 +336,14 @@ foreach ($products_options_names as $next_option_name) {
                     $tmp_radio .=
                         zen_draw_radio_field($option_form_name, $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                         '<label class="attribsRadioButton one" for="' . $inputFieldId . '">' .
-                            (!empty($next_option['attributes_image']) ? zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], '', '', '') . '  ' : '') . $products_options_details .
+                            (!empty($next_option['attributes_image']) ? zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) . '  ' : '') . $products_options_details .
                         '</label><br>' . "\n";
                     break;
                 case '2':
                     $tmp_radio .=
                         zen_draw_radio_field($option_form_name, $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                         '<label class="attribsRadioButton two" for="' . $inputFieldId . '">' .
-                            $products_options_details . (!empty($next_option['attributes_image']) ? '<br>' . zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], '', '', '') : '') .
+                            $products_options_details . (!empty($next_option['attributes_image']) ? '<br>' . zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) : '') .
                         '</label><br>' . "\n";
                     break;
                 case '3':
@@ -355,7 +358,7 @@ foreach ($products_options_names as $next_option_name) {
                             '<div class="attribImg">' .
                                 zen_draw_radio_field($option_form_name, $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                                 '<label class="attribsRadioButton three" for="' . $inputFieldId . '">' .
-                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image']) .
+                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) .
                                     (PRODUCT_IMAGES_ATTRIBUTES_NAMES == '1' ? '<br>' . $next_option['products_options_values_name'] : '') . $products_options_details_noname .
                                 '</label>' .
                             '</div>' . "\n";
@@ -383,7 +386,7 @@ foreach ($products_options_names as $next_option_name) {
                         $tmp_attributes_image .=
                             '<div class="attribImg">' .
                                 '<label class="attribsRadioButton four" for="' . $inputFieldId . '">' .
-                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image']) . (PRODUCT_IMAGES_ATTRIBUTES_NAMES == '1' ? '<br>' . $next_option['products_options_values_name'] : '') .
+                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) . (PRODUCT_IMAGES_ATTRIBUTES_NAMES == '1' ? '<br>' . $next_option['products_options_values_name'] : '') .
                                     (!empty($products_options_details_noname) ? '<br>' . $products_options_details_noname : '') .
                                 '</label><br>' .
                                 zen_draw_radio_field($option_form_name, $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
@@ -413,7 +416,7 @@ foreach ($products_options_names as $next_option_name) {
                                 zen_draw_radio_field($option_form_name, $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                                 '<br>' .
                                 '<label class="attribsRadioButton five" for="' . $inputFieldId . '">' .
-                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image']) . (PRODUCT_IMAGES_ATTRIBUTES_NAMES == '1' ? '<br>' . $next_option['products_options_values_name'] : '') .
+                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) . (PRODUCT_IMAGES_ATTRIBUTES_NAMES == '1' ? '<br>' . $next_option['products_options_values_name'] : '') .
                                     (!empty($products_options_details_noname) ? '<br>' . $products_options_details_noname : '') .
                                 '</label>' .
                             '</div>' . "\n";
@@ -477,7 +480,7 @@ foreach ($products_options_names as $next_option_name) {
                     $tmp_checkbox .=
                         zen_draw_checkbox_field($option_form_name . '[' . $products_options_value_id . ']', $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                         '<label class="attribsCheckbox" for="' . $inputFieldId . '">' .
-                            (!empty($next_option['attributes_image']) ? zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], '', '', '') . '  ' : '') .
+                            (!empty($next_option['attributes_image']) ? zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) . '  ' : '') .
                             $products_options_details .
                         '</label><br>' . "\n";
                     break;
@@ -486,7 +489,7 @@ foreach ($products_options_names as $next_option_name) {
                         zen_draw_checkbox_field($option_form_name . '[' . $products_options_value_id . ']', $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                         '<label class="attribsCheckbox" for="' . $inputFieldId . '">' .
                             $products_options_details .
-                            (!empty($next_option['attributes_image']) ? '<br>' . zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], '', '', '') : '') .
+                            (!empty($next_option['attributes_image']) ? '<br>' . zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) : '') .
                         '</label><br>' . "\n";
                     break;
 
@@ -503,7 +506,7 @@ foreach ($products_options_names as $next_option_name) {
                             '<div class="attribImg">' .
                                 zen_draw_checkbox_field($option_form_name . '[' . $products_options_value_id . ']', $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                                 '<label class="attribsCheckbox" for="' . $inputFieldId . '">' .
-                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image']) .
+                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) .
                                     (PRODUCT_IMAGES_ATTRIBUTES_NAMES === '1' ? '<br>' . $next_option['products_options_values_name'] : '') .
                                     $products_options_details_noname .
                                 '</label>' .
@@ -533,7 +536,7 @@ foreach ($products_options_names as $next_option_name) {
                         $tmp_attributes_image .=
                             '<div class="attribImg">' .
                                 '<label class="attribsCheckbox" for="' . $inputFieldId . '">' .
-                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image']) .
+                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) .
                                     (PRODUCT_IMAGES_ATTRIBUTES_NAMES === '1' ? '<br>' . $next_option['products_options_values_name'] : '') .
                                     (!empty($products_options_details_noname) ? '<br>' . $products_options_details_noname : '') .
                                 '</label><br>' .
@@ -564,8 +567,8 @@ foreach ($products_options_names as $next_option_name) {
                             '<div class="attribImg">' .
                                 zen_draw_checkbox_field($option_form_name . '[' . $products_options_value_id . ']', $products_options_value_id, $selected_attribute, 'id="' . $inputFieldId . '" ' . $data_properties . $field_disabled) .
                                 '<br>' .
-                                zen_image(DIR_WS_IMAGES . $next_option['attributes_image']) .
                                 '<label class="attribsCheckbox" for="' . $inputFieldId . '">' .
+                                    zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) .
                                     (PRODUCT_IMAGES_ATTRIBUTES_NAMES === '1' ? '<br>' . $next_option['products_options_values_name'] : '') .
                                     (!empty($products_options_details_noname) ? '<br>' . $products_options_details_noname : '') .
                                 '</label>' .
@@ -683,7 +686,7 @@ foreach ($products_options_names as $next_option_name) {
                 // Do not show TEXT option value on images
                 $tmp_attributes_image .=
                     '<div class="attribImg">' .
-                        zen_image(DIR_WS_IMAGES . $next_option['attributes_image']) .
+                        zen_image(DIR_WS_IMAGES . $next_option['attributes_image'], $attributes_image_title) .
                         (PRODUCT_IMAGES_ATTRIBUTES_NAMES === '1' ? (($option_is_text_or_file === false) ? '<br>' . $next_option['products_options_values_name'] : '') : '') .
                     '</div>' . "\n";
             }

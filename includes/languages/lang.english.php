@@ -16,6 +16,7 @@ $define = [
     'ARIA_EDIT_QTY_IN_CART' => 'Edit quantity in cart',
     'ARIA_FOOTER_LINKS' => 'Footer Links',
     'ARIA_HEADER_LINKS' => 'Header Links',
+    'ARIA_LEAVE_FIELD_BLANK' => 'Leave this field blank',
     'ARIA_LEFT_SIDEBAR' => 'Left Sidebar',
     'ARIA_MAIN_NAVIGATION' => 'Main Navigation',
     'ARIA_MENU' => 'Menu',

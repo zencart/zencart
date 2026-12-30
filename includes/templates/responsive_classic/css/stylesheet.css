@@ -41,7 +41,7 @@ HR {height: 1px;margin-top:0.5em;}
 .important {font-weight:bold;}
 .gvBal {float:right;}
 .centerColumn, #bannerOne, #bannerTwo,  #bannerThree,  #bannerFour,  #bannerFive {padding:0.8em;}
-.smallText, #siteinfoLegal, #siteinfoCredits, #siteinfoStatus, #siteinfoIP {font-size:0.9em;}
+.smallText, #siteinfoLegal, #siteinfoCredits, #siteinfoStatus, #siteinfoIP {font-size:1em;}
 .information {padding: 10px 3px; line-height: 150%;}
 .group:after {content: "";display:table;clear:both;}
 
@@ -263,7 +263,7 @@ div#checkoutShippingContentChoose{margin-bottom:20px;}
 .centerBoxWrapper{overflow:hidden;margin-bottom:30px;clear:both;}
 .productPriceDiscount{margin:10px 0 5px 0;display:block;font-size:90%;}
 .productPriceDiscount br{display:none;}
-.normalprice{font-size:0.9em;}
+.normalprice{font-size:1em;}
 
 /*bof categories and product listing*/
 #productListHeading, #indexCategoriesHeading{font-weight:normal;margin-bottom:20px;}
@@ -349,7 +349,7 @@ span.list-addtext{display:block;text-align:center;}
 .categoryIcon a{text-decoration:none;}
 .categoryIcon img{margin-bottom:5px;}
 .navNextPrevWrapper {padding-bottom: 5px;float:right;margin-bottom:30px;}
-.navNextPrevCounter {margin:0;font-size:0.9em;}
+.navNextPrevCounter {margin:0;font-size:1em;}
 .navNextPrevList {display:inline;white-space:nowrap;padding:0.5em 0;list-style-type: none;}
 #pinfo-left{float:left;width:43%;}
 #productMainImage{float:none;margin:0;}

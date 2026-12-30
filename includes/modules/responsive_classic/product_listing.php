@@ -301,7 +301,7 @@ if ($num_products_count > 0) {
                     if ($product_listing_layout_style === 'table') $lc_align = '';
                     $lc_text = '<h2 class="itemTitle">
                         <a class="" href="' . $href . '">' . $listing_product_name . '</a>
-                        </h3>';
+                        </h2>';
 
                     if (!empty($listing_description)) {
                         $lc_text .= '<div class="listingDescription">' . $listing_description . '</div>';

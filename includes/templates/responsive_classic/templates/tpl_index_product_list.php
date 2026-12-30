@@ -21,7 +21,7 @@ if (PRODUCT_LIST_CATEGORIES_IMAGE_STATUS === 'true') {
     if ($categories_image = zen_get_categories_image($current_category_id)) {
 ?>
             <div id="categoryImgListing" class="categoryImg">
-                <?= zen_image(DIR_WS_IMAGES . $categories_image, '', CATEGORY_ICON_IMAGE_WIDTH, CATEGORY_ICON_IMAGE_HEIGHT) ?>
+                <?= zen_image(DIR_WS_IMAGES . $categories_image, $current_categories_name, CATEGORY_ICON_IMAGE_WIDTH, CATEGORY_ICON_IMAGE_HEIGHT) ?>
             </div>
 <?php
             }
