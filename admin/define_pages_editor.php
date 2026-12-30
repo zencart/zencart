@@ -180,7 +180,7 @@ require(DIR_WS_INCLUDES . 'header.php'); ?>
                 }
 
                 $editorCSSClass = 'editorHook';
-                if (in_array($_GET['filename'], $no_html_editor_on_these_pages, true)) {
+                if (in_array($_GET['filename'], $no_html_editor_on_these_pages, true) || str_starts_with($file_contents, '<?php')) {
                     $editorCSSClass = 'noEditor';
                 }
                 ?>
