@@ -180,6 +180,11 @@ class category_tree extends base
     {
         global $cPath_array;
 
+        // Nothing to render, e.g. no top-level category is named in the session language.
+        if ($counter === null || !isset($this->tree[$counter])) {
+            return $this->box_categories_array;
+        }
+
         $this->categories_string = "";
 
         for ($i = 0; $i < $this->tree[$counter]['level']; $i++) {

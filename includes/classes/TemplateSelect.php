@@ -164,10 +164,6 @@ class TemplateSelect
      */
     public function getSelectableTemplates(): array
     {
-        if (IS_ADMIN_FLAG !== true) {
-            return [];
-        }
-
         if (!isset(self::$selectableTemplates)) {
             $this->resolveTemplates();
         }

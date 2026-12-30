@@ -11,8 +11,9 @@
 if (!defined('IS_ADMIN_FLAG')) {
   die('Illegal Access');
 }
-if (!isset($_SESSION['language']) || isset($_GET['language'])) {
-  $lng = new language();
+$lng = new language();
+// Guard against invalid session language selection
+if (!isset($_SESSION['language']) || isset($_GET['language']) || !array_key_exists((int)($_SESSION['languages_id'] ?? 0), $lng->get_languages_by_id())) {
   if (!empty($_GET['language'])) {
     $lng->set_language($_GET['language']);
     $zco_notifier->notify('NOTIFY_LANGUAGE_CHANGE_REQUESTED_BY_VISITOR', $_GET['language'], $lng);

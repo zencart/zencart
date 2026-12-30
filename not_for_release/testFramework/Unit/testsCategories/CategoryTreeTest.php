@@ -262,6 +262,32 @@ class CategoryTreeTest extends zcUnitTestCase
         $this->assertStringContainsString('cd.language_id=2 ', $queries[1]);
     }
 
+    /**
+     * Ensure category sidebox queries don't overreach when encountering an invalid language_id.
+     */
+    public function testNoTopLevelCategoriesInTheSessionLanguageGivesAnEmptyBox(): void
+    {
+        $this->queryResponses = [];
+        $this->respondTo('/SELECT type_master_type FROM/', [['type_master_type' => 3]]);
+        $this->respondTo('/c\.parent_id = 0\b/', []);
+        $this->respondTo('/count\(\*\) as count/', [['count' => 0]]);
+        $_SESSION['languages_id'] = 2;
+
+        set_error_handler(static function (int $errno, string $errstr, string $errfile, int $errline): bool {
+            throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+        });
+        try {
+            $unfiltered = (new \category_tree())->zen_category_tree();
+            $documents = (new \category_tree())->zen_category_tree(3);
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $unfiltered);
+        $this->assertSame([], $documents);
+        $this->assertSame([], $this->sqlMatching('/count\(\*\) as count/'), 'no category is rendered');
+    }
+
     public function testSingleCategoriesCanBeRenderedAfterTheTreeIsBuilt(): void
     {
         $tree = new \category_tree();

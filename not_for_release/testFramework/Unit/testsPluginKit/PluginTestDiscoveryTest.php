@@ -14,8 +14,10 @@ class PluginTestDiscoveryTest extends zcUnitTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->core = sys_get_temp_dir() . '/zckit-discovery-' . bin2hex(random_bytes(6));
-        mkdir($this->core . '/not_for_release/testFramework', 0775, true);
+        $core = sys_get_temp_dir() . '/zckit-discovery-' . bin2hex(random_bytes(6));
+        mkdir($core . '/not_for_release/testFramework', 0775, true);
+        // The kit prints paths as given; resolve symlinks (macOS /var -> /private/var) so both sides match.
+        $this->core = realpath($core);
         mkdir($this->core . '/includes', 0775, true);
         copy(__DIR__ . '/../../run-plugin-tests.sh', $this->core . '/not_for_release/testFramework/run-plugin-tests.sh');
 
@@ -91,7 +93,7 @@ class PluginTestDiscoveryTest extends zcUnitTestCase
         exec('bash ' . escapeshellarg($script) . ' --list --zc 2.2 --suite Feature', $output, $status);
 
         $this->assertSame(0, $status);
-        $this->assertSame([realpath($this->core) . '/zc_plugins/one/v1/tests/2.2/Feature/OldStoreTest.php'], $output);
+        $this->assertSame([$this->core . '/zc_plugins/one/v1/tests/2.2/Feature/OldStoreTest.php'], $output);
     }
 
     public static function endOfRunProvider(): array
