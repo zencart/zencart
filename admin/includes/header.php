@@ -321,7 +321,7 @@ if (!empty($upperMenuOverrideArray) && is_array($upperMenuOverrideArray)) {
 
                             <li class="divider"></li>
                             <?php if ($upperMenuArray['support-forum-link']['enabled'] ?? false) { ?>
-                            <li id="nav-forum"><a href="<?= $upperMenuArray['support-forum-link']['enabled'] ?>"><i class="fa <?= $upperMenuArray['support-forum-link']['icon'] ?? 'fa-info-circle' ?>"></i> <?= $upperMenuArray['support-forum-link']['title'] ?></a></li>
+                            <li id="nav-forum"><a href="<?= $upperMenuArray['support-forum-link']['a'] ?>"><i class="fa <?= $upperMenuArray['support-forum-link']['icon'] ?? 'fa-info-circle' ?>"></i> <?= $upperMenuArray['support-forum-link']['title'] ?></a></li>
                             <?php } ?>
                             <?php if ($upperMenuArray['logoff']['enabled'] ?? false) { ?>
                                 <li id="nav-logoff"><a href="<?= $upperMenuArray['logoff']['a'] ?>"><i class="fa <?= $upperMenuArray['logoff']['icon'] ?? 'fa-sign-out' ?>"></i> <?= $upperMenuArray['logoff']['title'] ?></a></li>
