@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Common Template - tpl_header.php
  *
@@ -7,11 +8,15 @@
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
  * @version $Id: John 2022 Jul 07 Modified in v1.5.8-alpha $
  */
-?>
+/**
+ * @var string $current_page_base
+ * @var messageStack $messageStack
+ * @var template_func $template
+ * @var TemplateSettings $tplSetting
+ */
 
-<?php
-  // Display all header alerts via messageStack:
-  if ($messageStack->size('header') > 0) {
+// Display all header alerts via messageStack:
+if ($messageStack->size('header') > 0) {
     echo $messageStack->output('header');
   }
   if (!empty($_GET['error_message'])) {
@@ -34,23 +39,26 @@ if (isset($flag_disable_header) && $flag_disable_header === true) {
 <div id="navMainWrapper">
 <div id="navMain">
     <ul class="back">
-    <li><?php echo '<a href="' . HTTP_SERVER . DIR_WS_CATALOG . '">'; ?><?php echo HEADER_TITLE_CATALOG; ?></a></li>
+                <li><a href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>"><?= HEADER_TITLE_CATALOG ?></a></li>
 <?php
     if (zen_is_logged_in() && !zen_in_guest_checkout()) {
 ?>
-    <li><a href="<?php echo zen_href_link(FILENAME_LOGOFF, '', 'SSL'); ?>"><?php echo HEADER_TITLE_LOGOFF; ?></a></li>
-    <li><a href="<?php echo zen_href_link(FILENAME_ACCOUNT, '', 'SSL'); ?>"><?php echo HEADER_TITLE_MY_ACCOUNT; ?></a></li>
+                    <li><a href="<?= zen_href_link(FILENAME_LOGOFF, '', 'SSL') ?>"><?= HEADER_TITLE_LOGOFF ?></a></li>
+                    <li><a href="<?= zen_href_link(FILENAME_ACCOUNT, '', 'SSL') ?>"><?= HEADER_TITLE_MY_ACCOUNT ?></a></li>
 <?php
       } else {
         if (zen_config('STORE_STATUS') === '0') {
 ?>
-    <li><a href="<?php echo zen_href_link(FILENAME_LOGIN, '', 'SSL'); ?>"><?php echo HEADER_TITLE_LOGIN; ?></a></li>
-<?php } } ?>
-
-<?php if ($_SESSION['cart']->count_contents() != 0) { ?>
-    <li><a href="<?php echo zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL'); ?>"><?php echo HEADER_TITLE_CART_CONTENTS; ?></a></li>
-    <li><a href="<?php echo zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'); ?>"><?php echo HEADER_TITLE_CHECKOUT; ?></a></li>
-<?php }?>
+                        <li><a href="<?= zen_href_link(FILENAME_LOGIN, '', 'SSL') ?>"><?= HEADER_TITLE_LOGIN ?></a></li>
+                        <?php
+                    }
+                } ?>
+                <?php
+                if ($_SESSION['cart']->count_contents() != 0) { ?>
+                    <li><a href="<?= zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL') ?>"><?= HEADER_TITLE_CART_CONTENTS ?></a></li>
+                    <li><a href="<?= zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL') ?>"><?= HEADER_TITLE_CHECKOUT ?></a></li>
+                    <?php
+                } ?>
 </ul>
 </div>
 <div id="navMainSearch">
@@ -62,13 +70,13 @@ if (isset($flag_disable_header) && $flag_disable_header === true) {
 
 <!--bof-branding display-->
 <div id="logoWrapper">
-    <div id="logo"><?php echo '<a href="' . HTTP_SERVER . DIR_WS_CATALOG . '">' . zen_image($template->get_template_dir(HEADER_LOGO_IMAGE, DIR_WS_TEMPLATE, $current_page_base,'images'). '/' . HEADER_LOGO_IMAGE, HEADER_ALT_TEXT) . '</a>'; ?></div>
+        <div id="logo"><a href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>"><?= zen_image($template->get_template_dir(HEADER_LOGO_IMAGE, DIR_WS_TEMPLATE, $current_page_base, 'images') . '/' . HEADER_LOGO_IMAGE, HEADER_ALT_TEXT) ?></a></div>
 <?php if (HEADER_SALES_TEXT !== '' || (!empty($tplSetting->SHOW_BANNERS_GROUP_SET2 && $banner = zen_banner_exists('dynamic', $tplSetting->SHOW_BANNERS_GROUP_SET2)))) { ?>
     <div id="taglineWrapper">
 <?php
-              if (HEADER_SALES_TEXT != '') {
+                if (HEADER_SALES_TEXT !== '') {
 ?>
-      <div id="tagline"><?php echo HEADER_SALES_TEXT;?></div>
+                    <div id="tagline"><?= HEADER_SALES_TEXT ?></div>
 <?php
               }
 ?>
@@ -76,7 +84,7 @@ if (isset($flag_disable_header) && $flag_disable_header === true) {
               if (!empty($tplSetting->SHOW_BANNERS_GROUP_SET2) && $banner = zen_banner_exists('dynamic', $tplSetting->SHOW_BANNERS_GROUP_SET2)) {
                 if ($banner->RecordCount() > 0) {
 ?>
-      <div id="bannerTwo" class="banners"><?php echo zen_display_banner('static', $banner);?></div>
+                        <div id="bannerTwo" class="banners"><?= zen_display_banner('static', $banner) ?></div>
 <?php
                 }
               }
