@@ -462,6 +462,7 @@ h2.greeting a:hover{}
 #loginDefault{margin-bottom:30px;}
 #loginDefault .inputLabel{margin-left:20px;}
 #loginDefault .alert{margin-right:20px;}
+#loginDefault .buttonRow.important a{display:inline-block;padding:8px 0;}
 .paypal-button-hidden{visibility:hidden;}
 
 /* markup for tables used to present tabular data */
