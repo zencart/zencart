@@ -95,6 +95,10 @@
         "tests-feature-parallel": "bash not_for_release/testFramework/run-parallel-feature-tests.sh",
         "tests-feature-store": "bash not_for_release/testFramework/run-store-feature-tests-ci.sh",
         "tests-feature-store-parallel": "bash not_for_release/testFramework/run-parallel-storefront-feature-tests.sh",
+        "plugin-release": [
+            "Composer\\Config::disableProcessTimeout",
+            "bash not_for_release/testFramework/plugin-kit/release/build-release.sh"
+        ],
         "plugin-test": [
             "Composer\\Config::disableProcessTimeout",
             "bash not_for_release/testFramework/plugin-kit/run-plugin-kit.sh"
