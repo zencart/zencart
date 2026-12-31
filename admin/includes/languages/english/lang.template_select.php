@@ -25,6 +25,7 @@ $define = [
     'TEXT_INFO_TEMPLATE_AUTHOR' => 'Template Author: ',
     'TEXT_INFO_TEMPLATE_DESCRIPTION' => 'Template Description:',
     'TEXT_INFO_TEMPLATE_INSTALLED' => 'Templates Available',
+    'TEXT_INFO_LAYOUT_BOXES_NEXT_STEP' => 'After you change templates, your next step is to arrange your Layout Boxes.',
     'TEXT_INFO_HEADING_NEW_TEMPLATE' => 'Associate Template with a language',
     'TEXT_INFO_INSERT_INTRO' => 'Choose below to associate a template with a language',
     'IMAGE_NEW_TEMPLATE' => 'Create a new template/language association',
