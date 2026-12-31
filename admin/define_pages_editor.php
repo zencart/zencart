@@ -66,6 +66,7 @@ switch ($action) {
                 $file = $override_directory . $_GET['filename'];
                 $relative_file = str_replace(DIR_FS_CATALOG, '', $file);
                 $is_new_override = !is_file($file);
+                $backed_up = false;
                 if (!is_dir($override_directory)) {
                     @mkdir($override_directory, 0777, true);
                 }
@@ -74,7 +75,7 @@ switch ($action) {
                     if (is_file($bak_file)) {
                         @unlink($bak_file);
                     }
-                    @rename($file, $bak_file);
+                    $backed_up = @rename($file, $bak_file);
                 }
                 $file_contents = $_POST['file_contents'] ?? '';
                 $fp = @fopen($file, 'w');
@@ -87,6 +88,10 @@ switch ($action) {
                     // Don't leave a partial new override in place; it would hide the original file.
                     if ($is_new_override && is_file($file)) {
                         @unlink($file);
+                    }
+                    // Put the previous override back, replacing any partial file.
+                    if ($backed_up) {
+                        @rename($bak_file, $file);
                     }
                     $messageStack->add_session(sprintf(ERROR_FILE_NOT_WRITEABLE, $relative_file), 'error');
                 } else {
