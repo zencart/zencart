@@ -94,3 +94,24 @@
   </table>
 <?php } // hide discounts ?>
 </div>
+<script>
+  (function () {
+    /**
+     * Keyboard users need a Tab stop here only when the table is wide enough to scroll.
+     */
+    var box = document.getElementById('productQuantityDiscounts');
+    if (!box || !('ResizeObserver' in window)) {
+      return;
+    }
+    var observer = new ResizeObserver(function () {
+      var scrolls = getComputedStyle(box).overflowX !== 'visible' && box.scrollWidth > box.clientWidth;
+      if (scrolls) {
+        box.setAttribute('tabindex', '0');
+      } else {
+        box.removeAttribute('tabindex');
+      }
+    });
+    observer.observe(box);
+    observer.observe(document.getElementById('quantityDiscountsDetails'));
+  })();
+</script>

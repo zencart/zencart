@@ -25,13 +25,6 @@ if (isset($_POST['scid'])) {
 ?>
 <!-- shipping_estimator //-->
 
-<script>
-    function shipincart_submit() {
-        document.estimator.submit();
-        return false;
-    }
-</script>
-
 <?php
 // Only do when something is in the cart
 if ($_SESSION['cart']->count_contents() > 0) {

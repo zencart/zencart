@@ -56,7 +56,7 @@
 <table id="cartContentsDisplay">
      <tr class="tableHeading">
         <th scope="col" id="scQuantityHeading"><?php echo TABLE_HEADING_QUANTITY; ?></th>
-        <th scope="col" id="scUpdateQuantity"><span class="sr-only"><?php echo ICON_UPDATE_ALT; ?></span></th>
+        <th scope="col" id="scUpdateQuantity"><span class="sr-only"><?php echo BUTTON_UPDATE_ALT; ?></span></th>
         <th scope="col" id="scProductsHeading"><?php echo TABLE_HEADING_PRODUCTS; ?></th>
         <th scope="col" id="scUnitHeading"><?php echo TABLE_HEADING_PRICE; ?></th>
         <th scope="col" id="scTotalHeading"><?php echo TABLE_HEADING_TOTAL; ?></th>
