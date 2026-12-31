@@ -403,6 +403,25 @@ class PluginKitRunnerTest extends zcUnitTestCase
         $this->assertFileEquals(__DIR__ . '/../..' . str_replace('/not_for_release/testFramework', '', $helper), glob($this->work . '/cache/core-*/checkout')[0] . $helper);
     }
 
+    public function testTestsAreNotRunWhenTheWebServerRunsAsAnotherUser(): void
+    {
+        mkdir($this->work . '/core/not_for_release/testFramework', 0775, true);
+        $this->writeStandInWebServer('another');
+        $this->writeExecutable('core/not_for_release/testFramework/run-plugin-tests.sh', "#!/usr/bin/env bash\necho ran\n");
+
+        exec(
+            'PATH=' . escapeshellarg($this->work . '/bin') . ':"$PATH" ZCKIT_ROOT=' . escapeshellarg($this->work . '/core')
+            . ' bash ' . escapeshellarg(__DIR__ . '/../../plugin-kit/in-container.sh') . ' my-plugin 3.x all "" 2>&1',
+            $output,
+            $status
+        );
+
+        $this->assertSame(1, $status, implode("\n", $output));
+        $this->assertStringContainsString("The web server runs as user 'another'", implode("\n", $output));
+        $this->assertNotContains('ran', $output);
+        $this->assertSame([], glob($this->work . '/core/zckit-probe-*'));
+    }
+
     public static function inContainerProvider(): array
     {
         return [
@@ -422,7 +441,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     public function testInContainerStatus(string $testRun, int $expected, string $arguments = '""'): void
     {
         mkdir($this->work . '/core/not_for_release/testFramework', 0775, true);
-        $this->writeExecutable('bin/curl', "#!/usr/bin/env bash\nexit 0\n");
+        $this->writeStandInWebServer('$(id -u)');
         $this->writeExecutable('core/not_for_release/testFramework/run-plugin-tests.sh', <<<BASH
             #!/usr/bin/env bash
             [[ "\$*" == *"--suite Unit"* ]] || exit 1
@@ -443,7 +462,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     public function testAMethodInOneSuiteOnlyIsEnough(): void
     {
         mkdir($this->work . '/core/not_for_release/testFramework', 0775, true);
-        $this->writeExecutable('bin/curl', "#!/usr/bin/env bash\nexit 0\n");
+        $this->writeStandInWebServer('$(id -u)');
         $this->writeExecutable('core/not_for_release/testFramework/run-plugin-tests.sh', <<<BASH
             #!/usr/bin/env bash
             [[ "\$*" == *--dry-run* ]] && exit 0
@@ -463,7 +482,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     public function testInContainerSaysWhenTheFileFilterMatchesNothing(): void
     {
         mkdir($this->work . '/core/not_for_release/testFramework', 0775, true);
-        $this->writeExecutable('bin/curl', "#!/usr/bin/env bash\nexit 0\n");
+        $this->writeStandInWebServer('$(id -u)');
         $this->writeExecutable('core/not_for_release/testFramework/run-plugin-tests.sh', "#!/usr/bin/env bash\nexit 1\n");
 
         exec(
@@ -497,6 +516,14 @@ class PluginKitRunnerTest extends zcUnitTestCase
     /**
      * A local repository standing in for Zen Cart, with the few files the overlay touches.
      */
+    /**
+     * A stand-in for curl, answering the request that asks which user the web server runs as.
+     */
+    private function writeStandInWebServer(string $user): void
+    {
+        $this->writeExecutable('bin/curl', "#!/usr/bin/env bash\n[[ \"\$*\" != *zckit-probe* ]] || echo \"$user\"\n");
+    }
+
     private function coreRepository(): string
     {
         $repo = $this->work . '/core-repo';
