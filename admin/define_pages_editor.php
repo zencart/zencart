@@ -35,6 +35,12 @@ $file = '';
 $htmlIncludesFinder = new HtmlIncludesFinder(new FileSystem(), $installedPlugins, $_SESSION['language'], $template_dir);
 $define_file_names = $htmlIncludesFinder->findAll();
 
+/**
+ * Edits are always saved to the active template's override directory, no matter where the
+ * content was loaded from (base directory, parent template, plugin or fallback language).
+ */
+$override_directory = DIR_FS_CATALOG_LANGUAGES . $_SESSION['language'] . '/html_includes/' . $template_dir . '/';
+
 $check_directory = [];
 $za_lookup = [];
 $za_lookup[-1] = ['id' => -1, 'text' => TEXT_INFO_SELECT_FILE];
@@ -56,23 +62,32 @@ switch ($action) {
         break;
     case 'save':
         if (!empty($_GET['lngdir']) && !empty($_GET['filename'])) {
-            $relative_file = zen_get_file_directory(DIR_FS_CATALOG_LANGUAGES . $_SESSION['language'] . '/html_includes/', $_GET['filename'] ?? '', 'false');
-            $file = DIR_FS_CATALOG . $relative_file;
-            if (is_file($file)) {
-                $file_parts = pathinfo($file);
-                $bak_file = $file_parts['dirname'] . '/bak' . $file_parts['basename'];
-                if (is_file($bak_file)) {
-                    @unlink($bak_file);
+            if (isset($define_file_names[$_GET['filename']])) {
+                $file = $override_directory . $_GET['filename'];
+                $relative_file = str_replace(DIR_FS_CATALOG, '', $file);
+                $is_new_override = !is_file($file);
+                if (!is_dir($override_directory)) {
+                    @mkdir($override_directory, 0777, true);
                 }
-                @rename($file, $bak_file);
+                if (!$is_new_override) {
+                    $bak_file = $override_directory . 'bak' . $_GET['filename'];
+                    if (is_file($bak_file)) {
+                        @unlink($bak_file);
+                    }
+                    @rename($file, $bak_file);
+                }
                 $file_contents = $_POST['file_contents'] ?? '';
-                $fp = fopen($file, 'w');
+                $fp = @fopen($file, 'w');
                 if ($fp !== false) {
                     $written = fwrite($fp, $file_contents);
                     $closed = fclose($fp);
                 }
                 // A short write (e.g. disk full) returns a positive count, so compare the bytes written.
                 if ($fp === false || $written !== strlen($file_contents) || $closed === false) {
+                    // Don't leave a partial new override in place; it would hide the original file.
+                    if ($is_new_override && is_file($file)) {
+                        @unlink($file);
+                    }
                     $messageStack->add_session(sprintf(ERROR_FILE_NOT_WRITEABLE, $relative_file), 'error');
                 } else {
                     zen_record_admin_activity('Define-Page-Editor was used to save changes to file ' . $relative_file, 'info');
@@ -145,11 +160,21 @@ switch ($action) {
             if (is_file($file)) {
                 $file_contents = file_get_contents($file);
 
+                $override_file = $override_directory . $_GET['filename'];
+                $relative_override_file = str_replace(DIR_FS_CATALOG, '', $override_file);
+                $is_new_override = !is_file($override_file);
+
+                // For a new override, check the closest directory that already exists.
+                $writeable_check = $override_file;
+                while (!file_exists($writeable_check) && $writeable_check !== dirname($writeable_check)) {
+                    $writeable_check = dirname($writeable_check);
+                }
+
                 $file_writeable = true;
-                if (!is_writable($file)) {
+                if (!is_writable($writeable_check)) {
                     $file_writeable = false;
                     $messageStack->reset();
-                    $messageStack->add(sprintf(ERROR_FILE_NOT_WRITEABLE, $relative_file), 'error');
+                    $messageStack->add(sprintf(ERROR_FILE_NOT_WRITEABLE, $relative_override_file), 'error');
                     echo $messageStack->output();
                 }
 
@@ -162,6 +187,13 @@ switch ($action) {
                 <div class="row">
                     <div class="col-sm-6">
                         <strong><?= TEXT_INFO_CAUTION . '<br><br>' . TEXT_INFO_EDITING . '<br>' . $relative_file . '<br>' ?></strong>
+                        <?php
+                        if ($is_new_override && $file_writeable) {
+                            ?>
+                            <p><?= sprintf(TEXT_INFO_OVERRIDE_WILL_BE_CREATED, $relative_override_file) ?></p>
+                            <?php
+                        }
+                        ?>
                     </div>
                     <div class="col-sm-6 text-left">
                         <button type="button" id="fullscreen-toggle" class="btn btn-default" title="<?= TEXT_FULLSCREEN ?>" aria-label="<?= TEXT_FULLSCREEN ?>"<?= $fullscreenButtonStyle ?>>
