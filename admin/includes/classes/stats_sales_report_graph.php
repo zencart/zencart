@@ -119,7 +119,7 @@ class statsSalesReportGraph
                     // "round" to day
                     $this->startDate = $this->mktime(0, 0, 0, date('m', $startDate), date('d', $startDate), date('Y', $startDate));
                     // size to number of days
-                    $this->size = ($this->endDate - $this->startDate) / (60 * 60 * 24);
+                    $this->size = $this->countDays($this->startDate, $this->endDate);
                 } else {
                     // startDate to start of this week
                     $this->startDate = $this->mktime(0, 0, 0, date('m'), date('d') - date('w'), date('Y'));
@@ -201,44 +201,48 @@ class statsSalesReportGraph
         }
 
         if (in_array($this->mode, [self::HOURLY_VIEW, self::DAILY_VIEW, self::WEEKLY_VIEW], true)) {
-            // set previous to start - diff
-            $tmpDiff = $this->endDate - $this->startDate;
+            /**
+             * Step through the calendar in whole days, not seconds: a day on which the clocks change lasts 23 or 25 hours.
+             * An hourly view always covers a single day.
+             */
+            $tmpDiff = ($this->mode === self::HOURLY_VIEW) ? 1 : $this->countDays($this->startDate, $this->endDate);
             if ($this->size === 0) {
                 $tmpUnit = 0;
             } else {
-                $tmpUnit = $tmpDiff / $this->size;
+                $tmpUnit = (int)ceil($tmpDiff / $this->size);
             }
 
-            $tmp1 = 30 * 24 * 60 * 60;
+            $tmp1 = 30;
             switch ($this->mode) {
                 case self::HOURLY_VIEW:
-                    $tmp1 =  24 * 60 * 60;
+                    $tmp1 = 1;
                     break;
                 case self::DAILY_VIEW:
-                    $tmp1 = 7 * 24 * 60 * 60;
+                    $tmp1 = 7;
                     break;
                 case self::WEEKLY_VIEW:
-                    $tmp1 = 30 * 24 * 60 * 60;
+                    $tmp1 = 30;
                     break;
             }
-            $tmp = ceil($tmpDiff / $tmp1);
+            // set previous to start - diff
+            $tmp = (int)ceil($tmpDiff / $tmp1);
             if ($tmp > 1) {
-                $tmpShift = ($tmp * $tmpDiff) + $tmpUnit;
+                $tmpShift = $tmp * $tmpDiff;
             } else {
-                $tmpShift = $tmp1 + $tmpUnit;
+                $tmpShift = $tmp1;
             }
 
-            $tmpStart = $this->startDate - $tmpShift + $tmpUnit;
-            $tmpEnd = $this->startDate - $tmpUnit;
+            $tmpStart = $this->addDays($this->startDate, -$tmpShift);
+            $tmpEnd = $this->addDays($this->startDate, -$tmpUnit);
             if ($tmpStart >= $this->globalStartDate) {
                 $this->previous = "report=" . $this->mode . "&startDate=" . $tmpStart . "&endDate=" . $tmpEnd;
             }
             $tmpStart = $this->endDate;
-            $tmpEnd = $this->endDate + $tmpShift - 2 * $tmpUnit;
+            $tmpEnd = $this->addDays($this->startDate, $tmpDiff + $tmpShift - $tmpUnit);
             if ($tmpEnd < $this->mktime(0, 0, 0, date('m'), date('d'), date('Y'))) {
                 $this->next = "report=" . $this->mode . "&startDate=" . $tmpStart . "&endDate=" . $tmpEnd;
             } else {
-                if ($tmpEnd - $tmpDiff < $this->mktime(0, 0, 0, date('m'), date('d'), date('Y'))) {
+                if ($this->addDays($tmpEnd, -$tmpDiff) < $this->mktime(0, 0, 0, date('m'), date('d'), date('Y'))) {
                     $tmpEnd = $this->mktime(0, 0, 0, date('m'), date('d'), date('Y'));
                     $this->next = "report=" . $this->mode . "&startDate=" . $tmpStart . "&endDate=" . $tmpEnd;
                 }
@@ -363,6 +367,26 @@ class statsSalesReportGraph
             );
             $this->info[$i]['shipping'] = $report->fields['shipping'] ?? 0;
         }
+    }
+
+    /**
+     * Counts the calendar days between two midnights. Rounded, because the clock changes make some days 23 or 25 hours long.
+     *
+     * @since ZC v3.0.0
+     */
+    protected function countDays(int $from, int $to): int
+    {
+        return (int)round(($to - $from) / (60 * 60 * 24));
+    }
+
+    /**
+     * Returns midnight of the day that is $days calendar days after (or, if negative, before) the given timestamp.
+     *
+     * @since ZC v3.0.0
+     */
+    protected function addDays(int $timestamp, int $days): int|false
+    {
+        return $this->mktime(0, 0, 0, date('m', $timestamp), (int)date('d', $timestamp) + $days, date('Y', $timestamp));
     }
 
     /**
