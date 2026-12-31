@@ -23,6 +23,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Apache needs an account for the user it is told to run as, and the image has none for most users.
+    command:
+      - sh
+      - -c
+      - getent passwd "$$0" >/dev/null || echo "zckit:x:$$0:$$1::/tmp:/usr/sbin/nologin" >> /etc/passwd; exec apache2-foreground
+      - "${ZCKIT_UID}"
+      - "${ZCKIT_GID}"
     environment:
       APACHE_RUN_USER: "#${ZCKIT_UID}"
       APACHE_RUN_GROUP: "#${ZCKIT_GID}"

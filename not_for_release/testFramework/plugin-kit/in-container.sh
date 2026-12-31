@@ -33,6 +33,16 @@ for attempt in $(seq 30); do
     sleep 1
 done
 
+# Files that web requests create must belong to this user, or the tests and cleanup cannot manage them.
+probe="zckit-probe-$$.php"
+echo '<?php echo posix_geteuid();' > "$probe"
+web_user="$(curl -s "http://127.0.0.1/${probe}" || true)"
+rm -f "$probe"
+if [ "$web_user" != "$(id -u)" ]; then
+    echo "The web server runs as user '${web_user}', not $(id -u)." >&2
+    exit 1
+fi
+
 runner=(bash not_for_release/testFramework/run-plugin-tests.sh --plugin "$PLUGIN_NAME" --zc "$LINE" --files "$FILES")
 ran=0
 failed=0
