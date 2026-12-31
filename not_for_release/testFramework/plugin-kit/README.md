@@ -83,6 +83,40 @@ The plugin must be at the top of its Git repository. Its name comes from `--name
 `tests/plugin-test.php`. `tests/`, `.github/`, `.gitattributes` and `.gitignore` are left out; leave out
 more with `export-ignore` in `.gitattributes`.
 
+## Releasing from GitHub
+
+Add `.github/workflows/release.yml` to your plugin's repository:
+
+```yaml
+name: release
+on:
+  push:
+    tags: ['v*']
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: zencart/zencart/.github/workflows/plugin-release.yml@master
+    with:
+      plugin-name: MyPlugin
+```
+
+Then set `pluginVersion` in `manifest.php`, commit, and push a matching tag, such as `v1.2.0`. The
+workflow builds the zip, runs any tests you have, and creates a **draft** release. Check it and publish
+it yourself. Versions with no tests are warned about; tests that fail stop the release.
+
+`plugin-name` can be left out if `tests/plugin-test.php` gives it.
+
+If your test workflow runs on every push, it will run again for the tag. To avoid that, limit it to
+branches:
+
+```yaml
+on:
+  push:
+    branches: ['**']
+  pull_request:
+```
+
 ## Writing feature tests
 
 | | 2.1 and 2.2 | 3.x |

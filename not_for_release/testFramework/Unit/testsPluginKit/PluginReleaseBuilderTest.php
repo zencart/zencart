@@ -132,6 +132,16 @@ class PluginReleaseBuilderTest extends zcUnitTestCase
         $this->builder()->verify($this->zip($entries), 'MyPlugin', 'v1.0.0', $changelog);
     }
 
+    public function testReleaseNotesSayWhetherThePluginWasTested(): void
+    {
+        $tested = $this->builder()->releaseNotes('MyPlugin', 'v1.0.0', ['2.2', '3.x']);
+        $untested = $this->builder()->releaseNotes('MyPlugin', 'v1.0.0', []);
+
+        $this->assertStringContainsString('MyPlugin-v1.0.0.zip', $tested);
+        $this->assertStringContainsString('Tested on Zen Cart 2.2, 3.x.', $tested);
+        $this->assertStringContainsString('Released without tests.', $untested);
+    }
+
     private function builder(): PluginReleaseBuilder
     {
         return new PluginReleaseBuilder(require __DIR__ . '/../../plugin-kit/lines.php');

@@ -126,6 +126,30 @@ final class PluginReleaseBuilder
         return (string)hash_file('sha256', $zipPath);
     }
 
+    /**
+     * @param list<string> $testedOn
+     */
+    public function releaseNotes(string $name, string $version, array $testedOn): string
+    {
+        $tested = $testedOn !== []
+            ? 'Tested on Zen Cart ' . implode(', ', $testedOn) . '.'
+            : 'Released without tests. [How to add them]'
+                . '(https://github.com/zencart/zencart/tree/master/not_for_release/testFramework/plugin-kit).';
+
+        return implode("\n", [
+            sprintf(
+                'Download **%s-%s.zip** below, unzip it at the top of your store, then install the plugin in'
+                . ' Admin > Modules > Plugin Manager.',
+                $name,
+                $version
+            ),
+            '',
+            'The "Source code" downloads cannot be installed this way.',
+            '',
+            $tested,
+        ]) . "\n";
+    }
+
     private function pluginName(string $pluginDir, ?string $given): string
     {
         $path = $pluginDir . '/tests/plugin-test.php';

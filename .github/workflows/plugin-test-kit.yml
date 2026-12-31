@@ -35,6 +35,10 @@ on:
         description: Test 3.x against the kit checkout's own code, not the latest master. For Zen Cart's own CI.
         type: boolean
         default: false
+    outputs:
+      versions:
+        description: The Zen Cart versions with tests to run, as a JSON list.
+        value: ${{ jobs.versions.outputs.versions }}
 
 permissions:
   contents: read

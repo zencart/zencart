@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - '.github/workflows/plugin-test-kit*.yml'
+      - '.github/workflows/plugin-release.yml'
       - 'not_for_release/testFramework/plugin-kit/**'
       - 'not_for_release/testFramework/run-plugin-tests.sh'
       - 'not_for_release/testFramework/Support/**'
@@ -21,6 +22,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/plugin-test-kit*.yml'
+      - '.github/workflows/plugin-release.yml'
       - 'not_for_release/testFramework/plugin-kit/**'
       - 'not_for_release/testFramework/run-plugin-tests.sh'
       - 'not_for_release/testFramework/Support/**'
@@ -45,3 +47,19 @@ jobs:
       kit-repository: ${{ github.repository }}
       kit-ref: ${{ github.sha }}
       core-from-kit: true
+
+  # The sample plugin lives inside this repository, and a release needs one of its own.
+  sample-plugin-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          plugin="$RUNNER_TEMP/sample-plugin"
+          cp -R not_for_release/testFramework/plugin-kit/sample-plugin "$plugin"
+          git -C "$plugin" init -q
+          git -C "$plugin" add -A
+          git -C "$plugin" -c user.name=ci -c user.email=ci@localhost commit -qm sample
+          bash not_for_release/testFramework/plugin-kit/release/build-release.sh "$plugin" --output "$RUNNER_TEMP/release"
+          unzip -l "$RUNNER_TEMP"/release/*.zip
