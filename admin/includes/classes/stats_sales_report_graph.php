@@ -372,7 +372,7 @@ class statsSalesReportGraph
     /**
      * Counts the calendar days between two midnights. Rounded, because the clock changes make some days 23 or 25 hours long.
      *
-     * @since ZC v3.0.0
+     * @since ZC v2.3.0
      */
     protected function countDays(int $from, int $to): int
     {
@@ -382,7 +382,7 @@ class statsSalesReportGraph
     /**
      * Returns midnight of the day that is $days calendar days after (or, if negative, before) the given timestamp.
      *
-     * @since ZC v3.0.0
+     * @since ZC v2.3.0
      */
     protected function addDays(int $timestamp, int $days): int|false
     {
