@@ -916,16 +916,6 @@ function zen_get_admin_pages(bool $menu_only): array
             ];
         }
     }
-    if ($menu_only) {
-        if (defined('MENU_CATEGORIES_TO_SORT_BY_NAME') && !empty(MENU_CATEGORIES_TO_SORT_BY_NAME)) {
-            $sorted_menus = explode(",", MENU_CATEGORIES_TO_SORT_BY_NAME);
-            foreach (array_keys($retVal) as $key) {
-                if (in_array($key, $sorted_menus, true)) {
-                    usort($retVal[$key], 'admin_menu_name_sort_callback');
-                }
-            }
-        }
-    }
     if (!$menu_only) {
         foreach ($productTypes as $pageName => $productType) {
             if (!isset($retVal['_productTypes']['_productTypes_' . $pageName])) {
@@ -959,6 +949,18 @@ function zen_get_admin_pages(bool $menu_only): array
             'file' => FILENAME_MODULES,
             'params' => 'set=ordertotal',
         ];
+    }
+
+    // Sort last: usort() discards the page keys that the exceptions above rely on
+    if ($menu_only) {
+        if (defined('MENU_CATEGORIES_TO_SORT_BY_NAME') && !empty(MENU_CATEGORIES_TO_SORT_BY_NAME)) {
+            $sorted_menus = array_map('trim', explode(',', MENU_CATEGORIES_TO_SORT_BY_NAME));
+            foreach (array_keys($retVal) as $key) {
+                if (in_array($key, $sorted_menus, true)) {
+                    usort($retVal[$key], 'admin_menu_name_sort_callback');
+                }
+            }
+        }
     }
 
     return $retVal;
