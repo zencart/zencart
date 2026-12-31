@@ -7,7 +7,9 @@ declare(strict_types=1);
  *   plugin  <name>  <version>
  *   target  <version>  <ref>  <php>  <unit test files>  <feature test files>
  *
- * Usage: resolve-targets.php <plugin-dir> [name] [line]
+ * or, when untested versions are skipped and no version has tests, the single line "untested".
+ *
+ * Usage: resolve-targets.php <plugin-dir> [name] [line] [skip-untested: 0|1]
  */
 
 use Tests\PluginKit\PluginTargetResolver;
@@ -17,8 +19,17 @@ require __DIR__ . '/PluginTargetResolver.php';
 try {
     $pluginDir = rtrim($argv[1] ?? '', '/');
     $resolver = new PluginTargetResolver(require __DIR__ . '/lines.php');
+    $notes = [];
+    $targets = $resolver->resolve($pluginDir, ($argv[3] ?? '') ?: null, ($argv[4] ?? '') === '1', $notes);
+    if ($targets === []) {
+        /** Nothing will be run, so the plugin needs no name. */
+        foreach ($notes as $note) {
+            fwrite(STDERR, 'WARNING: ' . $note . PHP_EOL);
+        }
+        echo 'untested', PHP_EOL;
+        exit(0);
+    }
     $name = $resolver->pluginName($pluginDir, ($argv[2] ?? '') ?: null);
-    $targets = $resolver->resolve($pluginDir, ($argv[3] ?? '') ?: null);
 
     echo implode("\t", ['plugin', $name, $resolver->pluginVersion($pluginDir)]), PHP_EOL;
     foreach ($targets as $target) {
