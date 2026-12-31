@@ -19,6 +19,10 @@ on:
         description: The zc_plugins folder name, if tests/plugin-test.php does not give it.
         type: string
         default: ''
+      skip-untested:
+        description: Warn about Zen Cart versions with no tests instead of failing. A plugin with no tests passes.
+        type: boolean
+        default: false
       kit-repository:
         description: The repository to take the test kit from.
         type: string
@@ -55,12 +59,16 @@ jobs:
         env:
           PLUGIN_PATH: ${{ inputs.plugin-path }}
           PLUGIN_NAME: ${{ inputs.plugin-name }}
+          SKIP_UNTESTED: ${{ inputs.skip-untested }}
         run: |
-          versions="$(bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} --list-versions)"
+          skip=()
+          [ "$SKIP_UNTESTED" != true ] || skip=(--skip-untested)
+          versions="$(bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} "${skip[@]}" --list-versions)"
           echo "versions=$versions" >> "$GITHUB_OUTPUT"
 
   test:
     needs: versions
+    if: needs.versions.outputs.versions != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -83,10 +91,13 @@ jobs:
           PLUGIN_NAME: ${{ inputs.plugin-name }}
           ZC_VERSION: ${{ matrix.zc }}
           CORE_FROM_KIT: ${{ inputs.core-from-kit }}
+          SKIP_UNTESTED: ${{ inputs.skip-untested }}
         run: |
+          skip=()
+          [ "$SKIP_UNTESTED" != true ] || skip=(--skip-untested)
           core=()
           if [ "$CORE_FROM_KIT" = true ] && [ "$ZC_VERSION" = 3.x ]; then
             git -C kit branch -f plugin-kit-core HEAD
             core=(--core-repo kit --core-ref plugin-kit-core)
           fi
-          bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} --zc "$ZC_VERSION" "${core[@]}"
+          bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} "${skip[@]}" --zc "$ZC_VERSION" "${core[@]}"

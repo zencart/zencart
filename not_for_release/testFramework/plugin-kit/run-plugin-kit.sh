@@ -13,6 +13,7 @@ NAME=""
 LINE=""
 DRY_RUN=0
 LIST_VERSIONS=0
+SKIP_UNTESTED=0
 KEEP=0
 INTERNAL_NETWORK=true
 GATEWAY_MODE=isolated
@@ -34,6 +35,7 @@ tests/<version>/Unit and tests/<version>/Feature, where <version> is 2.1, 2.2 or
   --name <name>      zc_plugins folder name (else tests/plugin-test.php or the path)
   --zc <2.1|2.2|3.x> run one of the plugin's versions only
   --suite <name>     run unit or feature tests only
+  --skip-untested    warn about versions with no tests instead of failing
   --filter <text>    run only test files whose path contains this
   --core-ref <ref>   branch or tag to test against (needs --zc)
   --core-repo <url>  core repository or local clone (default: ${CORE_REPO})
@@ -68,6 +70,7 @@ while [ "$#" -gt 0 ]; do
         --allow-network) INTERNAL_NETWORK=false; GATEWAY_MODE=nat; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
         --list-versions) LIST_VERSIONS=1; shift ;;
+        --skip-untested) SKIP_UNTESTED=1; shift ;;
         --keep) KEEP=1; shift ;;
         --) shift; PHPUNIT_ARGS+=("$@"); break ;;
         -*) fail "Unknown option: $1" ;;
@@ -258,13 +261,23 @@ RESOLVED="$(docker run --rm \
     -v "$KIT_DIR:/kit:ro" \
     -v "$STAGE_DIR:/plugin:ro" \
     "zencart-plugin-kit:php-$RESOLVE_PHP" \
-    php /kit/resolve-targets.php "/plugin/$STAGE_PATH" "$NAME" "$LINE")" || exit 1
+    php /kit/resolve-targets.php "/plugin/$STAGE_PATH" "$NAME" "$LINE" "$SKIP_UNTESTED")" || exit 1
 
 # The resolver loads the plugin's manifest.php, which can print anything, and these
 # values end up in host paths and commands.
 require_match() {
     [[ "$1" =~ $2 ]] || fail "Unexpected resolver output: '$1'"
 }
+
+# No version has tests. Only believed when skipping them was asked for.
+if [ "$SKIP_UNTESTED" -eq 1 ] && [ "$RESOLVED" = untested ]; then
+    if [ "$LIST_VERSIONS" -eq 1 ]; then
+        echo "[]"
+    else
+        echo "No tests to run."
+    fi
+    exit 0
+fi
 
 PLUGIN_NAME=""
 PLUGIN_VERSION=""

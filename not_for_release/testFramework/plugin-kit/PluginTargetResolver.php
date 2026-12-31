@@ -18,12 +18,14 @@ final class PluginTargetResolver
     }
 
     /**
+     * @param bool $skipUntested leave out versions that have no tests, so the result may be empty
+     * @param list<string> $notes receives the warnings about the plugin as a whole
      * @return list<array{line: string, ref: string, php: string, unitTests: int, featureTests: int, warnings: list<string>}>
      */
-    public function resolve(string $pluginDir, ?string $onlyLine = null): array
+    public function resolve(string $pluginDir, ?string $onlyLine = null, bool $skipUntested = false, array &$notes = []): array
     {
         $skipped = [];
-        $targets = $this->targetLines($pluginDir, $skipped);
+        $targets = $this->targetLines($pluginDir, $skipped, $skipUntested);
         $unlisted = [];
         foreach (array_keys($this->lines) as $line) {
             if (!in_array($line, $targets, true) && $this->testFiles($pluginDir . '/tests/' . $line) !== []) {
@@ -31,7 +33,7 @@ final class PluginTargetResolver
             }
         }
 
-        if ($onlyLine !== null) {
+        if ($onlyLine !== null && $targets !== []) {
             if (!in_array($onlyLine, $targets, true)) {
                 throw new RuntimeException(sprintf(
                     'This plugin does not target %s. It targets: %s.',
@@ -43,9 +45,14 @@ final class PluginTargetResolver
         }
 
         $resolved = [];
+        $untested = [];
         foreach ($targets as $line) {
             $unitTests = count($this->testFiles($pluginDir . '/tests/' . $line . '/Unit'));
             $featureTests = count($this->testFiles($pluginDir . '/tests/' . $line . '/Feature'));
+            if ($skipUntested && $unitTests + $featureTests === 0) {
+                $untested[] = $line;
+                continue;
+            }
             $warnings = [];
             if ($unitTests === 0 && $featureTests > 0) {
                 $warnings[] = sprintf('No %s unit tests.', $line);
@@ -79,7 +86,13 @@ final class PluginTargetResolver
                 $strays[0]
             );
         }
-        $resolved[0]['warnings'] = array_merge($general, $resolved[0]['warnings']);
+        if ($untested !== []) {
+            $general[] = sprintf('No tests for Zen Cart %s.', implode(', ', $untested));
+        }
+        $notes = $general;
+        if ($resolved !== []) {
+            $resolved[0]['warnings'] = array_merge($general, $resolved[0]['warnings']);
+        }
 
         return $resolved;
     }
@@ -108,12 +121,13 @@ final class PluginTargetResolver
     }
 
     /**
-     * The manifest's zcVersions, or, when it lists none, the version folders the plugin has.
+     * The manifest's zcVersions, or, when it lists none, the version folders the plugin has. Finding
+     * none is an error unless untested versions are being skipped.
      *
      * @param list<string> $skipped
      * @return list<string>
      */
-    private function targetLines(string $pluginDir, array &$skipped): array
+    private function targetLines(string $pluginDir, array &$skipped, bool $skipUntested): array
     {
         $declared = array_filter(
             (array)($this->manifest($pluginDir)['zcVersions'] ?? []),
@@ -127,7 +141,7 @@ final class PluginTargetResolver
                     $lines[] = (string)$line;
                 }
             }
-            if ($lines === []) {
+            if ($lines === [] && !$skipUntested) {
                 throw new RuntimeException(sprintf(
                     'No tests found. Put them under tests/<version>/Unit or tests/<version>/Feature, where <version> is %s.',
                     implode(', ', array_keys($this->lines))
@@ -153,7 +167,7 @@ final class PluginTargetResolver
             $lines[$line] = $line;
         }
 
-        if ($lines === []) {
+        if ($lines === [] && !$skipUntested) {
             throw new RuntimeException(sprintf(
                 'Zen Cart %s is not supported. Supported versions: %s.',
                 implode(', ', $skipped),
