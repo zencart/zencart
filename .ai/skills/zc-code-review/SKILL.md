@@ -27,10 +27,14 @@ Data and compatibility:
 
 - SQL uses table-name constants such as `TABLE_ORDERS`, never raw or prefixed names.
 - Check query construction for unsafe interpolation, missing casting, and changed assumptions about the database layer.
-- Keep compatibility with the supported runtime for this branch: PHP 8.3-8.5 and the supported MySQL/MariaDB versions.
+- Keep compatibility with the supported runtime for this branch: PHP 8.3-8.6 and the supported MySQL/MariaDB versions.
 - No production dependencies on Composer autoloading; Composer is for the test suite.
 
-Plugins: verify against `.ai/rules/plugins.md` (layout, manifest, installer idempotency, gitignore allowlist).
+Plugins: verify against `.ai/rules/plugins.md` (layout, manifest, `minZcVersion`, installer idempotency, gitignore allowlist).
+
+Templates and page modules: verify against `.ai/rules/templates.md` (output escaping, `zen_config()` vs `$tplSetting`, which is undefined in admin and needs `global` inside functions).
+
+Docs: if the change renames, moves, deletes, or changes the behavior of something that `AGENTS.md`, `CONVENTIONS.md`, `README.md`, or `.ai/` describes, the same change should update that doc and/or highlight those necessary changes in PR description so maintainers can update them. `php not_for_release/dev_tools/doc-drift-check.php --changed=master...HEAD` lists the doc lines that mention touched files; CI only posts that list to the job summary and does not fail on it.
 
 Tests: see the review expectations in `.ai/rules/testing.md`; say when a useful test was not run or cannot be run.
 

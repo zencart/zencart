@@ -263,6 +263,16 @@ switch ($action) {
                 '</a>' .
                 ((int)$tInfo->template_language !== 0 ? ' <a href="' . zen_href_link(FILENAME_TEMPLATE_SELECT, 'tID=' . $tInfo->template_id . '&action=delete') . '" class="btn btn-warning mt-2" role="button">' . IMAGE_DELETE . '</a>' : '')
         ];
+        if (check_page(FILENAME_LAYOUT_CONTROLLER)) {
+            $contents[] = [
+                'align' => 'text-center',
+                'text' =>
+                    '<p>' . TEXT_INFO_LAYOUT_BOXES_NEXT_STEP . '</p>' .
+                    '<a href="' . zen_href_link(FILENAME_LAYOUT_CONTROLLER) . '" class="btn btn-primary" role="button">' .
+                        BOX_TOOLS_LAYOUT_CONTROLLER .
+                    '</a>'
+            ];
+        }
         break;
 }
 

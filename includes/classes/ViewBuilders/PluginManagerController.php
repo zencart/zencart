@@ -229,7 +229,7 @@ class PluginManagerController extends BaseController
         $removes_unencapsulated = false;
         if ($hasMultiple) {
             foreach ($versions as $version) {
-                $checked = ($version['version'] == $firstKey);
+                $checked = ((string)$version['version'] === (string)$firstKey);
                 $removes_footnote = '';
                 if ($this->removesUnencapsulatedVersion($unique_key, $version['version']) === true) {
                     $removes_unencapsulated = true;
@@ -395,7 +395,7 @@ class PluginManagerController extends BaseController
         $this->setBoxContent('<br>' . TEXT_INFO_UPGRADE . '<br>');
         $firstKey = key($versions);
         foreach ($versions as $version) {
-            $checked = ($version == $firstKey);
+            $checked = ((string)$version === (string)$firstKey);
             $this->setBoxContent('<br><label class="radio-inline">' . zen_draw_radio_field('version', $version, $checked) . $version);
         }
 
@@ -421,7 +421,8 @@ class PluginManagerController extends BaseController
         if (!$this->request->has('version')) {
             $error = true;
         }
-        if (!in_array($this->request->input('version'), $versions)) {
+        // strict: loose in_array() treats '1.1' and '1.10' as equal
+        if (!in_array((string)$this->request->input('version'), $versions, true)) {
             $error = true;
         }
         if ($error) {
@@ -472,7 +473,8 @@ class PluginManagerController extends BaseController
         if ((!$this->request->has('version'))) {
             $error = true;
         }
-        if (!in_array($this->request->input('version'), $versions)) {
+        // strict: loose in_array() treats '1.1' and '1.10' as equal
+        if (!in_array((string)$this->request->input('version'), $versions, true)) {
             $error = true;
         }
         if ($error) {
