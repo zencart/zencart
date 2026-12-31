@@ -128,6 +128,9 @@ function zen_output_string_protected(string $string): string
     return zc_install_escape_html($string);
 }
 
+/**
+ * Escape a value for HTML text or for a quoted attribute.
+ */
 function zc_install_escape_html(mixed $value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -148,6 +151,9 @@ function zc_install_normalize_admin_directory(mixed $adminDir): ?string
 }
 
 /**
+ * The fields the installer's pages hand on to the next page as hidden inputs. Anything else posted to
+ * a page is not echoed back into it.
+ *
  * @return string[]
  */
 function zc_install_allowed_hidden_post_fields(): array
@@ -159,6 +165,7 @@ function zc_install_allowed_hidden_post_fields(): array
         'adminNewDir',
         'upgrade_mode',
         'updateConfigure',
+        'agreeLicense',
         'dir_ws_http_catalog',
         'detected_http_server_catalog',
         'db_type',
@@ -173,9 +180,15 @@ function zc_install_allowed_hidden_post_fields(): array
         'db_charset',
         'db_prefix',
         'sql_cache_method',
+        'debug',
     ];
 }
 
+/**
+ * Hidden inputs for the allowed fields that were posted, with name and value escaped.
+ *
+ * @param string[] $exclude field names to leave out
+ */
 function zc_install_render_hidden_post_fields(array $post, array $exclude = []): string
 {
     $fields = '';

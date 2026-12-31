@@ -15,6 +15,7 @@ Developer documentation: https://docs.zen-cart.com/dev/testframework/testing/
 - Tests live in `not_for_release/testFramework/`, grouped into `Unit`, `FeatureStore`, `FeatureAdmin`. Test autoloading is configured in `composer.json` under `autoload-dev`.
 - `not_for_release/testFramework/Support/application_testing.php` is loaded by `application_top.php` when present.
 - Unit tests are grouped into topic subdirectories under `not_for_release/testFramework/Unit/` (e.g. `testsTemplateResolver/`, `testsCategories/`, `testsHtmlOutput/`). Put a new test in the subdirectory matching its subject; use `testsSundry/` only when nothing else fits.
+- Plugin tests live in the plugin, under `tests/<version>/Unit` and `tests/<version>/Feature`. `composer plugin-test -- <plugin-dir>` runs them against each Zen Cart version the plugin supports; see `not_for_release/testFramework/plugin-kit/README.md`.
 - Test classes extend `Tests\Support\zcUnitTestCase`, whose `setUp()` calls `UnitTestBootstrap::initialize()`.
 
 ## Commands

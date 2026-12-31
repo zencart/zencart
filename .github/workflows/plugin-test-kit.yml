@@ -1,0 +1,92 @@
+name: Plugin test kit
+
+# Called from a plugin's own repository:
+#
+#   jobs:
+#     test:
+#       uses: zencart/zencart/.github/workflows/plugin-test-kit.yml@master
+#
+# The ref after @ picks this file only. The scripts it runs come from kit-ref, so to pin the kit,
+# give the same commit or tag in both places.
+on:
+  workflow_call:
+    inputs:
+      plugin-path:
+        description: The folder holding manifest.php, relative to the plugin repository.
+        type: string
+        default: '.'
+      plugin-name:
+        description: The zc_plugins folder name, if tests/plugin-test.php does not give it.
+        type: string
+        default: ''
+      kit-repository:
+        description: The repository to take the test kit from.
+        type: string
+        default: zencart/zencart
+      kit-ref:
+        description: The branch or tag of that repository.
+        type: string
+        default: master
+      core-from-kit:
+        description: Test 3.x against the kit checkout's own code, not the latest master. For Zen Cart's own CI.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.kit-repository }}
+          ref: ${{ inputs.kit-ref }}
+          path: kit
+          persist-credentials: false
+      - id: list
+        env:
+          PLUGIN_PATH: ${{ inputs.plugin-path }}
+          PLUGIN_NAME: ${{ inputs.plugin-name }}
+        run: |
+          versions="$(bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} --list-versions)"
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: versions
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        zc: ${{ fromJSON(needs.versions.outputs.versions) }}
+    name: Zen Cart ${{ matrix.zc }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.kit-repository }}
+          ref: ${{ inputs.kit-ref }}
+          path: kit
+          persist-credentials: false
+      - env:
+          PLUGIN_PATH: ${{ inputs.plugin-path }}
+          PLUGIN_NAME: ${{ inputs.plugin-name }}
+          ZC_VERSION: ${{ matrix.zc }}
+          CORE_FROM_KIT: ${{ inputs.core-from-kit }}
+        run: |
+          core=()
+          if [ "$CORE_FROM_KIT" = true ] && [ "$ZC_VERSION" = 3.x ]; then
+            git -C kit branch -f plugin-kit-core HEAD
+            core=(--core-repo kit --core-ref plugin-kit-core)
+          fi
+          bash kit/not_for_release/testFramework/plugin-kit/run-plugin-kit.sh "plugin/$PLUGIN_PATH" ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} --zc "$ZC_VERSION" "${core[@]}"

@@ -19,8 +19,8 @@ if (isset($_GET['pID'])) {
     $type_handler = $product_lookup->getTypeHandler() . '.php';
 }
 
-if ($action !== 'new_product' && $action !== 'new_product_preview' && $action !== 'insert_product') {
-    if ($product_lookup === null || !$product_lookup->exists()) {
+if (isset($_GET['pID']) || !in_array($action, ['new_product', 'new_product_preview', 'insert_product'], true)) {
+    if (!isset($product_lookup) || !$product_lookup->exists()) {
         $messageStack->add_session(sprintf(WARNING_PRODUCT_DOES_NOT_EXIST, (int)($_GET['pID'] ?? 0)), 'warning');
         zen_redirect(zen_href_link(FILENAME_CATEGORY_PRODUCT_LISTING));
     }

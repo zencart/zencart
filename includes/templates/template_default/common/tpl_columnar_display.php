@@ -29,8 +29,8 @@ $zco_notifier->notify('NOTIFY_TPL_COLUMNAR_DISPLAY_START', $current_page_base, $
                 ?>
                 <div <?= $r_params ?>>
                     <?php
-                    foreach ($cols as $col) {
-                        if ($cols === 'params') {
+                    foreach ($cols as $col_key => $col) {
+                        if ($col_key === 'params') {
                             continue; // a $cols index named 'params' is only display-instructions ($r_params above) for the row, no data, so skip this iteration
                         }
 

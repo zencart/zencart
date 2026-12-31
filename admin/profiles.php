@@ -84,6 +84,18 @@ switch ($action) {
     $profileList = zen_get_profiles(TRUE);
     break;
 }
+
+// superuser-only pages cannot be granted to a profile, so don't offer them
+if (isset($pagesByMenu)) {
+  foreach ($pagesByMenu as $menuKey => $pageList) {
+    foreach (array_keys(zen_get_superuser_only_pages()) as $pageKey) {
+      unset($pagesByMenu[$menuKey][$pageKey]);
+    }
+    if (empty($pagesByMenu[$menuKey])) {
+      unset($pagesByMenu[$menuKey]);
+    }
+  }
+}
 ?>
 <!doctype html>
 <html <?php echo HTML_PARAMS; ?>>

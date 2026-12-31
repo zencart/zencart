@@ -17,7 +17,7 @@ paths:
 
 - `$tplSetting` (TemplateSettings) is initialized only in the catalog bootstrap (`includes/init_includes/init_templates.php`). Never use it in code reachable from `admin/*`; use `zen_config('KEY', $default)` instead.
 - Ajax classes (`includes/classes/ajax/*`, dispatched via `ajax.php`) sit under catalog directories even when only ever invoked from admin; the handler checks `IS_ADMIN_FLAG`, not file location. Trace actual callers before assuming the execution context.
-- Some functions are reachable from both admin and catalog (for example several in `includes/functions/functions_products.php`). Trace callers before adapting a shared function to avoid fatal/undefined-property errors from the other context.
+- Nearly every file in `includes/functions/` is also loaded on admin (the exceptions are `functions_general.php` and `whos_online.php`), so treat changes there as shared code. Check both contexts before relying on catalog-only globals or changing a signature, to avoid fatal/undefined-property errors from the other side.
 
 ## Security model (read before reporting a finding)
 

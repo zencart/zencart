@@ -108,7 +108,9 @@ switch ($action) {
         }
         break;
     case 'update': // update existing user's details in database. Post data is prep'd for db in the first function call
-        $errors = zen_update_user($_POST['name'], $_POST['email'], $_POST['id'], $_POST['profile'] ?? 0);
+        // the page never offers users their own profile, so ignore one posted for the current user
+        $profile = ((int)$_POST['id'] === (int)$currentUser) ? 0 : ($_POST['profile'] ?? 0);
+        $errors = zen_update_user($_POST['name'], $_POST['email'], $_POST['id'], $profile);
         if (count($errors) > 0) {
             foreach ($errors as $error) {
                 $messageStack->add($error, 'error');

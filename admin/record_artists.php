@@ -90,9 +90,9 @@ if (!empty($action)) {
         $manufacturer = $db->Execute("SELECT artists_image
                                       FROM " . TABLE_RECORD_ARTISTS . "
                                       WHERE artists_id = " . (int)$artists_id);
-        $image_location = DIR_FS_CATALOG_IMAGES . $manufacturer->fields['artists_image'];
+        $image_location = zen_get_catalog_image_file($manufacturer->fields['artists_image']);
 
-        if (file_exists($image_location))
+        if ($image_location !== false)
           @unlink($image_location);
       }
 

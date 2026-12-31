@@ -96,9 +96,31 @@ function finding(string $level, string $file, int $line, string $check, string $
     $findings[] = compact('level', 'file', 'line', 'check', 'msg');
 }
 
-function sh(string $cmd): string
+/**
+ * Run a command without a shell and return its trimmed stdout; stderr is discarded.
+ * No shell means no `2>/dev/null` or `; echo $?`, which cmd.exe (PHP's shell on Windows) cannot
+ * run, so the same call works on every OS. $exitCode receives the command's exit status.
+ *
+ * @param list<string> $argv
+ */
+function run(array $argv, ?int &$exitCode = null): string
 {
-    return trim((string)shell_exec($cmd . ' 2>/dev/null'));
+    $proc = @proc_open($argv, [1 => ['pipe', 'w'], 2 => ['null']], $pipes);
+    if ($proc === false) {
+        $exitCode = -1;
+        return '';
+    }
+    $out = (string)stream_get_contents($pipes[1]);
+    fclose($pipes[1]);
+    $exitCode = proc_close($proc);
+    return trim($out);
+}
+
+/** True when git's ignore rules cover $path (`git check-ignore` exits 0). */
+function isGitIgnored(string $path): bool
+{
+    run(['git', 'check-ignore', '-q', $path], $exitCode);
+    return $exitCode === 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -106,7 +128,7 @@ function sh(string $cmd): string
 // ---------------------------------------------------------------------------------------
 
 // Tracked plus untracked-but-not-ignored, so a doc can reference files added in the same change.
-$tracked = array_flip(array_filter(explode("\n", sh('git ls-files --cached --others --exclude-standard'))));
+$tracked = array_flip(array_filter(explode("\n", run(['git', 'ls-files', '--cached', '--others', '--exclude-standard']))));
 $trackedDirs = [];
 $basenames = [];
 $dirBasenames = [];
@@ -252,7 +274,7 @@ function checkPath(string $doc, int $ln, string $token, bool $exampleLine): void
             return;
         }
         // A directory pattern such as `/tmp/` only matches when git is asked about a directory, so keep the slash.
-        if (sh('git check-ignore -q ' . escapeshellarg($isDir ? $p . '/' : $p) . '; echo $?') === '0') {
+        if (isGitIgnored($isDir ? $p . '/' : $p)) {
             finding('INFO', $doc, $ln, 'paths', "`$token` is gitignored/runtime-generated (not verifiable, ensure its generator still exists)");
             return;
         }
@@ -266,7 +288,7 @@ function checkPath(string $doc, int $ln, string $token, bool $exampleLine): void
         }
         return;
     }
-    if (sh('git check-ignore -q ' . escapeshellarg($isDir ? $p . '/' : $p) . '; echo $?') === '0') {
+    if (isGitIgnored($isDir ? $p . '/' : $p)) {
         finding('INFO', $doc, $ln, 'paths', "`$token` is gitignored/runtime-generated (not verifiable, ensure its generator still exists)");
         return;
     }
@@ -291,7 +313,7 @@ function checkPath(string $doc, int $ln, string $token, bool $exampleLine): void
     if (!$pathLike) {
         return;
     }
-    $deleted = $deletedCache[$p] ??= sh('git log -1 --diff-filter=D --format="%h %ad %s" --date=short -- ' . escapeshellarg($p));
+    $deleted = $deletedCache[$p] ??= run(['git', 'log', '-1', '--diff-filter=D', '--format=%h %ad %s', '--date=short', '--', $p]);
     $msg = "`$token` does not exist";
     if ($deleted !== '') {
         // A file git once tracked and then deleted is a hard fact, however the sentence around it is worded.
@@ -591,15 +613,15 @@ foreach ($docs as $doc) {
 
 if ($opts['stale']) {
     foreach ($docPathRefs as $doc => $refs) {
-        $docSha = sh('git log -1 --format=%H -- ' . escapeshellarg($doc));
-        $docDate = sh('git log -1 --format=%ad --date=short -- ' . escapeshellarg($doc));
+        $docSha = run(['git', 'log', '-1', '--format=%H', '--', $doc]);
+        $docDate = run(['git', 'log', '-1', '--format=%ad', '--date=short', '--', $doc]);
         if ($docSha === '') {
             continue;
         }
         foreach ($refs as $path => $lns) {
-            $n = (int)sh('git rev-list --count ' . escapeshellarg($docSha) . '..HEAD -- ' . escapeshellarg($path));
+            $n = (int)run(['git', 'rev-list', '--count', $docSha . '..HEAD', '--', $path]);
             if ($n > 0) {
-                $last = sh('git log -1 --format="%h %ad %s" --date=short -- ' . escapeshellarg($path));
+                $last = run(['git', 'log', '-1', '--format=%h %ad %s', '--date=short', '--', $path]);
                 finding('INFO', $doc, $lns[0], 'stale', "`$path` has $n commit(s) since this doc was last edited ($docDate); latest: $last");
             }
         }
@@ -607,7 +629,7 @@ if ($opts['stale']) {
 }
 
 if ($opts['changed'] !== null) {
-    $changed = array_filter(explode("\n", sh('git diff --name-only ' . escapeshellarg($opts['changed']))));
+    $changed = array_filter(explode("\n", run(['git', 'diff', '--name-only', $opts['changed']])));
     foreach ($docPathRefs as $doc => $refs) {
         foreach ($refs as $path => $lns) {
             // A mention of a file matches that file; a mention of a directory matches its direct children only
@@ -623,8 +645,9 @@ if ($opts['changed'] !== null) {
 }
 
 if ($opts['urls']) {
+    $nullDevice = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
     foreach ($urls as $u => $where) {
-        $code = sh('curl -s -o /dev/null -L -A "doc-drift-check" --max-time 15 -w "%{http_code}" ' . escapeshellarg($u));
+        $code = run(['curl', '-s', '-o', $nullDevice, '-L', '-A', 'doc-drift-check', '--max-time', '15', '-w', '%{http_code}', $u]);
         if ($code === '' || (int)$code >= 400) {
             [$f, $l] = explode(':', $where[0]);
             finding('WARN', $f, (int)$l, 'urls', "$u returned HTTP " . ($code ?: 'no response'));

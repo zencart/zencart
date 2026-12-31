@@ -82,7 +82,7 @@ class PluginManager
             }
             $versionList[$version['version']] = $version['version'];
         }
-        return $versionList;
+        return $this->sortVersionsHighestFirst($versionList);
     }
 
     /**
@@ -351,8 +351,18 @@ class PluginManager
         foreach ($results as $result) {
             $versions[$result['version']] = $result;
         }
-        ksort($versions);
-        $versions = array_reverse($versions);
+        return $this->sortVersionsHighestFirst($versions);
+    }
+
+    /**
+     * Sorts an array keyed by version number, highest version first, keeping the keys.
+     *
+     * @since ZC v3.0.0
+     */
+    protected function sortVersionsHighestFirst(array $versions): array
+    {
+        // PHP turns a key such as '2' into an integer, so cast back to string for version_compare()
+        uksort($versions, static fn($a, $b): int => version_compare((string)$b, (string)$a));
         return $versions;
     }
 

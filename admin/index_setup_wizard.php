@@ -5,6 +5,12 @@
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
  * @version $Id: Scott C Wilson 2023 Jul 06 Modified in v2.0.0-alpha1 $
  */
+// Included by home.php after application_top.php has run the admin login check.
+// admin/index.php can also load this file by name, skipping that check, so require a logged-in admin.
+if (empty($_SESSION['admin_id'])) {
+  die('Illegal Access');
+}
+
 if (isset($_GET['action']) && $_GET['action'] == 'update') {
 
   if (isset($_POST['store_name']) && $_POST['store_name'] != '') {

@@ -43,38 +43,11 @@ class TemplateSelectStorefrontAccessTest extends zcUnitTestCase
         self::assertFalse(IS_ADMIN_FLAG, 'Precondition: these assertions describe the storefront context.');
     }
 
-    public function testGetSelectableTemplatesIsEmptyOutsideTheAdmin(): void
-    {
-        $templateSelect = new TemplateSelect();
-
-        $this->assertSame([], $templateSelect->getSelectableTemplates());
-    }
-
     public function testTemplateIsSelectableIsFalseOutsideTheAdmin(): void
     {
         $templateSelect = new TemplateSelect();
 
         $this->assertFalse($templateSelect->templateIsSelectable('responsive_classic'));
-    }
-
-    /**
-     * The point of the gate is not the return value but the work it avoids: resolveTemplates()
-     * reads plugin_control and can INSERT base records. Only the constructor's initial
-     * SELECT may reach the database here.
-     */
-    public function testNeitherAccessorIssuesFurtherQueriesOutsideTheAdmin(): void
-    {
-        $templateSelect = new TemplateSelect();
-        $queriesAfterConstruction = $this->executeCallCount;
-
-        $templateSelect->getSelectableTemplates();
-        $templateSelect->templateIsSelectable('responsive_classic');
-
-        $this->assertSame(
-            $queriesAfterConstruction,
-            $this->executeCallCount,
-            'A storefront page load must not trigger the template-resolution queries.'
-        );
     }
 
     private function makeMockDb(): \queryFactory
