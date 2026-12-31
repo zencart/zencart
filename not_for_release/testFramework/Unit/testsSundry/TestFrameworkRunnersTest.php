@@ -1493,7 +1493,8 @@ PHP
             'echo extension_loaded("mysqli") || extension_loaded("mysql") ? "1" : "0";',
         ]);
 
-        return ($output[0] ?? '0') === '1';
+        // Output includes stderr, so a startup warning could come first.
+        return in_array('1', $output, true);
     }
 
     private function removeDirectory(string $path): void

@@ -5,6 +5,7 @@ namespace Tests\Unit\testsPluginKit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Filesystem\Filesystem;
+use Tests\Support\Subprocess;
 use Tests\Support\zcUnitTestCase;
 
 /**
@@ -105,12 +106,12 @@ class PluginKitRunnerTest extends zcUnitTestCase
         $repo = $this->coreRepository();
         $resolved = "plugin\tmy-plugin\tv1\ntarget\t2.2\tlatest-tag:v2.2\t8.3\t1\t1\n";
 
-        [$status, $output] = $this->kit($resolved, '--core-repo ' . escapeshellarg($repo));
+        [$status, $output] = $this->kit($resolved, ['--core-repo', $repo]);
         $this->assertSame(0, $status, $output);
         $this->assertStringContainsString('PASS 2.2 (v2.2.10)', $output);
 
         file_put_contents($this->work . '/status', '1');
-        [$status, $output] = $this->kit($resolved, '--core-repo ' . escapeshellarg($repo));
+        [$status, $output] = $this->kit($resolved, ['--core-repo', $repo]);
         $this->assertSame(1, $status, $output);
         $this->assertStringContainsString('FAIL 2.2 (v2.2.10)', $output);
         $this->assertSame([], glob($this->work . '/cache/core-*'));
@@ -118,7 +119,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
 
     public function testPluginCodeNeverSharesAContainerWithTheComposerCache(): void
     {
-        [$status, $output] = $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", '--core-repo ' . escapeshellarg($this->coreRepository()));
+        [$status, $output] = $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", ['--core-repo', $this->coreRepository()]);
 
         $this->assertSame(0, $status, $output);
         $this->assertFileExists($this->work . '/early-plugin');
@@ -131,7 +132,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
 
     public function testResolverRunsWithoutNetworkOrPrivilegesOnACopyWithoutGitData(): void
     {
-        $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", '--dry-run');
+        $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", ['--dry-run']);
 
         $calls = (string)file_get_contents($this->work . '/docker.log');
         $this->assertStringContainsString('--network none', $calls);
@@ -143,17 +144,17 @@ class PluginKitRunnerTest extends zcUnitTestCase
     public static function networkProvider(): array
     {
         return [
-            'cut off by default' => ['', 'internal=true gateway=isolated'],
-            'allowed on request' => ['--allow-network ', 'internal=false gateway=nat'],
+            'cut off by default' => [[], 'internal=true gateway=isolated'],
+            'allowed on request' => [['--allow-network'], 'internal=false gateway=nat'],
         ];
     }
 
     #[DataProvider('networkProvider')]
-    public function testNetworkAccessOfTheTests(string $option, string $expected): void
+    public function testNetworkAccessOfTheTests(array $option, string $expected): void
     {
         $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            $option . '--core-repo ' . escapeshellarg($this->coreRepository())
+            [...$option, '--core-repo', $this->coreRepository()]
         );
 
         $this->assertStringContainsString($expected, (string)file_get_contents($this->work . '/network.log'));
@@ -164,7 +165,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
         file_put_contents($this->work . '/docker-version', '27.5.1');
         [$status, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--core-repo ' . escapeshellarg($this->coreRepository())
+            ['--core-repo', $this->coreRepository()]
         );
 
         $this->assertSame(0, $status, $output);
@@ -176,7 +177,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     {
         [$status, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t2.2\tlatest-tag:v2.2\t8.3\t1\t1\n",
-            '--keep --core-repo ' . escapeshellarg($this->coreRepository())
+            ['--keep', '--core-repo', $this->coreRepository()]
         );
 
         $this->assertSame(0, $status, $output);
@@ -201,15 +202,15 @@ class PluginKitRunnerTest extends zcUnitTestCase
     public static function overriddenRequestProvider(): array
     {
         return [
-            'another name' => ['--name my-plugin', "plugin\tother\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n"],
-            'another version' => ['--zc 3.x', "plugin\tmy-plugin\tv1\ntarget\t2.2\tmaster\t8.3\t1\t1\n"],
+            'another name' => [['--name', 'my-plugin'], "plugin\tother\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n"],
+            'another version' => [['--zc', '3.x'], "plugin\tmy-plugin\tv1\ntarget\t2.2\tmaster\t8.3\t1\t1\n"],
         ];
     }
 
     #[DataProvider('overriddenRequestProvider')]
-    public function testPluginCannotOverrideWhatWasAskedFor(string $arguments, string $resolved): void
+    public function testPluginCannotOverrideWhatWasAskedFor(array $arguments, string $resolved): void
     {
-        [$status, $output] = $this->kit($resolved, $arguments . ' --dry-run');
+        [$status, $output] = $this->kit($resolved, [...$arguments, '--dry-run']);
 
         $this->assertNotSame(0, $status, $output);
         $this->assertStringContainsString('Unexpected resolver output', $output);
@@ -217,7 +218,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
 
     public function testMissingOptionValueIsExplained(): void
     {
-        [$status, $output] = $this->kit('', '--zc');
+        [$status, $output] = $this->kit('', ['--zc']);
 
         $this->assertNotSame(0, $status);
         $this->assertStringContainsString('--zc needs a value', $output);
@@ -227,7 +228,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     {
         [$status, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--core-repo ' . escapeshellarg($this->coreRepository()),
+            ['--core-repo', $this->coreRepository()],
             'cache'
         );
 
@@ -239,7 +240,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     {
         [$status, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t2.1\tlatest-tag:v2.1\t8.3\t0\t0\ntarget\t3.x\tmaster\t8.3\t1\t0\n",
-            '--core-repo ' . escapeshellarg($this->coreRepository())
+            ['--core-repo', $this->coreRepository()]
         );
 
         $this->assertSame(1, $status, $output);
@@ -250,9 +251,9 @@ class PluginKitRunnerTest extends zcUnitTestCase
     public function testVersionWithoutTheRequestedSuiteIsSkipped(): void
     {
         $resolved = "plugin\tmy-plugin\tv1\ntarget\t2.2\tlatest-tag:v2.2\t8.3\t1\t0\ntarget\t3.x\tmaster\t8.3\t1\t1\n";
-        $repo = '--core-repo ' . escapeshellarg($this->coreRepository());
+        $repo = $this->coreRepository();
 
-        [$status, $output] = $this->kit($resolved, '--suite feature ' . $repo);
+        [$status, $output] = $this->kit($resolved, ['--suite', 'feature', '--core-repo', $repo]);
 
         $this->assertSame(0, $status, $output);
         $this->assertStringContainsString('SKIP 2.2 (no feature tests)', $output);
@@ -261,7 +262,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
 
     public function testRunningNothingIsAFailure(): void
     {
-        [$status, $output] = $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t0\n", '--suite feature');
+        [$status, $output] = $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t0\n", ['--suite', 'feature']);
 
         $this->assertNotSame(0, $status, $output);
         $this->assertStringContainsString('Nothing was run', $output);
@@ -271,7 +272,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     {
         [$status, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t2.1\tlatest-tag:v2.1\t8.3\t0\t0\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--list-versions'
+            ['--list-versions']
         );
 
         $this->assertSame(0, $status, $output);
@@ -282,7 +283,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
     {
         $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--suite unit --filter Queue --core-repo ' . escapeshellarg($this->coreRepository())
+            ['--suite', 'unit', '--filter', 'Queue', '--core-repo', $this->coreRepository()]
         );
 
         $this->assertStringContainsString(
@@ -296,7 +297,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
         touch($this->work . '/down-fails');
         [, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--keep --core-repo ' . escapeshellarg($this->coreRepository())
+            ['--keep', '--core-repo', $this->coreRepository()]
         );
 
         $this->assertStringContainsString('not keeping it', $output);
@@ -320,7 +321,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
         $this->writeExecutable('bin/' . $command, "#!/usr/bin/env bash\n" . $script . "\n");
         $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--keep --core-repo ' . escapeshellarg($this->coreRepository())
+            ['--keep', '--core-repo', $this->coreRepository()]
         );
 
         $checkouts = glob($this->work . '/cache/core-*/checkout');
@@ -336,7 +337,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
         touch($this->work . '/up-fails');
         [$status, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--core-repo ' . escapeshellarg($this->coreRepository())
+            ['--core-repo', $this->coreRepository()]
         );
 
         $this->assertSame(1, $status, $output);
@@ -348,7 +349,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
         file_put_contents($this->work . '/status', '42');
         [$status, $output] = $this->kit(
             "plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n",
-            '--filter Nothing --core-repo ' . escapeshellarg($this->coreRepository())
+            ['--filter', 'Nothing', '--core-repo', $this->coreRepository()]
         );
 
         $this->assertStringContainsString('SKIP 3.x (no test file matches Nothing)', $output);
@@ -358,7 +359,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
 
     public function testResolverIgnoresThePhpVersionAskedForTheTests(): void
     {
-        $this->kit("plugin\tmy-plugin\tv1\ntarget\t2.1\tlatest-tag:v2.1\t8.3\t1\t1\n", '--php 8.0 --dry-run');
+        $this->kit("plugin\tmy-plugin\tv1\ntarget\t2.1\tlatest-tag:v2.1\t8.3\t1\t1\n", ['--php', '8.0', '--dry-run']);
 
         $calls = (string)file_get_contents($this->work . '/docker.log');
         $this->assertStringContainsString('zencart-plugin-kit:php-8.3 php /kit/resolve-targets.php', $calls);
@@ -366,7 +367,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
 
     public function testUnknownSuiteIsRefused(): void
     {
-        [$status, $output] = $this->kit('', '--suite other');
+        [$status, $output] = $this->kit('', ['--suite', 'other']);
 
         $this->assertNotSame(0, $status);
         $this->assertStringContainsString('--suite is unit or feature', $output);
@@ -381,7 +382,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
         exec($git . 'add -A && ' . $git . 'commit -qm bootstrap', $output, $status);
         $this->assertSame(0, $status);
 
-        $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", '--keep --core-repo ' . escapeshellarg($repo));
+        $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", ['--keep', '--core-repo', $repo]);
 
         $this->assertSame(
             "<?php\nrequire 'config.php';\n",
@@ -398,7 +399,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
         exec($git . 'add -A && ' . $git . 'commit -qm helper', $output, $status);
         $this->assertSame(0, $status);
 
-        $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", '--keep --core-repo ' . escapeshellarg($repo));
+        $this->kit("plugin\tmy-plugin\tv1\ntarget\t3.x\tmaster\t8.3\t1\t1\n", ['--keep', '--core-repo', $repo]);
 
         $this->assertFileEquals(__DIR__ . '/../..' . str_replace('/not_for_release/testFramework', '', $helper), glob($this->work . '/cache/core-*/checkout')[0] . $helper);
     }
@@ -410,16 +411,16 @@ class PluginKitRunnerTest extends zcUnitTestCase
             'tests fail' => ['echo FAILURES; exit 1', 1],
             'a file with no tests' => ['echo "No tests found in class"', 1],
             'nothing executed' => ['echo "No tests executed!"', 1],
-            'one file without the method asked for' => ['echo "No tests executed!"; echo "OK (1 test, 1 assertion)"', 0, '"" --filter testOne'],
-            'a coloured summary' => ['echo "No tests executed!"; printf "\\033[30;42mOK (1 test, 1 assertion)\\033[0m\\n"', 0, '"" --filter testOne'],
-            'no file with the method asked for' => ['echo "No tests executed!"', 1, '"" --filter testOne'],
-            'one file outside the group asked for' => ['echo "No tests executed!"; echo "OK (1 test, 1 assertion)"', 0, '"" --group slow'],
-            'every test in the excluded group' => ['echo "No tests executed!"', 1, '"" --exclude-group=slow'],
+            'one file without the method asked for' => ['echo "No tests executed!"; echo "OK (1 test, 1 assertion)"', 0, ['', '--filter', 'testOne']],
+            'a coloured summary' => ['echo "No tests executed!"; printf "\\033[30;42mOK (1 test, 1 assertion)\\033[0m\\n"', 0, ['', '--filter', 'testOne']],
+            'no file with the method asked for' => ['echo "No tests executed!"', 1, ['', '--filter', 'testOne']],
+            'one file outside the group asked for' => ['echo "No tests executed!"; echo "OK (1 test, 1 assertion)"', 0, ['', '--group', 'slow']],
+            'every test in the excluded group' => ['echo "No tests executed!"', 1, ['', '--exclude-group=slow']],
         ];
     }
 
     #[DataProvider('inContainerProvider')]
-    public function testInContainerStatus(string $testRun, int $expected, string $arguments = '""'): void
+    public function testInContainerStatus(string $testRun, int $expected, array $arguments = ['']): void
     {
         mkdir($this->work . '/core/not_for_release/testFramework', 0775, true);
         $this->writeExecutable('bin/curl', "#!/usr/bin/env bash\nexit 0\n");
@@ -430,12 +431,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
             {$testRun}
             BASH);
 
-        exec(
-            'PATH=' . escapeshellarg($this->work . '/bin') . ':"$PATH" ZCKIT_ROOT=' . escapeshellarg($this->work . '/core')
-            . ' bash -s -- my-plugin 3.x all ' . $arguments . ' < ' . escapeshellarg(__DIR__ . '/../../plugin-kit/in-container.sh') . ' 2>&1',
-            $output,
-            $status
-        );
+        [$status, $output] = $this->inContainer(['my-plugin', '3.x', 'all', ...$arguments]);
 
         $this->assertSame($expected, $status, implode("\n", $output));
     }
@@ -450,12 +446,7 @@ class PluginKitRunnerTest extends zcUnitTestCase
             if [[ "\$*" == *"--suite Unit"* ]]; then echo "OK (1 test, 1 assertion)"; else echo "No tests executed!"; fi
             BASH);
 
-        exec(
-            'PATH=' . escapeshellarg($this->work . '/bin') . ':"$PATH" ZCKIT_ROOT=' . escapeshellarg($this->work . '/core')
-            . ' bash -s -- my-plugin 3.x all "" --filter testOne < ' . escapeshellarg(__DIR__ . '/../../plugin-kit/in-container.sh') . ' 2>&1',
-            $output,
-            $status
-        );
+        [$status, $output] = $this->inContainer(['my-plugin', '3.x', 'all', '', '--filter', 'testOne']);
 
         $this->assertSame(0, $status, implode("\n", $output));
     }
@@ -466,32 +457,50 @@ class PluginKitRunnerTest extends zcUnitTestCase
         $this->writeExecutable('bin/curl', "#!/usr/bin/env bash\nexit 0\n");
         $this->writeExecutable('core/not_for_release/testFramework/run-plugin-tests.sh', "#!/usr/bin/env bash\nexit 1\n");
 
-        exec(
-            'PATH=' . escapeshellarg($this->work . '/bin') . ':"$PATH" ZCKIT_ROOT=' . escapeshellarg($this->work . '/core')
-            . ' bash -s -- my-plugin 3.x all Nothing < ' . escapeshellarg(__DIR__ . '/../../plugin-kit/in-container.sh') . ' 2>&1',
-            $output,
-            $status
-        );
+        [$status, $output] = $this->inContainer(['my-plugin', '3.x', 'all', 'Nothing']);
 
         $this->assertSame(42, $status, implode("\n", $output));
     }
 
     private function dryRun(string $resolved): array
     {
-        return $this->kit($resolved, '--dry-run');
+        return $this->kit($resolved, ['--dry-run']);
     }
 
-    private function kit(string $resolved, string $arguments, ?string $cache = null): array
+    /**
+     * @param list<string> $arguments
+     * @return array{0: int, 1: string}
+     */
+    private function kit(string $resolved, array $arguments, ?string $cache = null): array
     {
         file_put_contents($this->work . '/resolved', $resolved);
-        $command = 'cd ' . escapeshellarg($this->work) . ' &&'
-            . ' PATH=' . escapeshellarg($this->work . '/bin') . ':"$PATH"'
-            . ' ZCKIT_CACHE_DIR=' . escapeshellarg($cache ?? $this->work . '/cache')
-            . ' bash ' . escapeshellarg(__DIR__ . '/../../plugin-kit/run-plugin-kit.sh')
-            . ' ' . escapeshellarg($this->work . '/plugin') . ' ' . $arguments . ' 2>&1';
-        exec($command, $output, $status);
+        [$status, $output] = Subprocess::run(
+            ['bash', __DIR__ . '/../../plugin-kit/run-plugin-kit.sh', $this->work . '/plugin', ...$arguments],
+            [
+                'PATH' => $this->work . '/bin' . PATH_SEPARATOR . getenv('PATH'),
+                'ZCKIT_CACHE_DIR' => $cache ?? $this->work . '/cache',
+            ],
+            $this->work
+        );
 
         return [$status, implode("\n", $output)];
+    }
+
+    /**
+     * Runs in-container.sh as a file. The kit pipes it to `bash -s`; the script never reads stdin.
+     *
+     * @param list<string> $arguments
+     * @return array{0: int, 1: list<string>}
+     */
+    private function inContainer(array $arguments): array
+    {
+        return Subprocess::run(
+            ['bash', __DIR__ . '/../../plugin-kit/in-container.sh', ...$arguments],
+            [
+                'PATH' => $this->work . '/bin' . PATH_SEPARATOR . getenv('PATH'),
+                'ZCKIT_ROOT' => $this->work . '/core',
+            ]
+        );
     }
 
     /**

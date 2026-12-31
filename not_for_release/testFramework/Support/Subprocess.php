@@ -27,9 +27,10 @@ final class Subprocess
      *
      * @param list<string> $command program followed by its arguments
      * @param array<string, string|null> $environment
+     * @param string|null $workingDirectory where the command starts; null keeps the current one
      * @return array{0: int, 1: list<string>} exit code and output lines
      */
-    public static function run(array $command, array $environment = []): array
+    public static function run(array $command, array $environment = [], ?string $workingDirectory = null): array
     {
         $command[0] = self::resolveProgram($command[0]);
 
@@ -37,7 +38,7 @@ final class Subprocess
             $command,
             [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
             $pipes,
-            null,
+            $workingDirectory,
             $environment === [] ? null : self::mergeEnvironment($environment)
         );
         if ($process === false) {
