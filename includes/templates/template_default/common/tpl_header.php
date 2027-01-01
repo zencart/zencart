@@ -39,25 +39,19 @@ if (isset($flag_disable_header) && $flag_disable_header === true) {
         <div id="navMain">
             <ul class="back">
                 <li><a href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>"><?= HEADER_TITLE_CATALOG ?></a></li>
-                <?php
-                if (zen_is_logged_in() && !zen_in_guest_checkout()) {
-                    ?>
+                <?php if (zen_is_logged_in() && !zen_in_guest_checkout()) { ?>
                     <li><a href="<?= zen_href_link(FILENAME_LOGOFF, '', 'SSL') ?>"><?= HEADER_TITLE_LOGOFF ?></a></li>
                     <li><a href="<?= zen_href_link(FILENAME_ACCOUNT, '', 'SSL') ?>"><?= HEADER_TITLE_MY_ACCOUNT ?></a></li>
-                    <?php
-                } else {
-                    if (zen_config('STORE_STATUS') === '0') {
-                        ?>
+                <?php } else {
+                    if (zen_config('STORE_STATUS') === '0') { ?>
                         <li><a href="<?= zen_href_link(FILENAME_LOGIN, '', 'SSL') ?>"><?= HEADER_TITLE_LOGIN ?></a></li>
-                        <?php
-                    }
-                } ?>
-                <?php
-                if ($_SESSION['cart']->count_contents() != 0) { ?>
+                 <?php }
+                }
+                ?>
+                <?php if ($_SESSION['cart']->count_contents() != 0) { ?>
                     <li><a href="<?= zen_href_link(FILENAME_SHOPPING_CART, '', 'NONSSL') ?>"><?= HEADER_TITLE_CART_CONTENTS ?></a></li>
                     <li><a href="<?= zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL') ?>"><?= HEADER_TITLE_CHECKOUT ?></a></li>
-                    <?php
-                } ?>
+                <?php } ?>
             </ul>
         </div>
         <div id="navMainSearch">
@@ -69,22 +63,18 @@ if (isset($flag_disable_header) && $flag_disable_header === true) {
 
     <!--bof-branding display-->
     <div id="logoWrapper">
-        <div id="logo"><a href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>"><?= zen_image($template->get_template_dir(HEADER_LOGO_IMAGE, DIR_WS_TEMPLATE, $current_page_base, 'images') . '/' . HEADER_LOGO_IMAGE, HEADER_ALT_TEXT) ?></a></div>
-        <?php
-        if (HEADER_SALES_TEXT !== '' || (!empty($tplSetting->SHOW_BANNERS_GROUP_SET2 && $banner = zen_banner_exists('dynamic', $tplSetting->SHOW_BANNERS_GROUP_SET2)))) { ?>
+        <div id="logo">
+            <a href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>"><?= zen_image($template->get_template_dir(HEADER_LOGO_IMAGE, DIR_WS_TEMPLATE, $current_page_base, 'images') . '/' . HEADER_LOGO_IMAGE, HEADER_ALT_TEXT) ?></a>
+        </div>
+        <?php if (HEADER_SALES_TEXT !== '' || (!empty($tplSetting->SHOW_BANNERS_GROUP_SET2 && $banner = zen_banner_exists('dynamic', $tplSetting->SHOW_BANNERS_GROUP_SET2)))) { ?>
             <div id="taglineWrapper">
-                <?php
-                if (HEADER_SALES_TEXT !== '') {
-                    ?>
-                    <div id="tagline"><?= HEADER_SALES_TEXT ?></div>
-                    <?php
-                }
-                ?>
+            <?php if (HEADER_SALES_TEXT !== '') { ?>
+                <div id="tagline"><?= HEADER_SALES_TEXT ?></div>
+            <?php } ?>
 
-                <?php
+            <?php
                 if (!empty($tplSetting->SHOW_BANNERS_GROUP_SET2) && $banner = zen_banner_exists('dynamic', $tplSetting->SHOW_BANNERS_GROUP_SET2)) {
-                    if ($banner->RecordCount() > 0) {
-                        ?>
+                    if ($banner->RecordCount() > 0) { ?>
                         <div id="bannerTwo" class="banners"><?= zen_display_banner('static', $banner) ?></div>
                         <?php
                     }
@@ -104,10 +94,8 @@ if (isset($flag_disable_header) && $flag_disable_header === true) {
 
     <!--bof-header ezpage links-->
     <?php
-    if ($tplSetting->EZPAGES_STATUS_HEADER === '1' || ($tplSetting->EZPAGES_STATUS_HEADER === '2' && zen_is_whitelisted_admin_ip())) { ?>
-        <?php
-        require $template->get_template_dir('tpl_ezpages_bar_header.php', DIR_WS_TEMPLATE, $current_page_base, 'templates') . '/tpl_ezpages_bar_header.php'; ?>
-        <?php
+    if ($tplSetting->EZPAGES_STATUS_HEADER === '1' || ($tplSetting->EZPAGES_STATUS_HEADER === '2' && zen_is_whitelisted_admin_ip())) {
+        require $template->get_template_dir('tpl_ezpages_bar_header.php', DIR_WS_TEMPLATE, $current_page_base, 'templates') . '/tpl_ezpages_bar_header.php';
     } ?>
     <!--eof-header ezpage links-->
 </div>
