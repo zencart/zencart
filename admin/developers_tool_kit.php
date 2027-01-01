@@ -808,11 +808,15 @@ if ($found == false) {
               <td class="infoBoxHeading"><?php echo TABLE_TITLE_GROUP; ?></td>
               <td class="dataTableHeadingContentWhois">
                   <?php
-                  $id_note = '';
-                  if (isset($check_configure_group->fields['visible']) && $check_configure_group->fields['visible'] == '0') {
-                    $id_note = TEXT_INFO_CONFIGURATION_HIDDEN;
+                  if ($check_configure_group->EOF) {
+                    echo 'ID#' . (int)$check_configure->fields['configuration_group_id'] . ' ' . TEXT_INFO_CONFIGURATION_NO_GROUP;
+                  } else {
+                    $id_note = '';
+                    if (isset($check_configure_group->fields['visible']) && $check_configure_group->fields['visible'] == '0') {
+                      $id_note = TEXT_INFO_CONFIGURATION_HIDDEN;
+                    }
+                    echo 'ID#' . $check_configure_group->fields['configuration_group_id'] . ' ' . htmlspecialchars($check_configure_group->fields['configuration_group_title']) . $id_note;
                   }
-                  echo 'ID#' . $check_configure_group->fields['configuration_group_id'] . ' ' . htmlspecialchars($check_configure_group->fields['configuration_group_title']) . $id_note;
                   ?>
               </td>
             </tr>
@@ -821,7 +825,7 @@ if ($found == false) {
               <td>&nbsp;</td>
             <td class="main text-center">
                 <?php
-                if ($show_products_type_layout == false and ( $check_configure->fields['configuration_id'] != 0 and $check_configure_group->fields['visible'] != 0)) {
+                if ($show_products_type_layout == false and ( $check_configure->fields['configuration_id'] != 0 and !$check_configure_group->EOF and $check_configure_group->fields['visible'] != 0)) {
                   echo '<a href="' . zen_href_link(FILENAME_CONFIGURATION, 'gID=' . $check_configure_group->fields['configuration_group_id'] . '&cID=' . $check_configure->fields['configuration_id']) . '" class="btn btn-primary" role="button">' . IMAGE_EDIT . '</a>';
                 } else {
                   $page = '';
