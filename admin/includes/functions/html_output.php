@@ -124,7 +124,7 @@ if (!function_exists('zen_image')) {
         return $image_html;
     }
     // end hook
-    if ($src === DIR_WS_CATALOG_IMAGES) {
+    if ($src === '' || $src === DIR_WS_CATALOG_IMAGES || $src === DIR_WS_CATALOG . DIR_WS_IMAGES) {
       return '';
     }
     $image = '<img src="' . $src . '" alt="' . zen_output_string($alt) . '"';
