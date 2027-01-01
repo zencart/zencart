@@ -62,36 +62,34 @@ switch ($action) {
         break;
     case 'save':
         if (!empty($_GET['lngdir']) && !empty($_GET['filename'])) {
-            if (isset($define_file_names[$_GET['filename']])) {
+            // Backup copies aren't offered for editing, so don't accept them here either.
+            if (isset($define_file_names[$_GET['filename']]) && !str_starts_with($_GET['filename'], 'bak')) {
                 $file = $override_directory . $_GET['filename'];
                 $relative_file = str_replace(DIR_FS_CATALOG, '', $file);
-                $is_new_override = !is_file($file);
-                $backed_up = false;
                 if (!is_dir($override_directory)) {
-                    @mkdir($override_directory, 0777, true);
+                    @mkdir($override_directory, 0755, true);
                 }
-                if (!$is_new_override) {
+
+                /**
+                 * Write to a temporary file and move it into place only once it is complete, so a failed
+                 * save never touches the live file. The leading dot keeps it out of the list of define pages.
+                 */
+                $file_contents = $_POST['file_contents'] ?? '';
+                $temp_file = $override_directory . '.' . $_GET['filename'] . '.' . bin2hex(random_bytes(8)) . '.tmp';
+                // A short write (e.g. disk full) returns a positive count, so compare the bytes written.
+                $saved = @file_put_contents($temp_file, $file_contents) === strlen($file_contents);
+                if ($saved && is_file($file)) {
                     $bak_file = $override_directory . 'bak' . $_GET['filename'];
                     if (is_file($bak_file)) {
                         @unlink($bak_file);
                     }
-                    $backed_up = @rename($file, $bak_file);
+                    @chmod($temp_file, fileperms($file) & 0777);
+                    $saved = @copy($file, $bak_file);
                 }
-                $file_contents = $_POST['file_contents'] ?? '';
-                $fp = @fopen($file, 'w');
-                if ($fp !== false) {
-                    $written = fwrite($fp, $file_contents);
-                    $closed = fclose($fp);
-                }
-                // A short write (e.g. disk full) returns a positive count, so compare the bytes written.
-                if ($fp === false || $written !== strlen($file_contents) || $closed === false) {
-                    // Don't leave a partial new override in place; it would hide the original file.
-                    if ($is_new_override && is_file($file)) {
-                        @unlink($file);
-                    }
-                    // Put the previous override back, replacing any partial file.
-                    if ($backed_up) {
-                        @rename($bak_file, $file);
+                $saved = $saved && @rename($temp_file, $file);
+                if (!$saved) {
+                    if (is_file($temp_file)) {
+                        @unlink($temp_file);
                     }
                     $messageStack->add_session(sprintf(ERROR_FILE_NOT_WRITEABLE, $relative_file), 'error');
                 } else {
@@ -169,17 +167,19 @@ switch ($action) {
                 $relative_override_file = str_replace(DIR_FS_CATALOG, '', $override_file);
                 $is_new_override = !is_file($override_file);
 
-                // For a new override, check the closest directory that already exists.
-                $writeable_check = $override_file;
-                while (!file_exists($writeable_check) && $writeable_check !== dirname($writeable_check)) {
-                    $writeable_check = dirname($writeable_check);
+                // Saving adds files to the override directory. If it doesn't exist yet, check its closest existing parent.
+                $directory_check = rtrim($override_directory, '/');
+                while (!file_exists($directory_check) && $directory_check !== dirname($directory_check)) {
+                    $directory_check = dirname($directory_check);
                 }
 
                 $file_writeable = true;
-                if (!is_writable($writeable_check)) {
+                $directory_writeable = is_writable($directory_check);
+                if (!$directory_writeable || (!$is_new_override && !is_writable($override_file))) {
                     $file_writeable = false;
+                    $not_writeable = $directory_writeable ? $relative_override_file : str_replace(DIR_FS_CATALOG, '', $directory_check . '/');
                     $messageStack->reset();
-                    $messageStack->add(sprintf(ERROR_FILE_NOT_WRITEABLE, $relative_override_file), 'error');
+                    $messageStack->add(sprintf(ERROR_FILE_NOT_WRITEABLE, $not_writeable), 'error');
                     echo $messageStack->output();
                 }
 
