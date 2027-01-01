@@ -74,23 +74,22 @@ if ($_GET['action'] == 'send') {
     $error = true;
     $messageStack->add('gv_send', ERROR_ENTRY_TO_NAME_CHECK, 'error');
   }
-  if (!zen_validate_email(trim($_POST['email']))) {
+  $_POST['email'] = trim((string)($_POST['email'] ?? ''));
+  $_POST['message'] ??= '';
+  if (!zen_validate_email($_POST['email'])) {
     $error = true;
     $messageStack->add('gv_send', ERROR_ENTRY_EMAIL_ADDRESS_CHECK, 'error');
   }
 
   $customer_amount = $gv_result->fields['amount'];
 
-  $_POST['amount'] = str_replace('$', '', $_POST['amount']);
+  $_POST['amount'] = trim(str_replace('$', '', (string)($_POST['amount'] ?? '')));
+  $gv_amount = $currencies->normalizeValue($_POST['amount']);
 
-  $gv_amount = trim($_POST['amount']);
-  if (preg_match('/[^0-9\.,]/', $gv_amount)) {
-    $error = true;
-    $messageStack->add('gv_send', ERROR_ENTRY_AMOUNT_CHECK, 'error');
-  }
-  $gv_amount = $currencies->normalizeValue($gv_amount);
-  if ( $currencies->value($gv_amount, true,zen_config('DEFAULT_CURRENCY')) > $customer_amount || $gv_amount == 0) {
-    //echo $currencies->value($customer_amount, true,DEFAULT_CURRENCY);
+  // a non-numeric amount would throw a TypeError inside $currencies->value()
+  $amount_is_valid = !preg_match('/[^0-9.,]/', $_POST['amount']) && is_numeric($gv_amount);
+  $send_amount = $amount_is_valid ? $currencies->value($gv_amount, true, zen_config('DEFAULT_CURRENCY')) : 0;
+  if ($send_amount <= 0 || $send_amount > $customer_amount) {
     $error = true;
     $messageStack->add('gv_send', ERROR_ENTRY_AMOUNT_CHECK, 'error');
   }
