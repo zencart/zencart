@@ -354,6 +354,14 @@ class paypaldp extends base {
         $this->zcLog('update_status', 'Module disabled because SSL is not enabled on this site.');
       }
     }
+    // -----
+    // If AJAX checkout is disabled, cannot offer credit card module, for PCI reasons
+    //
+    if (!defined('PADSS_AJAX_CHECKOUT') || PADSS_AJAX_CHECKOUT !== '1') {
+        $this->enabled = FALSE;
+        $this->zcLog('update_status', 'Module disabled because PADSS_AJAX_CHECKOUT is off on this site.');
+    }
+
     // check other reasons for the module to be deactivated:
     if ($this->enabled && (int)$this->zone > 0 && isset($order->billing['country']['id'])) {
       $check_flag = false;
