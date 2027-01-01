@@ -12,7 +12,8 @@ $define = [
     'ERROR_FILE_NOT_WRITEABLE' => 'Error: I can not write to this file. Please set the right user permissions on: %s',
     'TEXT_INFO_SELECT_FILE' => 'Select a file to edit ...',
     'TEXT_INFO_EDITING' => 'Editing file:',
-    'TEXT_INFO_CAUTION' => 'Note: you should always edit the files located in your current template override directory, Example: /languages/' . 'language' . '/html_includes/YOUR_TEMPLATE_DIRECTORY<br>Be sure to make backups after changing your files.',
+    'TEXT_INFO_CAUTION' => 'Note: changes are always saved in your current template override directory, Example: /languages/' . 'language' . '/html_includes/YOUR_TEMPLATE_DIRECTORY<br>Be sure to make backups after changing your files.',
+    'TEXT_INFO_OVERRIDE_WILL_BE_CREATED' => 'This file is not in your template override directory yet. Saving will create: %s',
 ];
 
 return $define;
