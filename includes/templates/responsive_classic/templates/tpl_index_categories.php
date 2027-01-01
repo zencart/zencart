@@ -43,7 +43,7 @@ if (PRODUCT_LIST_CATEGORIES_IMAGE_STATUS_TOP == 'true') {
   if ($categories_image = zen_get_categories_image($current_category_id)) {
 ?>
 
-<div id="categoryImgListing" class="categoryImg"><?php echo zen_image(DIR_WS_IMAGES . $categories_image, '', SUBCATEGORY_IMAGE_TOP_WIDTH, SUBCATEGORY_IMAGE_TOP_HEIGHT); ?></div>
+<div id="categoryImgListing" class="categoryImg"><?php echo zen_image(DIR_WS_IMAGES . $categories_image, $current_categories_name, SUBCATEGORY_IMAGE_TOP_WIDTH, SUBCATEGORY_IMAGE_TOP_HEIGHT); ?></div>
 
 
 <?php

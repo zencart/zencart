@@ -37,7 +37,7 @@ if (empty($flag_show_product_info_additional_images) || empty($modal_images)) {
         $modal_content_id = 'modalContent' . $i;
         $modal_link_id = 'modalLink' . $i;
         $modal_link_js = 'openModal(\'' . $modal_id . '\')';
-        $modal_link_attributes = 'href="#" onclick="' . $modal_link_js . '; return false;"';
+        $modal_link_attributes = 'href="#" onclick="' . $modal_link_js . '; return false;" aria-haspopup="dialog" aria-label="' . zen_output_string($image['products_name'] . ' - ' . TEXT_CLICK_TO_ENLARGE . ' ' . $i) . '"';
         $modal_link_img = zen_image($image['base_image'], $image['products_name'], MEDIUM_IMAGE_WIDTH, MEDIUM_IMAGE_HEIGHT);
 
         // Call the modal template to render the image and its modal

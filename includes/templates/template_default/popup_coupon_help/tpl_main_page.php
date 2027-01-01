@@ -9,6 +9,8 @@
  */
 ?>
 <body id="popupCouponHelp" onload="resize();">
+<div role="main">
+<h1 class="sr-only"><?php echo BOX_INFORMATION_DISCOUNT_COUPONS; ?></h1>
 
 <?php
   $sql = "select * from " . TABLE_COUPONS . " where coupon_id = :couponID:";
@@ -117,4 +119,5 @@
 ?>
 <p class="smallText forward"><?php echo '<a href="javascript:window.close()">' . TEXT_CURRENT_CLOSE_WINDOW . '</a>'; ?></p>
 
+</div>
 </body>

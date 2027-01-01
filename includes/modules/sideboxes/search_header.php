@@ -19,7 +19,7 @@ if (!empty($show_search_header)) {
 
     require $template->get_template_dir('tpl_search_header.php', DIR_WS_TEMPLATE, $current_page_base, 'sideboxes'). '/tpl_search_header.php';
 
-    $title = '<label>' . BOX_HEADING_SEARCH . '</label>';
+    $title = BOX_HEADING_SEARCH;
     $title_link = false;
     require $template->get_template_dir('tpl_box_header.php', DIR_WS_TEMPLATE, $current_page_base, 'common') . '/tpl_box_header.php';
 }

@@ -23,7 +23,7 @@ if ($messageStack->size('search') > 0) {
 <?php
 if ($do_filter_list || PRODUCT_LIST_ALPHA_SORTER === 'true') {
     $form = zen_draw_form('filter', zen_href_link(FILENAME_SEARCH_RESULT), 'get');
-    $form .= '<label class="inputLabel">' . TEXT_SHOW . '</label>';
+    $form .= '<span class="inputLabel">' . TEXT_SHOW . '</span>';
     echo $form;
     
     // -----

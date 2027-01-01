@@ -34,7 +34,7 @@ if ($numberOfDownloads < 1) {
 // download is available
 ?>
 
-<h4 id="headingDownloads"><?php echo HEADING_DOWNLOAD; ?></h4>
+<h2 id="headingDownloads"><?php echo HEADING_DOWNLOAD; ?></h2>
 <table id="downloads">
   <tr class="tableHeading">
       <th scope="col" id="dlFileNameHeading"><?php echo TABLE_HEADING_PRODUCT_NAME; ?></th>
@@ -42,7 +42,7 @@ if ($numberOfDownloads < 1) {
       <th scope="col" id="dlFilenameHeading"><?php echo TABLE_HEADING_DOWNLOAD_FILENAME; ?></th>
       <th scope="col" id="dlDateHeading"><?php echo TABLE_HEADING_DOWNLOAD_DATE; ?></th>
       <th scope="col" id="dlCountHeading"><?php echo TABLE_HEADING_DOWNLOAD_COUNT; ?></th>
-      <th scope="col" id="dlButtonHeading">&nbsp;</th>
+      <th scope="col" id="dlButtonHeading"><span class="sr-only"><?php echo BUTTON_DOWNLOAD_ALT; ?></span></th>
   </tr>
 <!-- list of products -->
 <?php

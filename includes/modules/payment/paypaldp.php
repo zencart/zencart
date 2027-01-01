@@ -506,9 +506,9 @@ class paypaldp extends base {
       $selection['fields'][] = array('title' => '',
                                'field' => '<div id="' . $this->code.'-cc-securetext"><p>' .
                                      '<a href="javascript:void window.open(\'vbv_learn_more.html\',\'vbv_service\',\'width=550,height=450,noreferrer\')">' .
-                                     zen_image(DIR_WS_IMAGES.'3ds/vbv_learn_more.gif') . '</a>' .
+                                     zen_image(DIR_WS_IMAGES.'3ds/vbv_learn_more.gif', 'Verified by Visa') . '</a>' .
                                      '<a href="javascript:void window.open(\'mcs_learn_more.html\',\'mcsc_service\',\'width=550,height=450,noreferrer\')">' .
-                                     zen_image(DIR_WS_IMAGES.'3ds/mcsc_learn_more.gif') . '</a>' .
+                                     zen_image(DIR_WS_IMAGES.'3ds/mcsc_learn_more.gif', 'Mastercard SecureCode') . '</a>' .
                                      '</p>' .
                                      '<p>' . TEXT_3DS_CARD_MAY_BE_ENROLLED . '</p></div>',
                                'tag' => $this->code.'-cc-securetext');
@@ -712,9 +712,9 @@ class paypaldp extends base {
               'title' => '',
               'field' => '<div id="' . $this->code.'-cc-securetext"><p>' .
                          '<a href="javascript:void window.open(\'vbv_learn_more.html\',\'vbv_service\',\'width=550,height=450,noreferrer\')">' .
-                         zen_image(DIR_WS_IMAGES.'3ds/vbv_learn_more.gif') . '</a>' .
+                         zen_image(DIR_WS_IMAGES.'3ds/vbv_learn_more.gif', 'Verified by Visa') . '</a>' .
                          '<a href="javascript:void window.open(\'mcs_learn_more.html\',\'mcsc_service\',\'width=550,height=450,noreferrer\')">' .
-                         zen_image(DIR_WS_IMAGES.'3ds/mcsc_learn_more.gif') . '</a></p>' .
+                         zen_image(DIR_WS_IMAGES.'3ds/mcsc_learn_more.gif', 'Mastercard SecureCode') . '</a></p>' .
                          '<p>' . TEXT_3DS_CARD_MAY_BE_ENROLLED . '</p></div>');
     }
     return $confirmation;

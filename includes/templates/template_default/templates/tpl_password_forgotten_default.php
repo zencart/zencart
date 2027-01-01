@@ -14,7 +14,7 @@
 <?php if ($messageStack->size('password_forgotten') > 0) echo $messageStack->output('password_forgotten'); ?>
 
 <fieldset>
-<legend><?php echo HEADING_TITLE; ?></legend>
+<legend><h1><?php echo HEADING_TITLE; ?></h1></legend>
 
 <div id="passwordForgottenMainContent" class="content"><?php echo TEXT_MAIN; ?></div>
 

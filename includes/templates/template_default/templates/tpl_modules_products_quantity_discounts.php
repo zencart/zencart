@@ -9,26 +9,21 @@
  */
 
 ?>
-<div id="productQuantityDiscounts">
+<div id="productQuantityDiscounts" tabindex="0" role="group" aria-labelledby="quantityDiscountsTitle">
 <?php
   if ($zc_hidden_discounts_on) {
 ?>
   <table id="quantityDiscountsDetails">
+    <caption id="quantityDiscountsTitle"><?php echo TEXT_HEADER_DISCOUNTS_OFF; ?></caption>
     <tr>
-      <td colspan="1" class="alignCenter">
-      <?php echo TEXT_HEADER_DISCOUNTS_OFF; ?>
-      </td>
-    </tr>
-    <tr>
-      <td colspan="1" class="alignCenter">
+      <td class="alignCenter">
       <?php echo $zc_hidden_discounts_text; ?>
       </td>
     </tr>
   </table>
 <?php } else { ?>
   <table id="quantityDiscountsDetails">
-    <tr>
-      <td colspan="<?php echo $columnCount+1; ?>" class="alignCenter">
+    <caption id="quantityDiscountsTitle">
 <?php
   switch ($products_discount_type) {
     case '1':
@@ -42,41 +37,81 @@
       break;
   }
 ?>
-      </td>
-    </tr>
-
+    </caption>
+<?php
+  // Each quantity is the column heading for the price below it.
+  $discount_tax_rate = zen_get_tax_rate($products_tax_class_id);
+  // Each row has at most $discount_col_cnt discounts; the first row also has the base price.
+  $discounts_per_row = ($discount_col_cnt > 0) ? $discount_col_cnt : max(1, count($quantityDiscounts));
+  $discount_rows = array_chunk($quantityDiscounts, $discounts_per_row) ?: [[]];
+  array_unshift($discount_rows[0], ['show_qty' => $show_qty, 'discounted_price' => $show_price]);
+  $cells_per_row = count($discount_rows[0]);
+  foreach ($discount_rows as $discount_row) {
+    $empty_cells = $cells_per_row - count($discount_row);
+?>
+    <tbody>
     <tr>
-      <td class="alignCenter"><?php echo $show_qty . '<br>' . $currencies->display_price($show_price, zen_get_tax_rate($products_tax_class_id)); ?></td>
-
 <?php
-  foreach($quantityDiscounts as $key=>$quantityDiscount) {
+    foreach ($discount_row as $discount_cell) {
 ?>
-<td class="alignCenter"><?php echo $quantityDiscount['show_qty'] . '<br>' . $currencies->display_price($quantityDiscount['discounted_price'], zen_get_tax_rate($products_tax_class_id)); ?></td>
-<?php
-    $disc_cnt++;
-    if ($discount_col_cnt == $disc_cnt && !($key == sizeof($quantityDiscount))) {
-      $disc_cnt=0;
-?>
-  </tr><tr>
+      <th scope="col"><?php echo $discount_cell['show_qty']; ?></th>
 <?php
     }
-  }
+    if ($empty_cells > 0) {
 ?>
+      <td colspan="<?php echo $empty_cells; ?>"></td>
 <?php
-  if ($disc_cnt < $columnCount) {
+    }
 ?>
-    <td class="alignCenter" colspan="<?php echo ($columnCount+1 - $disc_cnt)+1; ?>"> &nbsp; </td>
-<?php } ?>
     </tr>
+    <tr>
 <?php
+    foreach ($discount_row as $discount_cell) {
+?>
+      <td class="alignCenter"><?php echo $currencies->display_price($discount_cell['discounted_price'], $discount_tax_rate); ?></td>
+<?php
+    }
+    if ($empty_cells > 0) {
+?>
+      <td colspan="<?php echo $empty_cells; ?>"></td>
+<?php
+    }
+?>
+    </tr>
+    </tbody>
+<?php
+  }
   if (zen_has_product_attributes($products_id_current)) {
 ?>
+    <tfoot>
     <tr>
-      <td colspan="<?php echo $columnCount+1; ?>" class="alignCenter">
+      <td colspan="<?php echo $cells_per_row; ?>" class="alignCenter">
         <?php echo TEXT_FOOTER_DISCOUNT_QUANTITIES; ?>
       </td>
     </tr>
+    </tfoot>
 <?php } ?>
   </table>
 <?php } // hide discounts ?>
 </div>
+<script>
+  (function () {
+    /**
+     * Keyboard users need a Tab stop here only when the table is wide enough to scroll.
+     */
+    var box = document.getElementById('productQuantityDiscounts');
+    if (!box || !('ResizeObserver' in window)) {
+      return;
+    }
+    var observer = new ResizeObserver(function () {
+      var scrolls = getComputedStyle(box).overflowX !== 'visible' && box.scrollWidth > box.clientWidth;
+      if (scrolls) {
+        box.setAttribute('tabindex', '0');
+      } else {
+        box.removeAttribute('tabindex');
+      }
+    });
+    observer.observe(box);
+    observer.observe(document.getElementById('quantityDiscountsDetails'));
+  })();
+</script>

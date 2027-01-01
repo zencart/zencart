@@ -9,9 +9,10 @@
  */
 ?>
 <body id="popupAtrribsQuantityPricesHelp">
+<div role="main">
 <p class="button forward"><?php echo '<a href="javascript:window.close()">' . TEXT_CURRENT_CLOSE_WINDOW . '</a>'; ?></p>
 <div class="popupattributeqty">
-<h2 class="pageHeading"><?php echo TEXT_ATTRIBUTES_QTY_PRICES_HELP ?></h2>
+<h1 class="pageHeading"><?php echo TEXT_ATTRIBUTES_QTY_PRICES_HELP ?></h1>
 <?php
 $show_onetime= 'false';
 // attributes_qty_price
@@ -90,12 +91,12 @@ $show_onetime= 'false';
                 $cnt_qty_prices++;
             }
             echo '<table class="tableBorder1">';
-            echo '  <tr><td colspan="' . ($cnt_qty_prices + 1) . '">' . $products_options_names_lookup->fields['products_options_name'] . ' ' . $products_options_lookup->fields['products_options_values_name'] . '</td></tr>';
+            echo '  <caption>' . $products_options_names_lookup->fields['products_options_name'] . ' ' . $products_options_lookup->fields['products_options_values_name'] . '</caption>';
             echo '  <tr>';
-            echo '    <td>' . TABLE_ATTRIBUTES_QTY_PRICE_QTY . '</td>' . $attribute_quantity;
+            echo '    <th scope="row">' . TABLE_ATTRIBUTES_QTY_PRICE_QTY . '</th>' . $attribute_quantity;
             echo '  </tr>';
             echo '  <tr>';
-            echo '    <td>' . TABLE_ATTRIBUTES_QTY_PRICE_PRICE . '</td>' . $attribute_quantity_price;
+            echo '    <th scope="row">' . TABLE_ATTRIBUTES_QTY_PRICE_PRICE . '</th>' . $attribute_quantity_price;
             echo '  </tr>';
             echo '</table><br>';
           }
@@ -165,12 +166,12 @@ $show_onetime= 'false';
                 $cnt_qty_prices++;
             }
             echo '<table class="tableBorder1">';
-            echo '  <tr><td colspan="' . ($cnt_qty_prices + 1) . '">' . $products_options_names_lookup->fields['products_options_name'] . ' ' . $products_options_lookup->fields['products_options_values_name'] . '</td></tr>';
+            echo '  <caption>' . $products_options_names_lookup->fields['products_options_name'] . ' ' . $products_options_lookup->fields['products_options_values_name'] . '</caption>';
             echo '  <tr>';
-            echo '    <td>' . TABLE_ATTRIBUTES_QTY_PRICE_QTY . '</td>' . $attribute_quantity;
+            echo '    <th scope="row">' . TABLE_ATTRIBUTES_QTY_PRICE_QTY . '</th>' . $attribute_quantity;
             echo '  </tr>';
             echo '  <tr>';
-            echo '    <td>' . TABLE_ATTRIBUTES_QTY_PRICE_PRICE . '</td>' . $attribute_quantity_price;
+            echo '    <th scope="row">' . TABLE_ATTRIBUTES_QTY_PRICE_PRICE . '</th>' . $attribute_quantity_price;
             echo '  </tr>';
             echo '</table>';
           }
@@ -184,4 +185,5 @@ $show_onetime= 'false';
 <?php } // show onetime ?>
 
 <p class="button forward"><?php echo '<a href="javascript:window.close()">' . TEXT_CURRENT_CLOSE_WINDOW . '</a>'; ?></p>
+</div>
 </body>

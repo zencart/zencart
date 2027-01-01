@@ -27,7 +27,9 @@
 
 <div id="gvFaqDefaultMainContent" class="content"><?php echo TEXT_INFORMATION; ?></div>
 
+<?php if (!empty($subHeadingTitle)) { ?>
 <h2 id="gvFaqDefaultSubHeading"><?php echo $subHeadingTitle; ?></h2>
+<?php } ?>
 
 <div id="gvFaqDefaultContent" class="content"><?php echo $subHeadingText; ?></div>
 

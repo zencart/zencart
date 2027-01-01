@@ -16,7 +16,7 @@ if (CATEGORIES_TABS_STATUS === '1' && (!empty($links_list) || !empty($links_list
 ?>
 
 <div id="navCatTabsWrapper">
-<div id="navCatTabs">
+<div id="navCatTabs" role="navigation" aria-label="<?= ARIA_CATEGORY_TABS ?>">
 <ul>
 <?php foreach (($links_list_by_category ?? $links_list) as $link_key => $link_val) { ?>
     <?php

@@ -140,7 +140,6 @@
          </ul></li>
 <?php } ?>
 <?php } ?>
-          <ul>
      </ul>
 </div>
 <br class="clearBoth">

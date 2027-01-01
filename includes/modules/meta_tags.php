@@ -237,6 +237,30 @@ switch ($metatag_page_name) {
         zen_define_default('META_TAG_KEYWORDS', KEYWORDS . METATAGS_DIVIDER . HEADING_SEARCH_HELP);
         break;
 
+    case 'popup_attributes_qty_prices':
+        zen_define_default('META_TAG_TITLE', TEXT_ATTRIBUTES_QTY_PRICES_HELP . PRIMARY_SECTION . TITLE . TAGLINE);
+        zen_define_default('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . TEXT_ATTRIBUTES_QTY_PRICES_HELP . SECONDARY_SECTION . KEYWORDS);
+        zen_define_default('META_TAG_KEYWORDS', KEYWORDS . METATAGS_DIVIDER . TEXT_ATTRIBUTES_QTY_PRICES_HELP);
+        break;
+
+    case 'popup_coupon_help':
+        zen_define_default('META_TAG_TITLE', BOX_INFORMATION_DISCOUNT_COUPONS . PRIMARY_SECTION . TITLE . TAGLINE);
+        zen_define_default('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . BOX_INFORMATION_DISCOUNT_COUPONS . SECONDARY_SECTION . KEYWORDS);
+        zen_define_default('META_TAG_KEYWORDS', KEYWORDS . METATAGS_DIVIDER . BOX_INFORMATION_DISCOUNT_COUPONS);
+        break;
+
+    case 'popup_cvv_help':
+        zen_define_default('META_TAG_TITLE', HEADING_CVV . PRIMARY_SECTION . TITLE . TAGLINE);
+        zen_define_default('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . HEADING_CVV . SECONDARY_SECTION . KEYWORDS);
+        zen_define_default('META_TAG_KEYWORDS', KEYWORDS . METATAGS_DIVIDER . HEADING_CVV);
+        break;
+
+    case 'popup_shipping_estimator':
+        zen_define_default('META_TAG_TITLE', CART_SHIPPING_OPTIONS . PRIMARY_SECTION . TITLE . TAGLINE);
+        zen_define_default('META_TAG_DESCRIPTION', TITLE . PRIMARY_SECTION . CART_SHIPPING_OPTIONS . SECONDARY_SECTION . KEYWORDS);
+        zen_define_default('META_TAG_KEYWORDS', KEYWORDS . METATAGS_DIVIDER . CART_SHIPPING_OPTIONS);
+        break;
+
     // unless otherwise required product_reviews uses the same settings as product_reviews_info and other _info pages
     case 'product_reviews':
     // unless otherwise required product_reviews_info uses the same settings as reviews and other _info pages

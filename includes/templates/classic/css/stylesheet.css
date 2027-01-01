@@ -740,7 +740,13 @@ table{border:none;padding:0;margin:0; border-spacing:0;border-collapse:collapse;
 .listBoxContentTable {width:100%;}
 .listBoxContentTable td {border: 1px solid black;}
 #upcomingProductsTable {width: 100%;}
-#quantityDiscountsDetails td {border: 1px solid black;}
+#quantityDiscountsDetails td, #quantityDiscountsDetails th {border: 1px solid black;}
+#quantityDiscountsDetails th {font-weight: normal;}
 .products-listing .productsAllListing, .productsNewListing, .productsFeaturedListing {width: 100%;}
 .tableBorder1 td {border: 1px solid black;}
 
+/* text for screen readers only */
+.sr-only, label.inputLabel.sr-only {position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;}
+/* page titles inside a form's heading */
+legend h1 {margin: 0; font: inherit; color: inherit;}
+#createAcctDefaultLoginLink {font-weight: bold;}
