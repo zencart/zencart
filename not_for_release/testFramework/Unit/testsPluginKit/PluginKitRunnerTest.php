@@ -278,6 +278,31 @@ class PluginKitRunnerTest extends zcUnitTestCase
         $this->assertSame('["2.1","3.x"]', $output);
     }
 
+    public static function nothingToTestProvider(): array
+    {
+        return [
+            'running' => ['--skip-untested', 'No tests to run.'],
+            'listing' => ['--skip-untested --list-versions', '[]'],
+        ];
+    }
+
+    #[DataProvider('nothingToTestProvider')]
+    public function testPluginWithNothingToTestPassesWhenSkipping(string $arguments, string $expected): void
+    {
+        [$status, $output] = $this->kit("untested\n", $arguments);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertSame($expected, $output);
+    }
+
+    public function testResolverCannotSkipTestsUnasked(): void
+    {
+        [$status, $output] = $this->dryRun("untested\n");
+
+        $this->assertNotSame(0, $status, $output);
+        $this->assertStringContainsString('Unexpected resolver output', $output);
+    }
+
     public function testSuiteAndFilterReachTheTests(): void
     {
         $this->kit(

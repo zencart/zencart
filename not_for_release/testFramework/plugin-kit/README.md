@@ -25,6 +25,9 @@ my-plugin/
 Those in your manifest's `zcVersions`. If it is empty, the version folders you have. A listed version with no
 tests fails. Versions before 2.1, and ones the kit does not know, are skipped.
 
+With `--skip-untested`, a version with no tests is warned about instead, and a plugin with nothing to
+test passes.
+
 ## Running
 
 You need Docker 28 or later, git and Composer. From a `zencart` checkout:
@@ -54,8 +57,31 @@ jobs:
 
 It runs one job for each version.
 
+To warn about versions with no tests instead of failing, add the input:
+
+```yaml
+    with:
+      skip-untested: true
+```
+
 The ref after `@` picks the workflow file only. The kit itself comes from the `kit-ref` input, `master` by
 default, so to pin it, give the same commit or tag in both places.
+
+## Building a release zip
+
+From a `zencart` checkout:
+
+```
+composer plugin-release -- /path/to/my-plugin
+```
+
+It builds `<name>-<version>.zip` and a matching `.json` file in the plugin's `dist/` folder, from the
+plugin's last commit, and publishes nothing. The zip holds `zc_plugins/<name>/<version>/`, so it can be
+unzipped at the top of a store.
+
+The plugin must be at the top of its Git repository. Its name comes from `--name`, or from
+`tests/plugin-test.php`. `tests/`, `.github/`, `.gitattributes` and `.gitignore` are left out; leave out
+more with `export-ignore` in `.gitattributes`.
 
 ## Writing feature tests
 

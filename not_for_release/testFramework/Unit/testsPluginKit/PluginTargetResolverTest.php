@@ -83,6 +83,58 @@ class PluginTargetResolverTest extends zcUnitTestCase
         $this->assertSame([0, 0], array_column($targets, 'featureTests'));
     }
 
+    public function testUntestedVersionsCanBeSkipped(): void
+    {
+        $this->manifest(['2.1.0', '2.2.2']);
+        $this->addTest('2.2/Unit');
+
+        $notes = [];
+        $targets = $this->resolveSkippingUntested(null, $notes);
+
+        $this->assertSame(['2.2'], array_column($targets, 'line'));
+        $this->assertSame(['No tests for Zen Cart 2.1.'], $notes);
+        $this->assertSame('No tests for Zen Cart 2.1.', $targets[0]['warnings'][0]);
+    }
+
+    public function testAskingForAnUntestedVersionWhileSkippingGivesNothing(): void
+    {
+        $this->manifest(['2.1.0', '2.2.2']);
+        $this->addTest('2.2/Unit');
+
+        $this->assertSame([], $this->resolveSkippingUntested('2.1'));
+    }
+
+    public function testSkippingDoesNotAllowAnUntargetedVersion(): void
+    {
+        $this->manifest(['2.2.2']);
+        $this->addTest('2.2/Unit');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('does not target 3.x');
+        $this->resolveSkippingUntested('3.x');
+    }
+
+    public static function nothingToTestProvider(): array
+    {
+        return [
+            'no versions, no version folders' => [[], 'Unit', 'Ignoring 1 test file(s)'],
+            'only unsupported versions' => [['1.5.8'], 'Unit', 'Skipping unsupported Zen Cart versions: 1.5.8.'],
+            'tests only for an unlisted version' => [['2.2.2'], '3.x/Unit', 'Not running tests/3.x'],
+        ];
+    }
+
+    #[DataProvider('nothingToTestProvider')]
+    public function testNothingToTestIsNotAnErrorWhenSkipping(array $zcVersions, string $folder, string $note): void
+    {
+        $this->manifest($zcVersions);
+        $this->addTest($folder);
+
+        $notes = [];
+
+        $this->assertSame([], $this->resolveSkippingUntested(null, $notes));
+        $this->assertStringContainsString($note, implode(' ', $notes));
+    }
+
     public function testTestsOutsideTheLayoutAreNamedAndNotCounted(): void
     {
         $this->manifest(['2.2.2']);
@@ -232,6 +284,13 @@ class PluginTargetResolverTest extends zcUnitTestCase
             $this->plugin . '/manifest.php',
             '<?php return ' . var_export(['pluginVersion' => 'v1.2.3', 'zcVersions' => $zcVersions], true) . ';'
         );
+    }
+
+    private function resolveSkippingUntested(?string $onlyLine = null, array &$notes = []): array
+    {
+        $lines = require __DIR__ . '/../../plugin-kit/lines.php';
+
+        return (new PluginTargetResolver($lines))->resolve($this->plugin, $onlyLine, true, $notes);
     }
 
     private function addTest(string $folder): void
