@@ -20,7 +20,7 @@ class TemplateResolverTest extends zcTemplateResolverTest
         require_once DIR_FS_CATALOG . 'includes/classes/TemplateSelect.php';
         require_once DIR_FS_CATALOG . 'includes/classes/ResourceLoaders/TemplateResolver.php';
         require_once DIR_FS_CATALOG . 'includes/classes/db/mysql/query_factory.php';
-        $this->fixtureRoot = sys_get_temp_dir() . '/zencart-template-resolver-' . uniqid('', true);
+        $this->fixtureRoot = $this->tempDirectory() . '/zencart-template-resolver-' . uniqid('', true);
         mkdir($this->fixtureRoot . '/includes/templates/template_default', 0777, true);
         mkdir($this->fixtureRoot . '/includes/templates/responsive_classic', 0777, true);
         mkdir($this->fixtureRoot . '/zc_plugins/ChildTheme/v1.0.0/catalog/includes/templates/child_theme', 0777, true);

@@ -31,7 +31,7 @@ class BaseLanguageLoaderPathHelpersTest extends zcTemplateResolverTest
         require_once DIR_FS_CATALOG . 'includes/classes/FileSystem.php';
         require_once DIR_FS_CATALOG . 'includes/classes/ResourceLoaders/BaseLanguageLoader.php';
 
-        $this->root = sys_get_temp_dir() . '/zencart-language-helpers-' . uniqid('', true);
+        $this->root = $this->tempDirectory() . '/zencart-language-helpers-' . uniqid('', true);
         $this->pluginsDir = $this->root . '/zc_plugins/';
         mkdir($this->root . '/includes/templates/template_default', 0777, true);
         file_put_contents(

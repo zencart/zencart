@@ -31,4 +31,14 @@ abstract class zcTemplateResolverTest extends zcUnitTestCase
         $GLOBALS['db']->method('execute')->willReturn($qfr);
     }
 
+    /**
+     * sys_get_temp_dir() with forward slashes. TemplateResolver normalises the paths it returns
+     * to '/', so fixture paths built from the raw Windows value (C:\...\Temp) would never match
+     * them. A no-op on Linux and macOS.
+     */
+    protected function tempDirectory(): string
+    {
+        return str_replace('\\', '/', sys_get_temp_dir());
+    }
+
 }
