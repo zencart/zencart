@@ -28,6 +28,13 @@ include DIR_WS_MODULES . zen_get_module_directory(FILENAME_CREATE_ACCOUNT);
 // Gather any posted email_address prior to the processing loop, in case this is a 'Place Order'
 // request coming from the admin.
 //
+
+foreach ($_POST as $field => $value) {
+    if (!is_string($value)) {
+        $_POST[$field] = '';
+    }
+}
+
 $email_address = zen_db_prepare_input(trim($_POST['email_address'] ?? ''));
 
 $error = false;

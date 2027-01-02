@@ -36,11 +36,18 @@ $antiSpamFieldName = $_SESSION['antispam_fieldname'] ?? 'should_be_empty';
 if (isset($_POST['action']) && ($_POST['action'] === 'process') && !isset($login_page)) {
     $process = true;
     $antiSpam = !empty($_POST[$antiSpamFieldName]) ? 'spam' : '';
-    if (!empty($_POST['firstname']) && preg_match('~https?://?~', $_POST['firstname'])) {
-        $antiSpam = 'spam';
-    }
-    if (!empty($_POST['lastname']) && preg_match('~https?://?~', $_POST['lastname'])) {
-        $antiSpam = 'spam';
+
+    foreach (
+        ['firstname', 'lastname', 'email_format', 'company', 'dob', 'suburb', 'state', 'zone_id', 'country', 'telephone', 'fax',
+        'customers_referral', 'email_address', 'street_address', 'postcode', 'city', 'zone_country_id', 'newsletter',
+        'password', 'confirmation', 'privacy_conditions'] as $field) {
+
+        if (isset($_POST[$field]) && !is_string($_POST[$field])) {
+            $antiSpam = 'spam';
+            $_POST[$field] = '';
+        } elseif (($field === 'firstname' || $field === 'lastname') && !empty($_POST[$field]) && preg_match('~https?://~i', $_POST[$field])) {
+            $antiSpam = 'spam';
+        }
     }
 
     $zco_notifier->notify('NOTIFY_CREATE_ACCOUNT_CAPTCHA_CHECK', $antiSpamFieldName, $antiSpam);

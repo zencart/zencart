@@ -19,14 +19,22 @@ $antiSpamFieldName = $_SESSION['antispam_fieldname'] ?? 'should_be_empty';
 $telephone = '';
 
 if (isset($_GET['action']) && ($_GET['action'] === 'send')) {
+    $invalidPostData = false;
+
+    foreach ($_POST as $field => $value) {
+        if (!is_string($value)) {
+            $invalidPostData = true;
+            $_POST[$field] = '';
+        } elseif (($field === 'contactname' || $field === 'email') && preg_match('~https?://~i', $value)) {
+            $invalidPostData = true;
+        }
+    }
+
     $name = zen_db_prepare_input($_POST['contactname'] ?? '');
     $email_address = zen_db_prepare_input($_POST['email'] ?? '');
     $telephone = zen_db_prepare_input($_POST['telephone'] ?? '');
     $enquiry = zen_db_prepare_input(strip_tags($_POST['enquiry'] ?? ''));
-    $antiSpam = !empty($_POST[$antiSpamFieldName]) ? 'spam' : '';
-    if (!empty($name) && preg_match('~https?://?~', $name)) {
-        $antiSpam = 'spam';
-    }
+    $antiSpam = (!empty($_POST[$antiSpamFieldName]) || $invalidPostData) ? 'spam' : '';
 
     $zco_notifier->notify('NOTIFY_CONTACT_US_CAPTCHA_CHECK', $_POST);
 
