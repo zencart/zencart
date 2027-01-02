@@ -37,7 +37,7 @@ if (isset($_SESSION['cart']->cartID) && isset($_SESSION['cartID'])) {
 }
 
 // if no shipping method has been selected, redirect the customer to the shipping method selection page
-if (!isset($_SESSION['shipping'])) {
+if (empty($_SESSION['shipping'])) {
   zen_redirect(zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'));
 }
 if (isset($_SESSION['shipping']['id']) && $_SESSION['shipping']['id'] == 'free_free' && $_SESSION['cart']->get_content_type() != 'virtual' && zen_config('MODULE_ORDER_TOTAL_SHIPPING_FREE_SHIPPING') === 'true' && $_SESSION['cart']->show_total() < zen_config('MODULE_ORDER_TOTAL_SHIPPING_FREE_SHIPPING_OVER')) {

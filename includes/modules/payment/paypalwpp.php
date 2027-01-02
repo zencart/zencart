@@ -3003,6 +3003,7 @@ if (false) { // disabled until clarification is received about coupons in PayPal
     $_SESSION['customer_last_name'] = $check_customer->fields['customers_lastname'];
     $_SESSION['customer_country_id'] = $check_country->fields['entry_country_id'];
     $_SESSION['customer_zone_id'] = $check_country->fields['entry_zone_id'];
+    zen_set_customer_session_password_hash((string)$check_customer->fields['customers_password']);
     $order->customer['id'] = $_SESSION['customer_id'];
     $sql = "UPDATE " . TABLE_CUSTOMERS_INFO . "
             SET customers_info_date_of_last_logon = now(),

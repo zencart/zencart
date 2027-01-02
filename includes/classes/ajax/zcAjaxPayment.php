@@ -82,7 +82,7 @@ class zcAjaxPayment extends base
         }
 
         // if no shipping method has been selected, redirect the customer to the shipping method selection page
-        if (!isset($_SESSION['shipping'])) {
+        if (empty($_SESSION['shipping'])) {
             zen_redirect(zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'));
         }
         if (isset($_SESSION['shipping']['id']) && $_SESSION['shipping']['id'] === 'free_free'

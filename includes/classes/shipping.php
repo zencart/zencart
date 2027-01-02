@@ -43,7 +43,10 @@ class shipping
      */
     protected array $initialized_modules = [];
 
-    public function __construct(?array $module = null)
+    /**
+     * @param array|false|null $module The chosen shipping method from the session. It is false if none was available.
+     */
+    public function __construct(array|false|null $module = null)
     {
         if (!empty(zen_config('MODULE_SHIPPING_INSTALLED'))) {
             $this->modules = explode(';', zen_config('MODULE_SHIPPING_INSTALLED', ''));
@@ -54,7 +57,7 @@ class shipping
             return;
         }
 
-        $this->initialize_modules($module);
+        $this->initialize_modules($module ?: null);
     }
 
     /**
