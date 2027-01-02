@@ -616,6 +616,11 @@ class systemChecker
         $dbPasswordVal = $this->getServerConfig()->getDefine('DB_SERVER_PASSWORD');
         $dbUserVal = $this->getServerConfig()->getDefine('DB_SERVER_USERNAME');
 
+        // A new install: configure.php is still empty (or missing), so there is nothing to check yet.
+        if (($dbServerVal ?? '') === '' && ($dbNameVal ?? '') === '' && ($dbUserVal ?? '') === '') {
+            return true;
+        }
+        // Partly filled in: the existing configure.php is incomplete.
         if (($dbServerVal ?? '') === '' || ($dbNameVal ?? '') === '' || ($dbUserVal ?? '') === '') {
             return false;
         }
