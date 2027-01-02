@@ -121,6 +121,11 @@ if (!empty($action)) {
             $heading = array();
             $contents = array();
 
+            // The requested record may no longer exist, or may not be on this page.
+            if (!isset($cInfo) && in_array($action, ['edit', 'delete'], true)) {
+                $action = '';
+            }
+
             switch ($action) {
               case 'new':
                 $heading[] = array('text' => '<h4>' . TEXT_INFO_HEADING_NEW_ZONE . '</h4>');
