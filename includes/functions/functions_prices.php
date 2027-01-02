@@ -1190,9 +1190,12 @@ function zen_get_products_actual_price($product_id)
 
 /**
  * Calculate attribute price based on specified factors
+ *
+ * The values may be strings, as the database returns them, and are used as they are:
+ * a special price of '0.0000' counts as a special price here, but 0.0 would not.
  * @since ZC v1.2.0d
  */
-function zen_get_attributes_price_factor(float $price, float|false $special, float $factor, float $offset): float|int
+function zen_get_attributes_price_factor(float|string $price, float|string|false $special, float|string $factor, float|string $offset): float|int
 {
     if (defined('ATTRIBUTES_PRICE_FACTOR_FROM_SPECIAL') && ATTRIBUTES_PRICE_FACTOR_FROM_SPECIAL == 1 && $special) {
         // calculate from specials_new_products_price
