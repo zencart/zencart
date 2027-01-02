@@ -1077,7 +1077,7 @@ class paypaldp extends base {
 
     // store the PayPal order meta data -- used for later matching and back-end processing activities
     $paypal_order = array('order_id' => $insert_id,
-                          'txn_type' => $this->transactiontype,
+                          'txn_type' => $this->transactiontype ?? '',
                           'module_name' => $this->code,
                           'module_mode' => (string)$this->merchant_country,
                           'reason_code' => $this->reasoncode,
