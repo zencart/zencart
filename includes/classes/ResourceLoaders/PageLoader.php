@@ -3,11 +3,12 @@
  *
  * @copyright Copyright 2003-2025 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
- * @version $Id: DrByte 2025 Sep 18 Modified in v2.2.0 $
+ * @version $Id: ZenExpert 2027-01-02 Modified in v2.3.0 $
  */
 namespace Zencart\PageLoader;
 
 use Zencart\FileSystem\FileSystem as FileSystem;
+use Zencart\Traits\NotifierManager;
 use Zencart\Traits\Singleton;
 
 /**
@@ -15,6 +16,7 @@ use Zencart\Traits\Singleton;
  */
 class PageLoader
 {
+    use NotifierManager;
     use Singleton;
 
     private array $installedPlugins;
@@ -121,27 +123,37 @@ class PageLoader
     /**
      * @since ZC v1.5.8
      */
-    function getTemplateDirectory(string $templateCode, string $currentTemplate, string $currentPage, string $templateDir): string
+    public function getTemplateDirectory(string $templateCode, string $currentTemplate, string $currentPage, string $templateDir): string
     {
         if ($currentTemplate === 'template_default') {
             $currentTemplate = DIR_WS_TEMPLATES . $currentTemplate . '/';
         }
 
-        $path = DIR_WS_TEMPLATES . 'template_default/' . $templateDir;
+        $cleanCode = str_replace('/', '', $templateCode);
+        $resolvedPath = DIR_WS_TEMPLATES . 'template_default/' . $templateDir;
 
         if ($this->fileSystem->fileExistsInDirectory($currentTemplate . $currentPage, $templateCode)) {
-            return $currentTemplate . $currentPage . '/';
+            $resolvedPath = $currentTemplate . $currentPage . '/';
+        } elseif ($this->fileSystem->fileExistsInDirectory(DIR_WS_TEMPLATES . 'template_default/' . $currentPage, $cleanCode)) {
+            $resolvedPath = DIR_WS_TEMPLATES . 'template_default/' . $currentPage;
+        } elseif ($this->fileSystem->fileExistsInDirectory($currentTemplate . $templateDir, $cleanCode)) {
+            $resolvedPath = $currentTemplate . $templateDir;
+        } elseif ($tplPluginDir = $this->getTemplatePluginDir($templateCode, $templateDir)) {
+            $resolvedPath = $tplPluginDir;
         }
-        if ($this->fileSystem->fileExistsInDirectory(DIR_WS_TEMPLATES . 'template_default/' . $currentPage, preg_replace('/\//', '', $templateCode))) {
-            return DIR_WS_TEMPLATES . 'template_default/' . $currentPage;
-        }
-        if ($this->fileSystem->fileExistsInDirectory($currentTemplate . $templateDir, preg_replace('/\//', '', $templateCode))) {
-            return $currentTemplate . $templateDir;
-        }
-        if ($tplPluginDir = $this->getTemplatePluginDir($templateCode, $templateDir)) {
-            return $tplPluginDir;
-        }
-        return $path;
+
+        $this->notify(
+            'NOTIFY_PAGE_LOADER_GET_TEMPLATE_DIRECTORY',
+            [
+                'templateCode' => $templateCode,
+                'currentTemplate' => $currentTemplate,
+                'currentPage' => $currentPage,
+                'templateDir' => $templateDir,
+            ],
+            $resolvedPath
+        );
+
+        return $resolvedPath;
     }
 
     /**
