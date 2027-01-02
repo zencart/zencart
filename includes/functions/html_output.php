@@ -355,6 +355,9 @@ function zen_image($src, $title = '', $width = '', $height = '', $parameters = '
 
     $image .= '>';
 
+    // Allow observers (e.g. Media Library) to wrap/replace the final markup (picture/srcset).
+    $zco_notifier->notify('NOTIFY_ZEN_IMAGE_END', [], $image, $src, $title, $width, $height, $parameters);
+
     return $image;
 }
 }
