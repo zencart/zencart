@@ -295,7 +295,6 @@ if ($action !== '') {
             $copy_from_products_id = (int)$_POST['copy_from_products_id'];
 
             $options_id_to = (int)$_POST['options_id_to'];
-            $options_values_values_id_to = (int)$_POST['options_values_values_id_to'];
 
             // one category of products or all products
             if ($_POST['copy_to_categories_id'] != '') {
@@ -326,6 +325,13 @@ if ($action !== '') {
             $options_id = $options_id_from;
             $values_id = $options_values_values_id_from;
 
+            // No product ID# was given to copy from, so the new attributes have no default values.
+            $options_values_price = $products_options_sort_order = $product_attribute_is_free = $products_attributes_weight = 0;
+            $attributes_display_only = $attributes_default = $attributes_discounted = $attributes_price_base_included = $attributes_required = 0;
+            $attributes_price_onetime = $attributes_price_factor = $attributes_price_factor_offset = $attributes_price_factor_onetime = $attributes_price_factor_onetime_offset = 0;
+            $attributes_price_words = $attributes_price_words_free = $attributes_price_letters = $attributes_price_letters_free = 0;
+            $price_prefix = $products_attributes_weight_prefix = $attributes_image_name = $attributes_qty_prices = $attributes_qty_prices_onetime = '';
+
             if (!$products_attributes_defaults->EOF) {
                 $attribute_defaults = $products_attributes_defaults->fields;
                 $options_values_price = (float)$attribute_defaults['options_values_price'];
@@ -338,6 +344,7 @@ if ($action !== '') {
                 $attributes_display_only = (int)$attribute_defaults['attributes_display_only'];
                 $attributes_default = (int)$attribute_defaults['attributes_default'];
                 $attributes_discounted = (int)$attribute_defaults['attributes_discounted'];
+                $attributes_image_name = zen_db_prepare_input($attribute_defaults['attributes_image']);
                 $attributes_price_base_included = (int)$attribute_defaults['attributes_price_base_included'];
 
                 $attributes_price_onetime = (float)$attribute_defaults['attributes_price_onetime'];
@@ -518,9 +525,7 @@ if ($action !== '') {
                     ERROR_OPTION_VALUES_NONE .
                         TEXT_INFO_FROM .
                         $options_name_value .
-                        TEXT_INFO_TO .
-                        zen_options_name($options_id_to) . ' ' . zen_values_name($options_values_values_id_to) .
-                        $zc_categories,
+                        ' for: ' . $zc_categories,
                     'warning'
                 );
             } else {
