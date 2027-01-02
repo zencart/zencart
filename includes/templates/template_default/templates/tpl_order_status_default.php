@@ -13,7 +13,7 @@ $display_shipping = in_array(ORDER_STATUS_DISPLAY_SHIPPING, ['true', true]);
 $display_products = in_array(ORDER_STATUS_DISPLAY_PRODUCTS, ['true', true]);
 ?>
 <div class="centerColumn" id="orderStatus">
-    <h1 id="orderHistoryHeading"><?= HEADING_TITLE ?></h1>
+    <h1 id="orderStatusHeading"><?= HEADING_TITLE ?></h1>
 <?php
 if ($messageStack->size('order_status') > 0) {
     echo $messageStack->output('order_status');

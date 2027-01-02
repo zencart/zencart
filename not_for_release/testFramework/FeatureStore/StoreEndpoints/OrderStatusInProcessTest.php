@@ -26,7 +26,8 @@ class OrderStatusInProcessTest extends zcInProcessFeatureTestCaseStore
             ->assertHeader('X-ZC-InProcess-Runner', 'storefront')
             ->assertSee('Lookup Order Information')
             ->assertSee('Order Number:')
-            ->assertSee('Email Address:');
+            ->assertSee('Email Address:')
+            ->assertSee('id="orderStatusHeading"');
     }
 
     public function testLoggedInCustomerIsRedirectedToAccountHistory(): void
@@ -88,6 +89,27 @@ class OrderStatusInProcessTest extends zcInProcessFeatureTestCaseStore
 
         $this->assertStringNotContainsString($payload, $response->content);
         $this->assertStringNotContainsString('<svg/onload=alert(1)>', $response->content);
+    }
+
+    public function testGuestOrderLookupHasUniqueHeadingIds(): void
+    {
+        $order = $this->createGuestLookupOrder('florida-basic1');
+        $this->cookies = [];
+
+        $page = $this->getSslMainPage('order_status')->assertOk();
+        $spamField = $this->orderStatusSpamFieldName($page->content);
+        $defaults = $page->formDefaults('order_status');
+
+        $response = $this->postSsl('/index.php?main_page=order_status&action=status', [
+            ...$defaults,
+            'order_id' => (string) $order['order_id'],
+            'query_email_address' => $order['email_address'],
+            $spamField => '',
+        ])->assertOk()
+            ->assertSee('Order Information');
+
+        $this->assertSame(1, substr_count($response->content, 'id="orderHistoryHeading"'));
+        $this->assertSame(1, substr_count($response->content, 'id="orderStatusHeading"'));
     }
 
     protected function orderStatusSpamFieldName(string $content): string
