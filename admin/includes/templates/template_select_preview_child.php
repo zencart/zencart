@@ -1,6 +1,6 @@
 <?php
 /**
- * @copyright Copyright 2003-2026 Zen Cart Development Team
+ * @copyright Copyright 2003-2027 Zen Cart Development Team
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
  * @version $Id: DrByte 2025 Oct 25 New in v3.0.0 $
  *
@@ -12,7 +12,6 @@
  * @var string $template_directory
  * @var string $template_key
  * @var string $template_name
- * @var Zencart\Templates\TemplateSelect $templateSelect
  */
 ?>
 <div class="container-fluid">
@@ -28,7 +27,7 @@
         </thead>
         <tbody>
             <tr class="dataTableRow">
-                <td class="dataTableContent h6 text-center"><?= rtrim(TEXT_INFO_TEMPLATE_KEY, ' :') ?></td>
+                <td class="dataTableContent h6 text-center"><?= rtrim(TEXT_INFO_PLUGIN_KEY, ' :') ?></td>
                 <td class="dataTableContent text-center"><?= zen_output_string_protected($parent_template_key) ?></td>
                 <td class="dataTableContent text-center"><?= zen_output_string_protected($template_key) ?></td>
             </tr>

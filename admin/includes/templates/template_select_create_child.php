@@ -37,7 +37,7 @@
             </thead>
             <tbody>
                 <tr class="dataTableRow">
-                    <td class="dataTableContent h6 text-center"><?= rtrim(TEXT_INFO_TEMPLATE_KEY, ' :') ?></td>
+                    <td class="dataTableContent h6 text-center"><?= rtrim(TEXT_INFO_PLUGIN_KEY, ' :') ?></td>
                     <td class="dataTableContent text-center"><?= zen_output_string_protected($parent_template_key) ?></td>
                     <td class="dataTableContent text-center">
                         <div class="<?= $has_error['template_key'] ?? '' ?>">

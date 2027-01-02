@@ -243,7 +243,13 @@ $sanitizer->addSimpleSanitization('PRODUCT_NAME_DEEP_REGEX', $group);
 $group = ['configuration_key', 'query_string'];
 $sanitizer->addSimpleSanitization('STRICT_SANITIZE_VALUES', $group);
 
-$group = ['configuration_key' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['developers_tool_kit']]];
+$group = [
+    'configuration_key' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['developers_tool_kit']],
+    'plugin_name' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['template_select']],
+    'template_directory' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['template_select']],
+    'template_key' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['template_select']],
+    'template_name' => ['sanitizerType' => 'NULL_ACTION', 'method' => 'post', 'pages' => ['template_select']],
+];
 $sanitizer->addComplexSanitization($group);
 
 // Determine correct treatment of configuration_value settings

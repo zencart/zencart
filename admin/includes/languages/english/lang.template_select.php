@@ -19,8 +19,8 @@ $define = [
     'ERROR_NO_TEMPLATE_INFO' => 'An error occurred while creating the <code>template_info.php</code> file.',
     'ERROR_TEMPLATE_DIRECTORY_NOT_UNIQUE' => 'The <b>Template Directory</b> you supplied (<code>%s</code>) is already in use, please enter a different value.',
     'ERROR_TEMPLATE_DIRECTORY_VALUE' => 'The <b>Template Directory</b> must contain only alphanumeric characters, underscores (<code>_</code>) or dashes (<code>-</code>); the first character must be alphabetic.',
-    'ERROR_TEMPLATE_KEY_NOT_UNIQUE' => 'The <b>Template Key</b> you supplied (<code>%s</code>) is already in use, please enter a different value.',
-    'ERROR_TEMPLATE_KEY_VALUE' => 'The <b>Template Key</b> must contain only alphanumeric characters, underscores (<code>_</code>) or dashes (<code>-</code>); the first character must be alphabetic.',
+    'ERROR_TEMPLATE_KEY_NOT_UNIQUE' => 'The <b>Plugin Key</b> you supplied (<code>%s</code>) is already in use, please enter a different value.',
+    'ERROR_TEMPLATE_KEY_VALUE' => 'The <b>Plugin Key</b> must contain only alphanumeric characters, underscores (<code>_</code>) or dashes (<code>-</code>); the first character must be alphabetic.',
     'ERROR_TEMPLATE_SELECTION_NOT_AVAILABLE' => 'The selected template is not available. Plugin templates must be installed before they can be assigned.',
     'ERROR_UNEXPECTED_RC' => 'An unexpected error (%1$u) occurred when checking <em>%2$s</em>.',
     'ERROR_UNEXPECTED_RC_CREATE' => 'An unexpected error (%1$u) was received.',
@@ -51,7 +51,7 @@ $define = [
     'TEXT_INFO_CREATE_CHILD_DETAILS' => <<<END
     <p>These validations are performed on the form-entry fields below:</p>
     <ol>
-        <li><b>Template Key</b><ol type="a">
+        <li><b>Plugin Key</b><ol type="a">
             <li>Cannot be blank.</li>
             <li>Contains only alphanumeric characters, underscores (<code>_</code>) or dashes (<code>-</code>); the first character must be alphabetic.</li>
             <li>Is unique among all other encapsulated plugins' <code>Plugin Key</code> values.</li>
@@ -59,12 +59,10 @@ $define = [
         </ol></li>
         <li><b>Plugin Name</b><ol type="a">
             <li>Cannot be blank.</li>
-            <li>HTML tags are not allowed and will be removed if supplied.</li>
             <li>Length must be less than or equal to %2\$u.</li>
         </ol></li>
         <li><b>Template Name</b><ol type="a">
             <li>Cannot be blank.</li>
-            <li>HTML tags are not allowed and will be removed if supplied.</li>
         </ol></li>
         <li><b>Template Directory</b><ol type="a">
             <li>Cannot be blank.</li>
@@ -88,11 +86,11 @@ $define = [
     'TEXT_INFO_LAYOUT_BOXES_NEXT_STEP' => 'After you change templates, your next step is to arrange your Layout Boxes.',
     'TEXT_INFO_PREVIEW_CHILD' => '<p>Review the values you entered to create a new child template. Click <b>Save</b> to create the new child template or click <b>Cancel</b> to make changes.</p><p>On successful creation of the child template, you will be taken to the &quot;Plugin Manager&quot; tool where you can install this plugin template. The template must be installed prior to use.</p>',
     'TEXT_TEMPLATE_SELECT_INFO' => '<p>Use this tool to change the template used to display the storefront. The default template is normally used for <strong>all</strong> languages. Adding template-to-language assignments is typically used when supporting RTL languages alongside LTR languages.</p><p>It is possible to view a template in a <em>private</em> session, for example when testing a new template: see the online Help <strong>?</strong></p>',
+    'TEXT_INFO_PLUGIN_KEY' => 'Plugin Key:',
     'TEXT_INFO_PLUGIN_NAME' => 'Plugin Name:',
     'TEXT_INFO_TEMPLATE_AUTHOR' => 'Template Author: ',
     'TEXT_INFO_TEMPLATE_DESCRIPTION' => 'Template Description:',
     'TEXT_INFO_TEMPLATE_DIRECTORY' => 'Template Directory:',
-    'TEXT_INFO_TEMPLATE_KEY' => 'Template Key:',
     'TEXT_INFO_TEMPLATE_NAME' => 'Template Name:',
     'TEXT_INFO_TEMPLATE_VERSION' => 'Template Version: ',
     'TEXT_MODAL_HEADING_INTRO' => 'Template Settings: ',

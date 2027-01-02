@@ -24,47 +24,15 @@ if (!defined('IS_ADMIN_FLAG')) {
  */
 class PluginManager
 {
-    private int $pluginKeyMaxLength;
-    private int $pluginAuthorMaxLength;
-    private int $pluginVersionMaxLength;
+    private ?int $pluginKeyMaxLength = null;
+    private ?int $pluginAuthorMaxLength = null;
+    private ?int $pluginVersionMaxLength = null;
 
     public function __construct(
         private PluginControlRepository $pluginControl,
         private PluginControlVersionRepository $pluginControlVersion
     )
     {
-        /**
-         * This class acts as an arbiter for the like-named fields in the
-         * 'plugin_control' and 'plugin_control_versions' tables. The fields "should"
-         * have the same field-length in both tables; if not, create a once-per-admin-session
-         * warning log and use the minimum of the two tables' values for other
-         * uses.
-         */
-        $log_length_mismatch = IS_ADMIN_FLAG === true && empty($_SESSION['plugin_manager_warning_logged']);
-
-        $plugin_control_max_len = $pluginControl->getPluginKeyMaxLength();
-        $plugin_control_version_max_len = $pluginControlVersion->getPluginKeyMaxLength();
-        $this->pluginKeyMaxLength = (int)min($plugin_control_max_len, $plugin_control_version_max_len);
-        if ($log_length_mismatch === true && $plugin_control_max_len !== $plugin_control_version_max_len) {
-            $_SESSION['plugin_manager_warning_logged'] = true;
-            trigger_error('`unique_key` field length differs between plugin_control and plugin_control_version tables.', E_USER_WARNING);
-        }
-
-        $plugin_control_max_len = $pluginControl->getPluginAuthorMaxLength();
-        $plugin_control_version_max_len = $pluginControlVersion->getPluginAuthorMaxLength();
-        $this->pluginAuthorMaxLength = (int)min($plugin_control_max_len, $plugin_control_version_max_len);
-        if ($log_length_mismatch === true && $plugin_control_max_len !== $plugin_control_version_max_len) {
-            $_SESSION['plugin_manager_warning_logged'] = true;
-            trigger_error('`author` field length differs between plugin_control and plugin_control_version tables.', E_USER_WARNING);
-        }
-
-        $plugin_control_max_len = $pluginControl->getPluginVersionMaxLength();
-        $plugin_control_version_max_len = $pluginControlVersion->getPluginVersionMaxLength();
-        $this->pluginVersionMaxLength = (int)min($plugin_control_max_len, $plugin_control_version_max_len);
-        if ($log_length_mismatch === true && $plugin_control_max_len !== $plugin_control_version_max_len) {
-            $_SESSION['plugin_manager_warning_logged'] = true;
-            trigger_error('`version` field length differs between plugin_control and plugin_control_version tables.', E_USER_WARNING);
-        }
     }
 
     /**
@@ -72,6 +40,9 @@ class PluginManager
      */
     public function getPluginKeyMaxLength(): int
     {
+        if ($this->pluginKeyMaxLength === null) {
+            $this->initializeMaxLengths();
+        }
         return $this->pluginKeyMaxLength;
     }
 
@@ -88,6 +59,9 @@ class PluginManager
      */
     public function getPluginAuthorMaxLength(): int
     {
+        if ($this->pluginAuthorMaxLength === null) {
+            $this->initializeMaxLengths();
+        }
         return $this->pluginAuthorMaxLength;
     }
 
@@ -96,7 +70,49 @@ class PluginManager
      */
     public function getPluginVersionMaxLength(): int
     {
+        if ($this->pluginVersionMaxLength === null) {
+            $this->initializeMaxLengths();
+        }
         return $this->pluginVersionMaxLength;
+    }
+
+    /**
+     * @since ZC v3.0.0
+     */
+    protected function initializeMaxLengths(): void
+    {
+        /**
+         * This class acts as an arbiter for the like-named fields in the
+         * 'plugin_control' and 'plugin_control_versions' tables. The fields "should"
+         * have the same field-length in both tables; if not, create a once-per-admin-session
+         * warning log and use the minimum of the two tables' values for other
+         * uses.
+         */
+        $log_length_mismatch = IS_ADMIN_FLAG === true && empty($_SESSION['plugin_manager_warning_logged']);
+
+        $plugin_control_max_len = $this->pluginControl->getPluginKeyMaxLength();
+        $plugin_control_version_max_len = $this->pluginControlVersion->getPluginKeyMaxLength();
+        $this->pluginKeyMaxLength = (int)min($plugin_control_max_len, $plugin_control_version_max_len);
+        if ($log_length_mismatch === true && $plugin_control_max_len !== $plugin_control_version_max_len) {
+            $_SESSION['plugin_manager_warning_logged'] = true;
+            trigger_error('`unique_key` field length differs between plugin_control and plugin_control_version tables.', E_USER_WARNING);
+        }
+
+        $plugin_control_max_len = $this->pluginControl->getPluginAuthorMaxLength();
+        $plugin_control_version_max_len = $this->pluginControlVersion->getPluginAuthorMaxLength();
+        $this->pluginAuthorMaxLength = (int)min($plugin_control_max_len, $plugin_control_version_max_len);
+        if ($log_length_mismatch === true && $plugin_control_max_len !== $plugin_control_version_max_len) {
+            $_SESSION['plugin_manager_warning_logged'] = true;
+            trigger_error('`author` field length differs between plugin_control and plugin_control_version tables.', E_USER_WARNING);
+        }
+
+        $plugin_control_max_len = $this->pluginControl->getPluginVersionMaxLength();
+        $plugin_control_version_max_len = $this->pluginControlVersion->getPluginVersionMaxLength();
+        $this->pluginVersionMaxLength = (int)min($plugin_control_max_len, $plugin_control_version_max_len);
+        if ($log_length_mismatch === true && $plugin_control_max_len !== $plugin_control_version_max_len) {
+            $_SESSION['plugin_manager_warning_logged'] = true;
+            trigger_error('`version` field length differs between plugin_control and plugin_control_version tables.', E_USER_WARNING);
+        }
     }
 
     /**

@@ -301,6 +301,6 @@ class FileSystem
      */
     public function validateSubDirectoryName(string $subDirectoryName): bool
     {
-        return preg_match('/^[a-zA-Z][a-zA-Z0-9_\-]*$/', $subDirectoryName) === 1;
+        return preg_match('/^[a-zA-Z]{1}[a-zA-Z0-9_\-]*$/', $subDirectoryName) === 1;
     }
 }

@@ -113,7 +113,10 @@ class TemplateChild
      */
     protected function isTemplateKeyUnique(string $template_key): bool
     {
-        return !array_key_exists($template_key, $this->allPlugins);
+        if (array_key_exists($template_key, $this->allPlugins)) {
+            return false;
+        }
+        return !is_dir(DIR_FS_CATALOG . 'zc_plugins/' . $template_key);
     }
 
     /**
@@ -129,7 +132,22 @@ class TemplateChild
      */
     protected function isTemplateDirectoryUnique(string $template_directory): bool
     {
-        return !array_key_exists($template_directory, $this->templateInfo);
+        $matches = glob(DIR_FS_CATALOG . DIR_WS_INCLUDES . 'templates/' . $template_directory, GLOB_ONLYDIR);
+        if ($matches === false || !empty($matches)) {
+            return false;
+        }
+
+        foreach ($this->allPlugins as $plugin_key => $plugin_control_info) {
+            if ($plugin_control_info['type'] !== 'template') {
+                continue;
+            }
+
+            $matches = glob(DIR_FS_CATALOG . 'zc_plugins/' . $plugin_key . '/*/catalog/includes/templates/' . $template_directory, GLOB_ONLYDIR);
+            if ($matches === false || !empty($matches)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -153,6 +171,10 @@ class TemplateChild
      */
     public function validateTemplateKey(): int
     {
+        if (mb_strlen($this->templateKey) > $this->templateKeyMaxLength) {
+            return self::ERROR_VALUE_TOO_LONG;
+        }
+
         $rc = $this->checkForEmpty($this->templateKey);
         if ($rc !== self::ERROR_NONE) {
             return $rc;
@@ -165,10 +187,6 @@ class TemplateChild
 
         if ($this->isTemplateKeyUnique($this->templateKey) === false) {
             return self::ERROR_DUPLICATE_SUBDIR;
-        }
-
-        if (mb_strlen($this->templateKey) > $this->templateKeyMaxLength) {
-            return self::ERROR_VALUE_TOO_LONG;
         }
 
         $this->templateKeyValid = true;
@@ -193,6 +211,10 @@ class TemplateChild
      */
     public function validateTemplateDirectory(): int
     {
+        if (mb_strlen($this->templateDirectory) > $this->templateDirectoryMaxLength) {
+            return self::ERROR_VALUE_TOO_LONG;
+        }
+
         $rc = $this->checkForEmpty($this->templateDirectory);
         if ($rc !== self::ERROR_NONE) {
             return $rc;
@@ -205,10 +227,6 @@ class TemplateChild
 
         if ($this->isTemplateDirectoryUnique($this->templateDirectory) === false) {
             return self::ERROR_DUPLICATE_SUBDIR;
-        }
-
-        if (mb_strlen($this->templateDirectory) > $this->templateDirectoryMaxLength) {
-            return self::ERROR_VALUE_TOO_LONG;
         }
 
         $this->templateDirectoryValid = true;
@@ -390,11 +408,13 @@ class TemplateChild
     protected function createChildManifest(): bool
     {
         $child_manifest = $this->parentTemplateInfo['manifest'];
+        unset($child_manifest['changelog'], $child_manifest['github_repo']);
         $child_manifest['pluginVersion'] = 'v1.0.0';
+        $child_manifest['pluginId'] = 0;
         $parent_plugin_name = $child_manifest['pluginName'];
         $child_manifest['pluginName'] = $this->pluginName;
         $child_manifest['pluginDescription'] ??= '';
-        $child_manifest['pluginDescription'] .= ' ' . sprintf(TEXT_INFO_CHILD_CREATED, $parent_plugin_name, $this->parentTemplateDirectory, date(PHP_DATE_TIME_FORMAT));
+        $child_manifest['pluginDescription'] .= '<br><br>' . sprintf(TEXT_INFO_CHILD_CREATED, $parent_plugin_name, $this->parentTemplateDirectory, date(PHP_DATE_TIME_FORMAT));
         $child_manifest['template']['key'] = $this->templateDirectory;
         $child_manifest['template']['baseTemplate'] = $this->parentTemplateDirectory;
 
@@ -431,6 +451,32 @@ class TemplateChild
                     $contents .= ($value === false ? 'false' : 'true') . ",\n";
                     break;
                 case 'array':
+                    /**
+                     * If the array is not associative, break the array down into a list
+                     * of its elements and add to the contents.
+                     */
+                    if (array_is_list($value)) {
+                        foreach ($value as $index => $element) {
+                            switch (gettype($element)) {
+                                case 'string':
+                                    $value[$index] = "'" . $this->sanitizeSingleQuotes($element) . "'";
+                                    break;
+                                case 'integer':
+                                case 'NULL':
+                                    break;
+                                case 'boolean':
+                                    $value[$index] = ($value === false ? 'false' : 'true');
+                                    break;
+                                default:
+                                    $error = true;
+                                    trigger_error("Unknown array-element type (" . gettype($value) . ") for manifest key ($key); the child template cannot be created.", E_USER_WARNING);
+                                    break;
+                            }
+                        }
+                        $contents .= '[' . implode(', ', $value) . "],\n";
+                        break;
+                    }
+
                     $contents .= "[\n";
                     $indent_level += 4;
                     $contents = $this->arrayToPhp($contents, $value, $indent_level, $error);

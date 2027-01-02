@@ -189,7 +189,7 @@ switch ($action) {
         if ($rc !== TemplateChild::ERROR_NONE) {
             $error = true;
             $has_error['template_key'] = 'has-error';
-            $field_label = rtrim(TEXT_INFO_TEMPLATE_KEY, ' :');
+            $field_label = rtrim(TEXT_INFO_PLUGIN_KEY, ' :');
             switch ($rc) {
                 case TemplateChild::ERROR_EMPTY:
                     $messageStack->add(sprintf(ERROR_MISSING_VALUE_FOR_CREATE, $field_label), 'error');
