@@ -16,6 +16,7 @@ $define = [
     'ERROR_DUPLICATE_PROFILE_NAME' => 'A profile with that name already exists. Please choose a different name or edit the existing profile',
     'ERROR_NO_PAGES_IN_PROFILE' => 'A profile cannot be empty, please select some pages',
     'ERROR_UNABLE_TO_CREATE_PROFILE' => 'Unable to create profile',
+    'ERROR_PROFILE_HAS_USERS_ATTACHED' => 'Error: This profile cannot be deleted because admin users are still assigned to it.',
     'SUCCESS_PROFILE_INSERTED' => 'Profile Added.',
     'SUCCESS_PROFILE_UPDATED' => 'Profile Updated',
     'SUCCESS_PROFILE_NAME_UPDATED' => 'Profile Name Updated',

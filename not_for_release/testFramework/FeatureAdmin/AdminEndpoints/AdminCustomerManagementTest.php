@@ -55,6 +55,29 @@ class AdminCustomerManagementTest extends zcInProcessFeatureTestCaseAdmin
             ->assertSee('Number of Reviews:');
     }
 
+    public function testAdminCustomerListingAcceptsAnOrderWhoseStatusNoLongerExists(): void
+    {
+        $profile = $this->createCustomerAccountOrLogin('florida-basic2');
+        $customerId = $this->getCustomerIdFromEmail($profile['email_address']);
+        $orderId = TestDb::insert('orders', [
+            'customers_id' => $customerId,
+            'orders_status' => 99,
+            'date_purchased' => '2026-12-01 10:00:00',
+            'currency' => 'USD',
+            'currency_value' => '1.000000',
+        ]);
+
+        try {
+            $this->completeInitialAdminSetup();
+
+            $this->getAdmin('/admin/index.php?cmd=customers&cID=' . $customerId)
+                ->assertOk()
+                ->assertSee('status Unknown (99)');
+        } finally {
+            TestDb::pdo()->exec('DELETE FROM orders WHERE orders_id = ' . $orderId);
+        }
+    }
+
     public function testAdminCanEditCustomerAndAssignGroups(): void
     {
         $profile = $this->createCustomerAccountOrLogin('florida-basic2');

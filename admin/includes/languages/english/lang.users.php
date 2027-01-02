@@ -28,6 +28,8 @@ $define = [
     'SUCCESS_PASSWORD_UPDATED' => 'Password updated.',
     'ERROR_ADMIN_INVALID_EMAIL_ADDRESS' => 'The email address you provided seems to be invalid.',
     'ERROR_ADMIN_INVALID_CHARS_IN_USERNAME' => 'The admin username you entered contains invalid characters.',
+    'ERROR_CANNOT_DELETE_LAST_ADMIN' => 'Error: You cannot delete the last remaining admin user.',
+    'ERROR_CANNOT_DELETE_SELF' => 'Error: You cannot delete your own admin account.',
 ];
 
 return $define;

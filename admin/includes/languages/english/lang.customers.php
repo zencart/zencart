@@ -72,6 +72,11 @@ $define = [
     //
     'PLEASE_SELECT' => 'Please select',
     'TYPE_BELOW' => 'Type a choice below ...',
+
+    // -----
+    // Used by the Customer class for an order whose status no longer exists; %u is filled in with the orders_status_id
+    //
+    'TEXT_UNKNOWN_ORDERS_STATUS_NAME' => 'Unknown (%u)',
 ];
 
 return $define;

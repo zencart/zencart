@@ -191,7 +191,7 @@ if (zen_config('PRODUCT_LIST_FILTER') > 0) {
             $options = [
                 [
                     'id' => '',
-                    'text' => TEXT_ALL_MUSIC_GENRE,
+                    'text' => TEXT_ALL_RECORD_COMPANIES,
                 ],
             ];
         }

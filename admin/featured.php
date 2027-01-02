@@ -48,7 +48,7 @@ if (!empty($action)) {
                 $featured_date_available = $featured_date_available_raw;
             } else {
                 $error = true;
-                $messageStack->add(ERROR_INVALID_AVAILABLE_DATE, 'error');
+                $messageStack->add(ERROR_INVALID_ACTIVE_DATE, 'error');
             }
         }
 
@@ -110,7 +110,7 @@ if (!empty($action)) {
                 $featured_date_available = $featured_date_available_raw;
             } else {
                 $error = true;
-                $messageStack->add(ERROR_INVALID_AVAILABLE_DATE, 'error');
+                $messageStack->add(ERROR_INVALID_ACTIVE_DATE, 'error');
             }
         }
 

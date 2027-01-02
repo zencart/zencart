@@ -71,6 +71,7 @@ $define = [
     'WARNING_PRODUCTS_IN_TOP_INFO' => 'WARNING: You have Products in the Top Level Category. This will cause pricing to not work properly in the Catalog. Products found: ',
     'TEXT_COPY_MEDIA_MANAGER' => 'Copy media?',
     'SUCCESS_ATTRIBUTES_DELETED' => 'Attributes successfully deleted',
+    'SUCCESS_ATTRIBUTES_UPDATE' => 'Attributes successfully updated',
     'TEXT_SORT_CATEGORIES_NAME_DESC' => 'Category Name (desc)',
     'TEXT_SORT_CATEGORIES_ID' => 'Category ID',
     'TEXT_SORT_CATEGORIES_ID_DESC' => 'Category ID (desc)',

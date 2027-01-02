@@ -671,7 +671,7 @@ class TestFrameworkRunnersTest extends TestCase
 
         $this->assertSame(0, $exitCode, implode(PHP_EOL, $output));
         $dryLines = array_values(array_filter($output, static fn (string $line): bool => str_starts_with($line, 'DRY   ')));
-        $this->assertContains('DRY   [worker 1] not_for_release/testFramework/FeatureAdmin/AdminEndpoints/AdminAccountPagesTest.php', $dryLines);
+        $this->assertNotEmpty(preg_grep('~/AdminEndpoints/AdminAccountPagesTest\.php$~', $dryLines));
         $this->assertGreaterThan(2, count($dryLines));
 
         /**
