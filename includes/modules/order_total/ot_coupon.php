@@ -1010,8 +1010,14 @@ class ot_coupon extends base
         $orderTaxGroups = $order->info['tax_groups'] ?? [];
         $orderTotalTax = $order->info['tax'] ?? 0;
         $orderTotal = $order->info['total'] ?? 0;
+        if (zen_config('DISPLAY_PRICE_WITH_TAX') !== 'true') {
+            $orderTotal -= $orderTotalTax;
+        }
 
         $coupon_id = (int)$coupon_id;
+
+        // The order has each product's tax rates: there can be several, and they depend on the order's addresses.
+        $orderProducts = array_column($order->products ?? [], null, 'id');
 
         // for products which are not applicable for this coupon, calculate their value in the cart and reduce it from the final order-total that the coupon's discounts will apply to
         $products = $_SESSION['cart']->get_products();
@@ -1024,20 +1030,19 @@ class ot_coupon extends base
 
             // @TODO - defer this to the shopping_cart class so product price calculations are handled in one central place
             if (!$is_product_valid) {
-                $products_tax = zen_get_tax_rate($product['tax_class_id']);
-                $productsTaxAmount = (zen_calculate_tax($product['final_price'], $products_tax)) * $product['quantity'];
+                $products_tax = $orderProducts[$product['id']]['tax'] ?? zen_get_tax_rate($product['tax_class_id']);
+                $productsPrice = $product['final_price'] * $product['quantity'] + ($product['onetime_charges'] ?? 0);
 
-                $orderTotal -= $product['final_price'] * $product['quantity'];
-
-                if ($this->include_tax === 'true' || zen_config('DISPLAY_PRICE_WITH_TAX') === 'true') {
-                    $orderTotal -= $productsTaxAmount;
+                $orderTotal -= $productsPrice;
+                if (zen_config('DISPLAY_PRICE_WITH_TAX') === 'true') {
+                    $orderTotal -= zen_calculate_tax($productsPrice, $products_tax);
                 }
-                $orderTotalTax -= $productsTaxAmount;
-                $tax_description = zen_get_tax_description($product['tax_class_id']);
-                if (empty($orderTaxGroups[$tax_description])) {
-                    $orderTaxGroups[$tax_description] = 0 - $productsTaxAmount;
-                } else {
-                    $orderTaxGroups[$tax_description] -= $productsTaxAmount;
+
+                $taxRates = $orderProducts[$product['id']]['tax_groups'] ?? zen_get_multiple_tax_rates($product['tax_class_id']);
+                foreach ($taxRates as $tax_description => $tax_rate) {
+                    $productsTaxAmount = zen_calculate_tax($productsPrice, $tax_rate);
+                    $orderTotalTax -= $productsTaxAmount;
+                    $orderTaxGroups[$tax_description] = ($orderTaxGroups[$tax_description] ?? 0) - $productsTaxAmount;
                 }
             }
         }
@@ -1049,16 +1054,17 @@ class ot_coupon extends base
                 $orderTotalTax -= $order->info['shipping_tax'] ?? 0;
             }
         }
-        if (zen_config('DISPLAY_PRICE_WITH_TAX') !== 'true') {
-            $orderTotal -= $orderTotalTax;
-        }
 
         // change what total is used for Discount Coupon Minimum
         $orderTotalFull = $order->info['total'] ?? 0;
         //echo 'Current $orderTotalFull: ' . $orderTotalFull . ' shipping_cost: ' . $order->info['shipping_cost'] . '<br>';
         $orderTotalFull -= $order->info['shipping_cost'] ?? 0;
         //echo 'Current $orderTotalFull less shipping: ' . $orderTotalFull . '<br>';
-        $orderTotalFull -= $orderTotalTax;
+        $orderTotalFull -= $order->info['tax'] ?? 0;
+        if (zen_config('DISPLAY_PRICE_WITH_TAX') === 'true') {
+            // The shipping cost taken off above already had its tax in it.
+            $orderTotalFull += $order->info['shipping_tax'] ?? 0;
+        }
         //echo 'Current $orderTotalFull less taxes: ' . $orderTotalFull . '<br>';
         // left for total order amount ($orderTotalDetails['totalFull']) vs qualified order amount ($order_total['orderTotal']) - to include both in array
         // add total order amount ($orderTotalFull) to array for $order_total['totalFull'] vs $order_total['orderTotal']
