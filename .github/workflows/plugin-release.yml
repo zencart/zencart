@@ -1,0 +1,99 @@
+name: Plugin release
+
+# Called from a plugin's own repository, when it is tagged:
+#
+#   on:
+#     push:
+#       tags: ['v*']
+#   jobs:
+#     release:
+#       permissions:
+#         contents: write
+#       uses: zencart/zencart/.github/workflows/plugin-release.yml@master
+#       with:
+#         plugin-name: MyPlugin
+#
+# It builds the release zip, runs any tests the plugin has, and creates a draft release. The ref
+# after @ picks this file and the test workflow; the scripts they run come from kit-ref.
+on:
+  workflow_call:
+    inputs:
+      plugin-name:
+        description: The zc_plugins folder name, if tests/plugin-test.php does not give it.
+        type: string
+        default: ''
+      kit-repository:
+        description: The repository to take the release scripts and test kit from.
+        type: string
+        default: zencart/zencart
+      kit-ref:
+        description: The branch or tag of that repository.
+        type: string
+        default: master
+
+# No permissions for the whole workflow: "publish" takes the caller's, and the jobs that run the
+# plugin's code narrow theirs.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - env:
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          [ "$REF_TYPE" = tag ] || { echo '::error::Run this workflow for a tag.'; exit 1; }
+      - uses: actions/checkout@v6
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.kit-repository }}
+          ref: ${{ inputs.kit-ref }}
+          path: kit
+          persist-credentials: false
+      - env:
+          PLUGIN_NAME: ${{ inputs.plugin-name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          bash kit/not_for_release/testFramework/plugin-kit/release/build-release.sh plugin \
+            ${PLUGIN_NAME:+--name "$PLUGIN_NAME"} --tag "$TAG" --output "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+
+  test:
+    needs: build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/plugin-test-kit.yml
+    with:
+      plugin-name: ${{ inputs.plugin-name }}
+      kit-repository: ${{ inputs.kit-repository }}
+      kit-ref: ${{ inputs.kit-ref }}
+      skip-untested: true
+
+  # Runs none of the plugin's code.
+  publish:
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.kit-repository }}
+          ref: ${{ inputs.kit-ref }}
+          path: kit
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin-release
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          TESTED_ON: ${{ needs.test.outputs.versions }}
+        run: bash kit/not_for_release/testFramework/plugin-kit/release/publish-release.sh release
