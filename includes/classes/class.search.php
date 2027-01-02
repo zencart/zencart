@@ -449,7 +449,7 @@ class Search extends \base
                 $this->searchOptions->sort = zen_config('PRODUCT_LISTING_DEFAULT_SORT_ORDER');
             }
             if (empty($this->searchOptions->sort)
-                || !preg_match('/[1-8][ad]/', $this->searchOptions->sort)
+                || !preg_match('/^[1-8][ad]$/', $this->searchOptions->sort)
                 || substr($this->searchOptions->sort, 0, 1) > count($column_list)) {
                 for ($col = 0, $n = count($column_list); $col < $n; $col++) {
                     if ($column_list[$col] === 'PRODUCT_LIST_NAME') {
